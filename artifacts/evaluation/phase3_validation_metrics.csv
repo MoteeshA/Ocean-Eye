@@ -1,0 +1,19 @@
+target,model,horizon_hours,evaluation,n,mean,median,p75,p90,rmse,mae
+track,constant_velocity,6,confirmation validation results,139,34.19273157665564,26.398056145656465,43.65886291302107,60.54243284194813,43.20168807507609,
+track,constant_velocity,12,confirmation validation results,133,67.96835034527504,53.55021331530116,85.741279039365,143.94430968382167,81.71727262646448,
+track,constant_velocity,24,confirmation validation results,121,141.06257693386766,123.55514776738138,174.8926604622963,251.05203871747057,166.00306180016236,
+track,frozen_phase3,6,confirmation validation results,139,33.36523577970156,26.08745693097388,45.342180948168256,58.56102894176421,42.62549839742229,
+track,frozen_phase3,12,confirmation validation results,133,67.34190130666249,54.076742460372415,81.30518637812197,128.74334196210822,81.84918323968996,
+track,frozen_phase3,24,confirmation validation results,121,143.79329085680322,129.0742071111951,170.7959978585741,283.8779494197155,171.3635044528073,
+wind,frozen_phase3,6,confirmation validation results,138,,,,,8.595701985522417,5.999486191261882
+wind,frozen_phase3,12,confirmation validation results,132,,,,,13.75327334638775,10.488560063397045
+wind,frozen_phase3,24,confirmation validation results,120,,,,,20.811104540293094,17.13256389575388
+wind,full_train_ridge,6,confirmation validation results,138,,,,,8.42704042523816,6.019432727870591
+wind,full_train_ridge,12,confirmation validation results,132,,,,,13.259576734075818,10.19956838484888
+wind,full_train_ridge,24,confirmation validation results,120,,,,,20.811104540293094,17.13256389575388
+track,best_phase2_direct_track,6,previously observed confirmation-validation reference,139,35.33136194117017,29.200216834912137,43.55433078724397,61.97853306766148,45.16065810350938,
+track,best_phase2_direct_track,12,previously observed confirmation-validation reference,133,71.21555936689788,59.92064831422149,87.73605390756019,135.47228388017126,87.36181602430368,
+track,best_phase2_direct_track_sat,24,previously observed confirmation-validation reference,121,144.93751720175968,123.701564519625,179.4485030834782,275.49638118169764,174.99888941089003,
+wind,best_phase2_direct_full,6,previously observed confirmation-validation reference,138,,,,,8.667224631654847,6.647202427260541
+wind,best_phase2_direct_full,12,previously observed confirmation-validation reference,132,,,,,13.611616827644818,10.348732996468591
+wind,best_phase2_direct_track_env,24,previously observed confirmation-validation reference,120,,,,,21.000576261921033,17.037319755554197

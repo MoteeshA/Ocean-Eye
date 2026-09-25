@@ -1,0 +1,7 @@
+{
+  "selected_model": "stats_ir",
+  "target_rule_version": "archer_eye_proxy_v1",
+  "phase5a_label_sha256": "d879992f1efab4165c65bc96c41c064544992c3cd8b328189716b62cdabd6c18",
+  "status": "ONE_SHOT_CONFIRMATION_COMPLETED",
+  "result": "validation_confirmation.json"
+}

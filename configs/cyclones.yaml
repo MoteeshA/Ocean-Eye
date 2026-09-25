@@ -1,0 +1,113 @@
+storms:
+- storm_id: 2007151N14072
+  storm_name: GONU
+  start_year: 2007
+  hursat_archive_filename: HURSAT_b1_v06_2007151N14072_GONU_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2007/HURSAT_b1_v06_2007151N14072_GONU_c20170721.tar.gz
+  split: train
+- storm_id: 2007314N10093
+  storm_name: SIDR
+  start_year: 2007
+  hursat_archive_filename: HURSAT_b1_v06_2007314N10093_SIDR_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2007/HURSAT_b1_v06_2007314N10093_SIDR_c20170721.tar.gz
+  split: validation
+- storm_id: 2008117N11090
+  storm_name: NARGIS
+  start_year: 2008
+  hursat_archive_filename: HURSAT_b1_v06_2008117N11090_NARGIS_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2008/HURSAT_b1_v06_2008117N11090_NARGIS_c20170721.tar.gz
+  split: train
+- storm_id: 2009143N17089
+  storm_name: AILA
+  start_year: 2009
+  hursat_archive_filename: HURSAT_b1_v06_2009143N17089_AILA_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2009/HURSAT_b1_v06_2009143N17089_AILA_c20170721.tar.gz
+  split: train
+- storm_id: 2010151N14065
+  storm_name: PHET
+  start_year: 2010
+  hursat_archive_filename: HURSAT_b1_v06_2010151N14065_PHET_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2010/HURSAT_b1_v06_2010151N14065_PHET_c20170721.tar.gz
+  split: train
+- storm_id: 2010137N10090
+  storm_name: LAILA
+  start_year: 2010
+  hursat_archive_filename: HURSAT_b1_v06_2010137N10090_LAILA_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2010/HURSAT_b1_v06_2010137N10090_LAILA_c20170721.tar.gz
+  split: train
+- storm_id: 2013281N12098
+  storm_name: PHAILIN
+  start_year: 2013
+  hursat_archive_filename: HURSAT_b1_v06_2013281N12098_PHAILIN_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2013/HURSAT_b1_v06_2013281N12098_PHAILIN_c20170721.tar.gz
+  split: test
+- storm_id: 2013324N07103
+  storm_name: LEHAR
+  start_year: 2013
+  hursat_archive_filename: HURSAT_b1_v06_2013324N07103_LEHAR_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2013/HURSAT_b1_v06_2013324N07103_LEHAR_c20170721.tar.gz
+  split: test
+- storm_id: 2013339N09084
+  storm_name: MADI
+  start_year: 2013
+  hursat_archive_filename: HURSAT_b1_v06_2013339N09084_MADI_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2013/HURSAT_b1_v06_2013339N09084_MADI_c20170721.tar.gz
+  split: train
+- storm_id: 2014279N11096
+  storm_name: HUDHUD
+  start_year: 2014
+  hursat_archive_filename: HURSAT_b1_v06_2014279N11096_HUD_HUD_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2014/HURSAT_b1_v06_2014279N11096_HUD_HUD_c20170721.tar.gz
+  split: validation
+- storm_id: 2014297N11062
+  storm_name: NILOFAR
+  start_year: 2014
+  hursat_archive_filename: HURSAT_b1_v06_2014297N11062_NILOFAR_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2014/HURSAT_b1_v06_2014297N11062_NILOFAR_c20170721.tar.gz
+  split: test
+- storm_id: 2015301N11065
+  storm_name: CHAPALA
+  start_year: 2015
+  hursat_archive_filename: HURSAT_b1_v06_2015301N11065_CHAPALA_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2015/HURSAT_b1_v06_2015301N11065_CHAPALA_c20170721.tar.gz
+  split: train
+- storm_id: 2015309N14067
+  storm_name: MEGH
+  start_year: 2015
+  hursat_archive_filename: HURSAT_b1_v06_2015309N14067_MEGH_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2015/HURSAT_b1_v06_2015309N14067_MEGH_c20170721.tar.gz
+  split: validation
+- storm_id: 2015207N22091
+  storm_name: KOMEN
+  start_year: 2015
+  hursat_archive_filename: HURSAT_b1_v06_2015207N22091_KOMEN_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2015/HURSAT_b1_v06_2015207N22091_KOMEN_c20170721.tar.gz
+  split: train
+- storm_id: 2015157N13069
+  storm_name: ASHOBAA
+  start_year: 2015
+  hursat_archive_filename: HURSAT_b1_v06_2015157N13069_ASHOBAA_c20170721.tar.gz
+  hursat_archive_url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2015/HURSAT_b1_v06_2015157N13069_ASHOBAA_c20170721.tar.gz
+  split: train
+crop_radius_degrees: 8.0
+time_alignment_tolerance_minutes: 90
+future_lead_hours:
+- 6
+- 12
+- 24
+- 48
+split_seed: 42
+environmental_time_tolerance_minutes: 180
+quality_limits:
+  brightness_temperature_kelvin:
+  - 150
+  - 350
+  visible_reflectance:
+  - 0
+  - 1.5
+  ncep_wind_m_s:
+  - -125
+  - 160
+  ncep_slp_pa:
+  - 87000
+  - 115000

@@ -1,0 +1,8 @@
+DATASET AUDIT: PASS
+Cyclones: 15
+Samples: 848
+Complete sequences: 758 / 848
+Raw manifest files: 151
+HURSAT alignment rows: 2185
+Whole-storm split counts: {'train': 9, 'validation': 3, 'test': 3}
+

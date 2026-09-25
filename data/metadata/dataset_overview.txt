@@ -1,0 +1,11 @@
+Cyclones: 15
+Matched observations: 848
+Whole-storm split counts: {'train': 9, 'validation': 3, 'test': 3}
+Training storms: GONU, NARGIS, AILA, PHET, LAILA, MADI, CHAPALA, KOMEN, ASHOBAA
+Validation storms: SIDR, HUDHUD, MEGH
+Test storms: PHAILIN, LEHAR, NILOFAR
+Four-frame sequence windows ready: 758 / 848
+Peak wind (kt) across storms min/median/max: 40.0/90.0/127.0
+Source-linked observations: 848
+Fully valid-channel samples: 842; partial/missing channel samples: 6
+Pattern labels: undefined; no project taxonomy assigned.

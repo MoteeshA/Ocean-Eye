@@ -1,0 +1,38 @@
+{
+  "status": "PERFORMED",
+  "selected_model": "stats_ir",
+  "target_rule_version": "archer_eye_proxy_v1",
+  "eligible_observations": 67,
+  "label_counts": {
+    "NO_EYE_SIGNAL_PROXY": 36,
+    "EYE_PRESENT_PROXY": 31
+  },
+  "storms_per_class": {
+    "no_eye_signal_storms": 3,
+    "eye_proxy_storms": 3
+  },
+  "minimum_per_class": 10,
+  "minimum_storms_per_class": 2,
+  "models_or_thresholds_changed_after_confirmation": false,
+  "metrics": {
+    "n": 67,
+    "n_negative": 36,
+    "n_positive": 31,
+    "accuracy": 0.6716417910447762,
+    "balanced_accuracy": 0.6832437275985663,
+    "precision": 0.6046511627906976,
+    "recall_sensitivity": 0.8387096774193549,
+    "specificity": 0.5277777777777778,
+    "f1": 0.7027027027027027,
+    "roc_auc": 0.7921146953405018,
+    "pr_auc_average_precision": 0.7446534442715895,
+    "tn": 19,
+    "fp": 17,
+    "fn": 5,
+    "tp": 26,
+    "balanced_accuracy_undefined_reason": "",
+    "roc_auc_undefined_reason": "",
+    "pr_auc_undefined_reason": ""
+  },
+  "warning": "Single frozen confirmation only; proxy target, small storm count, uncalibrated scores. Do not tune from this result."
+}

@@ -1,0 +1,44 @@
+products:
+- product: HURSAT-B1 v06
+  provider: NOAA NCEI
+  url: https://www.ncei.noaa.gov/data/hurricane-satellite-hursat-b1/archive/v06/2015/HURSAT_b1_v06_2015157N13069_ASHOBAA_c20170721.tar.gz
+  cadence: 3-hourly nominal
+  grid: 301x301 cyclone-centred; ~0.07 degree
+  variables:
+  - VSCHN
+  - IRWIN
+  - IRWVP
+  units:
+  - visible reflectance
+  - kelvin
+  - kelvin
+  caveat: HURSAT storm-centre/interpolation provenance is IBTrACS v03r09; inspect
+    per-file centers; visible channel may be unavailable/filled at night.
+- product: OISST v2.1 AVHRR
+  provider: NOAA NCEI
+  url_template: https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr/{YYYYMM}/oisst-avhrr-v02r01.{YYYYMMDD}.nc
+  cadence: daily
+  grid: global 0.25 degree
+  variables:
+  - sst
+  units: degree_Celsius
+  caveat: Coarse daily SST; kept on its native grid and paired by calendar day, not
+    interpolated to HURSAT.
+- product: NCEP/NCAR Reanalysis 1
+  provider: NOAA Physical Sciences Laboratory
+  url_template: https://psl.noaa.gov/thredds/dodsC/Datasets/ncep.reanalysis/{pressure|surface}/{variable}.{year}.nc
+  cadence: 4 times daily (6-hourly)
+  grid: global 2.5 degree native latitude-longitude
+  variables:
+  - uwnd
+  - vwnd
+  - slp
+  levels:
+  - 850
+  - 200
+  units:
+  - m s-1
+  - Pa
+  caveat: Model-assimilated environmental context, not cyclone-resolving satellite
+    data or direct storm wind measurements; selected by nearest 6-hour time within
+    180 minutes; no temporal/spatial interpolation.

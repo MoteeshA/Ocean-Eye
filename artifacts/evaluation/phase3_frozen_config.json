@@ -1,0 +1,86 @@
+{
+  "protocol": "grouped CV within 9 training-development storms; one-time confirmation on SIDR/HUDHUD/MEGH",
+  "confirmation_split_loaded_after_freeze": true,
+  "former_holdout_status": "compromised; not accessed by this Phase-3 run",
+  "folds": 3,
+  "group_unit": "storm_id",
+  "horizons_hours": [
+    6,
+    12,
+    24
+  ],
+  "alpha_grid": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "candidate_set": [
+    "residual_ridge",
+    "residual_boosting",
+    "analogue"
+  ],
+  "feature_count": 224,
+  "ridge_baseline_alpha": 5.0,
+  "selected": [
+    {
+      "target": "track",
+      "horizon_hours": 6,
+      "candidate": "residual_boosting",
+      "k": null,
+      "alpha": 0.5,
+      "selection_metric": "mean",
+      "internal_cv_metric": 33.77182536489647
+    },
+    {
+      "target": "track",
+      "horizon_hours": 12,
+      "candidate": "residual_boosting",
+      "k": null,
+      "alpha": 0.5,
+      "selection_metric": "mean",
+      "internal_cv_metric": 68.93685043981536
+    },
+    {
+      "target": "track",
+      "horizon_hours": 24,
+      "candidate": "residual_boosting",
+      "k": null,
+      "alpha": 0.5,
+      "selection_metric": "mean",
+      "internal_cv_metric": 154.7566517307087
+    },
+    {
+      "target": "wind",
+      "horizon_hours": 6,
+      "candidate": "analogue",
+      "k": 5,
+      "alpha": 0.25,
+      "selection_metric": "mae",
+      "internal_cv_metric": 5.603832948101782
+    },
+    {
+      "target": "wind",
+      "horizon_hours": 12,
+      "candidate": "analogue",
+      "k": 5,
+      "alpha": 0.25,
+      "selection_metric": "mae",
+      "internal_cv_metric": 10.10010383890048
+    },
+    {
+      "target": "wind",
+      "horizon_hours": 24,
+      "candidate": "analogue",
+      "k": 5,
+      "alpha": 0.0,
+      "selection_metric": "mae",
+      "internal_cv_metric": 16.587022369682238
+    }
+  ],
+  "gating": "not used",
+  "neural_residual": "not included: nine development storms and no Phase-2 neural advantage",
+  "uncertainty": "empirical horizon-specific training OOF error radii; descriptive, not probabilistic confidence",
+  "selection_warning": "small candidate set; CV winner selection has some optimism; confirmation is only three storms"
+}

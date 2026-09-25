@@ -1,0 +1,283 @@
+"""FastAPI application for the CycloneAI Phase 4A historical replay backend."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Optional
+
+import pandas as pd
+from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi.responses import FileResponse
+
+from .service import ReplayService
+from .nrt import (CycloneTrackProvider, EnvironmentProvider, SSTProvider,
+                  SatelliteProvider, MosdacProvider, iso, utc_now, overall_status, provider_inventory)
+from .imd import IMDPublicBulletinProvider
+from datetime import datetime, timezone
+from cycloneai.nrt.candidate_detection import detect_frame, link_frames, match_official
+import base64, zlib, numpy as np
+import threading
+
+
+def create_app(root: str | Path | None = None, service: ReplayService | None = None) -> FastAPI:
+    project_root = Path(root) if root else Path(__file__).resolve().parents[2]
+    app = FastAPI(title="CycloraAI Historical Replay API", version="4.0.0",
+                  description="Historical research/demo API. Not an operational warning system.")
+    app.state.service = service
+    nrt_cache = project_root / "data" / "nrt_cache"
+    mosdac_refresh_lock = threading.Lock()
+    def get_service():
+        if app.state.service is None:
+            app.state.service = ReplayService(project_root)
+        return app.state.service
+    def call(fn, *args):
+        try:
+            return fn(*args)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.get("/api/health")
+    def health():
+        return {"status": "ok", "service": "CycloraAI Historical Replay", "mode": "historical_research_demo", "operational": False}
+
+    @app.get("/api/storms")
+    def storms(): return get_service().list_storms()
+
+    @app.get("/api/storms/{storm_id}")
+    def storm(storm_id: str): return call(get_service().storm, storm_id)
+
+    @app.get("/api/storms/{storm_id}/timeline")
+    def timeline(storm_id: str): return call(get_service().storm, storm_id)["timeline"]
+
+    @app.get("/api/replay/{storm_id}/{timestamp}")
+    def replay(storm_id: str, timestamp: str): return call(get_service().replay, storm_id, timestamp)
+
+    @app.get("/api/forecast/{storm_id}/{timestamp}")
+    def forecast(storm_id: str, timestamp: str): return call(get_service().forecast, storm_id, timestamp)
+
+    @app.get("/api/actual/{storm_id}/{timestamp}")
+    def actual(storm_id: str, timestamp: str): return call(get_service().actual, storm_id, timestamp)
+
+    @app.get("/api/analogues/{storm_id}/{timestamp}")
+    def analogues(storm_id: str, timestamp: str):
+        svc = get_service(); idx = call(svc._index, storm_id, timestamp)
+        return {"storm_id": storm_id, "anchor_time": svc._normalize_time(timestamp), "cases": call(svc._analogues, idx)}
+
+    @app.get("/api/satellite/{storm_id}/{timestamp}/{channel}")
+    def satellite(storm_id: str, timestamp: str, channel: str):
+        svc = get_service(); idx = call(svc._index, storm_id, timestamp)
+        return call(svc.satellite, idx, svc._normalize_time(timestamp), channel)
+
+    @app.get("/api/storm-structure/{storm_id}/{timestamp}")
+    def structure(storm_id: str, timestamp: str):
+        svc = get_service(); idx = call(svc._index, storm_id, timestamp)
+        return call(svc.structure, idx, svc._normalize_time(timestamp))
+
+    @app.get("/api/methodology")
+    def methodology(): return get_service().methodology()
+
+    @app.get("/api/evaluation")
+    def evaluation(): return get_service().evaluation()
+
+    # Near-real-time routes are isolated from ReplayService and data/raw.
+    @app.get("/api/nrt/status")
+    def nrt_status(): return overall_status(nrt_cache)
+
+    @app.get("/api/nrt/providers")
+    def nrt_providers(): return provider_inventory(nrt_cache)
+
+    def nrt_satellite_bbox(view: str, center_lat: float | None, center_lon: float | None):
+        if view == "regional":
+            return (-20.0, -15.0, 125.0, 40.0)
+        if view != "focus": raise HTTPException(status_code=422, detail="view must be focus or regional")
+        if center_lat is None or center_lon is None:
+            raise HTTPException(status_code=422, detail="focus view requires center_lat and center_lon")
+        if not (-5.0 <= center_lat <= 32.0 and 35.0 <= center_lon <= 105.0):
+            raise HTTPException(status_code=422, detail="center must be inside the North Indian Ocean coverage")
+        half_lon, half_lat = 24.0, 16.0
+        return tuple(round(v, 3) for v in (
+            max(-20.0, center_lon-half_lon), max(-15.0, center_lat-half_lat),
+            min(125.0, center_lon+half_lon), min(40.0, center_lat+half_lat)))
+
+    @app.get("/api/nrt/satellite/latest")
+    def nrt_satellite_latest(background_tasks: BackgroundTasks, view: str = "regional", center_lat: Optional[float] = None, center_lon: Optional[float] = None):
+        try:
+            bbox=nrt_satellite_bbox(view, center_lat, center_lon)
+            provider=MosdacProvider(nrt_cache)
+            cached=provider.cached_latest_ir_image(bbox)
+            if cached is None:
+                cached=provider.cached_latest_ir(bbox)
+            if cached is not None:
+                def refresh_mosdac():
+                    if not mosdac_refresh_lock.acquire(blocking=False): return
+                    try: MosdacProvider(nrt_cache).latest_ir(bbox=bbox)
+                    except Exception: pass
+                    finally: mosdac_refresh_lock.release()
+                try:
+                    retrieved=datetime.fromisoformat(str(cached.get("retrieval_time","")).replace("Z","+00:00"))
+                    refresh_due=(utc_now()-retrieved).total_seconds()>=900
+                except (TypeError,ValueError): refresh_due=True
+                if refresh_due: background_tasks.add_task(refresh_mosdac)
+                return {k:v for k,v in cached.items() if k not in ("data","latitude","longitude","product_attributes","processing_performed")}
+            try:
+                try: insat=provider.latest_ir(bbox=bbox)
+                except Exception:
+                    insat=provider.cached_latest_ir(bbox)
+                    if insat is None: raise
+                # The map consumes a bounded rendered image. Keep multi-megabyte
+                # numerical grids on the explicit /insat/latest data endpoint.
+                return {k:v for k,v in insat.items() if k not in ("data","latitude","longitude","product_attributes","processing_performed")}
+            except Exception:
+                fallback=SatelliteProvider(nrt_cache).latest(bbox=bbox)
+                fallback["fallback_note"]="INSAT-3DS is unavailable and no verified cached product is usable; NASA GIBS rendered visualization is shown."
+                return fallback
+        except HTTPException: raise
+        except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.get("/api/nrt/satellite/timeline")
+    def nrt_satellite_timeline():
+        try:
+            latest=SatelliteProvider(nrt_cache).latest()
+            return {"provider":latest["provider"],"product":latest["product"],"latest_observation_time":latest["observation_time"],"available_periods":[latest["observation_time"]],"note":"GIBS WMS exposes a dated daily composite for this layer; per-granule timeline is not available from this endpoint."}
+        except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.get("/api/nrt/satellite/image")
+    def nrt_satellite_image(key: str = "nio"):
+        try:
+            path=SatelliteProvider(nrt_cache).cached_image(key)
+            return FileResponse(path, media_type="image/png", headers={"Cache-Control":"public, max-age=900"})
+        except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.get("/api/nrt/insat/latest")
+    def nrt_insat_latest(view: str = "regional", center_lat: Optional[float] = None, center_lon: Optional[float] = None):
+        try: return MosdacProvider(nrt_cache).latest_ir(bbox=nrt_satellite_bbox(view, center_lat, center_lon))
+        except HTTPException: raise
+        except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.get("/api/nrt/insat/structure")
+    def nrt_insat_structure(center_lat: float, center_lon: float):
+        if not (-5.0 <= center_lat <= 32.0 and 35.0 <= center_lon <= 105.0):
+            raise HTTPException(status_code=422, detail="center must be inside the North Indian Ocean coverage")
+        try: return MosdacProvider(nrt_cache).latest_structure(center_lat,center_lon)
+        except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.get("/api/nrt/insat/sequence")
+    def nrt_insat_sequence(center_lat: float, center_lon: float, limit: int = 4):
+        if not (-5.0 <= center_lat <= 32.0 and 35.0 <= center_lon <= 105.0):
+            raise HTTPException(status_code=422, detail="center must be inside the North Indian Ocean coverage")
+        try: return MosdacProvider(nrt_cache).structure_sequence(center_lat,center_lon,limit)
+        except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.get("/api/nrt/insat/image")
+    def nrt_insat_image(key: str):
+        try:
+            path=MosdacProvider(nrt_cache).rendered_image(key)
+            return FileResponse(path,media_type="image/png",headers={"Cache-Control":"public, max-age=900"})
+        except Exception as exc: raise HTTPException(status_code=404,detail=str(exc)) from exc
+
+    @app.get("/api/nrt/candidates")
+    def nrt_candidates():
+        """Experimental cold-cloud organization screen over verified numerical INSAT frames."""
+        provider=MosdacProvider(nrt_cache)
+        refresh_error=None
+        try:
+            # Refreshes only when the existing 15-minute provider cache is due.
+            provider.latest_ir(bbox=(-20.0,-15.0,125.0,40.0))
+        except Exception as exc:
+            refresh_error=str(exc)
+        try: source_frames=provider.cached_sequence(bbox=(-20.0,-15.0,125.0,40.0),limit=4)
+        except Exception as exc:
+            raise HTTPException(status_code=503,detail=f"No verified numerical INSAT sequence is available: {exc}") from exc
+        frames=[]
+        for frame in source_frames:
+            def unpack(item):
+                shape=tuple(item["shape"])
+                values=np.frombuffer(zlib.decompress(base64.b64decode(item["values"])),dtype="<f4").reshape(shape).copy()
+                bits=np.frombuffer(base64.b64decode(item["valid_mask"]),dtype=np.uint8)
+                valid=np.unpackbits(bits,bitorder="little")[:values.size].reshape(shape).astype(bool)
+                values[~valid]=np.nan
+                return values
+            try:
+                bt,lat,lon=(unpack(frame[k]) for k in ("data","latitude","longitude"))
+                candidates=detect_frame(bt,lat,lon,frame["observation_time"])
+                frames.append({"observation_time":frame["observation_time"],"identifier":frame["identifier"],
+                    "provider":frame["provider"],"product":frame["product"],"channel":"IMG_TIR1","units":"K",
+                    "image_url":frame["image_url"],"cache_status":frame["cache_status"],"shape":frame["shape"],
+                    "valid_pixels":frame["valid_pixels"],"candidate_component_count":len(candidates),"candidates":candidates})
+            except Exception as exc:
+                frames.append({"observation_time":frame["observation_time"],"identifier":frame["identifier"],
+                    "provider":frame["provider"],"product":frame["product"],"channel":"IMG_TIR1","units":"K",
+                    "image_url":frame["image_url"],"cache_status":frame["cache_status"],"analysis_error":str(exc),"candidates":[]})
+        all_candidates=link_frames(frames)
+        # An official classification remains owned by IMD/RSMC and requires a
+        # fresh, validated fix within both fixed space/time tolerances.
+        official_feed=IMDPublicBulletinProvider(nrt_cache).latest()
+        fixes=official_feed.get("storms",[]) if official_feed.get("status")=="AVAILABLE" else []
+        for candidate in all_candidates:
+            candidate.update(match_official(candidate,fixes))
+            candidate["environment_summary"]={"status":"SUPPORTING DATA NOT ATTACHED TO DETECTION",
+                "oisst":"Daily analysed SST is contextual and is not a cyclone observation.",
+                "gfs":"850/200 hPa winds and MSLP are model guidance, not observed cyclone truth.",
+                "used_as_filter":False}
+        analysed_frames=sum("analysis_error" not in frame for frame in frames)
+        try:
+            newest=datetime.fromisoformat(frames[-1]["observation_time"].replace("Z","+00:00")) if frames else None
+            observation_age_seconds=max(0,int((datetime.now(timezone.utc)-newest).total_seconds())) if newest else None
+        except (TypeError,ValueError): observation_age_seconds=None
+        fresh=observation_age_seconds is not None and observation_age_seconds<=2*3600
+        if not frames or analysed_frames==0 or not fresh:
+            overall="UNKNOWN / INSUFFICIENT DATA"
+        elif not all_candidates:
+            overall="NO CANDIDATE"
+        elif any(c["verification_status"]=="OFFICIAL CYCLONE — CANDIDATE MATCHED" for c in all_candidates):
+            overall="OFFICIAL CYCLONE"
+        else:
+            overall="CANDIDATE DISTURBANCE"
+        return {"status":overall,"detection_state":"EXPERIMENTAL / NOT OPERATIONAL CYCLONE DETECTION",
+            "provider":"MOSDAC / SAC-ISRO INSAT-3DS","product":"3SIMG_L1B_STD","channel":"IMG_TIR1",
+            "units":"K","method_version":"scc-screen-0.1.0","observed_frame_count":len(frames),
+            "analysed_frame_count":analysed_frames,"observation_age_seconds":observation_age_seconds,
+            "cadence_minutes":[round((__import__('datetime').datetime.fromisoformat(frames[i]["observation_time"].replace("Z","+00:00"))-
+                __import__('datetime').datetime.fromisoformat(frames[i-1]["observation_time"].replace("Z","+00:00"))).total_seconds()/60,1)
+                for i in range(1,len(frames))],
+            "frames":[{k:v for k,v in f.items() if k!="candidates"} for f in frames],
+            "candidates":all_candidates,"official_source_status":official_feed.get("status"),
+            "refresh_note":refresh_error,"forecast":{"status":"WITHHELD — NRT FORECAST MODEL NOT VALIDATED"},
+            "limits":["organization_score is not a cyclone probability","candidate identification is experimental and uses hand-set IR field screens",
+                "lack of a candidate is not evidence that no cyclone exists","no storm name, intensity, pressure, wind, or forecast is inferred",
+                "INSAT cloud-top IR does not directly measure surface circulation"]}
+
+    @app.get("/api/nrt/sst/latest")
+    def nrt_sst_latest():
+        try: return SSTProvider(nrt_cache).latest()
+        except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.get("/api/nrt/environment/latest")
+    def nrt_environment_latest():
+        try: return EnvironmentProvider(nrt_cache).latest()
+        except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.get("/api/nrt/storms")
+    def nrt_storms():
+        return IMDPublicBulletinProvider(nrt_cache).latest()
+
+    @app.get("/api/nrt/systems")
+    def nrt_systems():
+        feed = IMDPublicBulletinProvider(nrt_cache).latest()
+        return {"generated_at":iso(utc_now()), "source_retrieved_at":feed.get("retrieved_at"), "status":feed.get("status"),
+                "source":feed.get("provider"), "source_url":feed.get("source_url"),
+                "systems":feed.get("storms", []), "last_known_systems":feed.get("last_known_storms", []),
+                "cache_status":feed.get("cache_status"), "note":feed.get("note"),
+                "provider_error":feed.get("provider_error")}
+
+    @app.get("/api/nrt/cyclones")
+    def nrt_cyclones():
+        # Backward-compatible route retained for earlier NRT clients.
+        result=IMDPublicBulletinProvider(nrt_cache).latest()
+        return {**result,"cyclones":result.get("storms",[])}
+
+    return app
+
+
+app = create_app()

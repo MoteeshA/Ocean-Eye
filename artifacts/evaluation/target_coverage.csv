@@ -1,0 +1,13 @@
+split,horizon_hours,ready_sequences,valid_position_targets,valid_wind_targets,valid_position_and_wind_targets
+test,6,169,163,163,163
+test,12,169,157,157,157
+test,24,169,145,145,145
+test,48,169,121,121,121
+train,6,444,426,426,426
+train,12,444,408,408,408
+train,24,444,372,372,372
+train,48,444,300,300,300
+validation,6,145,139,138,138
+validation,12,145,133,132,132
+validation,24,145,121,120,120
+validation,48,145,97,96,96

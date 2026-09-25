@@ -1,0 +1,14 @@
+project:
+  name: SIH26070-tropical-cyclone-dataset
+  random_seed: 42
+
+ibtracs:
+  # Official NOAA/NCEI v04r01 North Indian basin subset (CSV).
+  url: https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.NI.list.v04r01.csv
+  raw_path: data/raw/ibtracs/ibtracs.NI.list.v04r01.csv
+  cleaned_path: data/interim/extracted/ibtracs_ni_cleaned.csv
+  basin: NI
+  # IMD is the regional specialist agency for the North Indian Ocean.
+  # Preserve fallback provenance where IMD values are not present.
+  wind_candidates: [NEWDELHI_WIND, WMO_WIND, USA_WIND]
+  pressure_candidates: [NEWDELHI_PRES, WMO_PRES, USA_PRES]

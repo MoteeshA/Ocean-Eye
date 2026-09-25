@@ -1,0 +1,13 @@
+split,channel,daylight_proxy,input_frames,raw_channel_present_frames,model_channel_present_frames,mean_raw_valid_pixel_percent,mean_model_valid_pixel_percent,all_frames_model_valid_pixel_percent
+train,IRWIN,day,887,887,887,99.9986814085194,99.9986814085194,99.99934546679995
+train,IRWIN,night,889,889,889,100.0,100.0,99.99934546679995
+train,IRWVP,day,887,887,887,100.0,100.0,99.99997416316316
+train,IRWVP,night,889,889,889,99.99994852000262,99.99994852000262,99.99997416316316
+train,VSCHN,day,887,887,887,100.0,100.0,49.94441312206437
+train,VSCHN,night,889,888,0,99.87241597098684,0.0,49.94441312206437
+validation,IRWIN,day,287,287,287,100.0,100.0,100.0
+validation,IRWIN,night,293,293,293,100.0,100.0,100.0
+validation,IRWVP,day,287,287,287,100.0,100.0,100.0
+validation,IRWVP,night,293,293,293,100.0,100.0,100.0
+validation,VSCHN,day,287,287,287,100.0,100.0,49.478641712105166
+validation,VSCHN,night,293,293,0,100.0,0.0,49.478641712105166

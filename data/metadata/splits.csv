@@ -1,0 +1,16 @@
+storm_id,storm_name,split,method,seed
+2007151N14072,GONU,train,whole_storm_stratified_assignment,42
+2007314N10093,SIDR,validation,whole_storm_stratified_assignment,42
+2008117N11090,NARGIS,train,whole_storm_stratified_assignment,42
+2009143N17089,AILA,train,whole_storm_stratified_assignment,42
+2010151N14065,PHET,train,whole_storm_stratified_assignment,42
+2010137N10090,LAILA,train,whole_storm_stratified_assignment,42
+2013281N12098,PHAILIN,test,whole_storm_stratified_assignment,42
+2013324N07103,LEHAR,test,whole_storm_stratified_assignment,42
+2013339N09084,MADI,train,whole_storm_stratified_assignment,42
+2014279N11096,HUDHUD,validation,whole_storm_stratified_assignment,42
+2014297N11062,NILOFAR,test,whole_storm_stratified_assignment,42
+2015301N11065,CHAPALA,train,whole_storm_stratified_assignment,42
+2015309N14067,MEGH,validation,whole_storm_stratified_assignment,42
+2015207N22091,KOMEN,train,whole_storm_stratified_assignment,42
+2015157N13069,ASHOBAA,train,whole_storm_stratified_assignment,42
