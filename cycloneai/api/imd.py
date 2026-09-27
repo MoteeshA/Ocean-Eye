@@ -468,10 +468,17 @@ class IMDPublicBulletinProvider:
                 all_storms=[]
                 for track in tracks:
                     current=max(track,key=lambda item:item["observation_time"])
+                    # The per-fix parser id includes its bulletin time. Carry
+                    # the earliest bulletin identity and storm descriptor as
+                    # a stable linked-system key for deduplication/verification.
+                    earliest=min(track,key=lambda item:item["observation_time"])
+                    descriptor=earliest.get("name") or f"{earliest.get('basin')}:{earliest.get('category')}"
+                    current["system_id"]=f"imd-system:{earliest.get('provider_id') or 'bulletin'}:{descriptor}"
                     if len(track)>1:
                         current["recent_official_fixes"]=[{
                             "observation_time":item["observation_time"],"latitude":item["latitude"],
                             "longitude":item["longitude"],"source_url":item["source_url"],
+                            "id":item.get("id"),"provider_id":item.get("provider_id"),
                             "classification":item.get("classification"),"category":item.get("category"),
                             "max_wind":item.get("max_wind"),"pressure_hpa":item.get("pressure_hpa"),
                             "movement":item.get("movement")

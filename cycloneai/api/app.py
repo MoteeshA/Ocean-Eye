@@ -16,6 +16,10 @@ from .catalog import catalog_meta, list_storms as list_catalog_storms, storm_det
 from .similarity import provider_similarity
 from datetime import datetime, timezone
 from cycloneai.nrt.candidate_detection import detect_frame, link_frames, match_official
+from cycloneai.shadow_lab import (assess_eligibility as shadow_eligibility,
+    initialize as initialize_shadow_lab, issue_shadow_forecast, lab_status,
+    list_forecasts as shadow_forecasts, model_manifest as shadow_models,
+    process_official_feed, prospective_metrics as shadow_metrics)
 import base64, zlib, numpy as np
 import threading
 from .explanation import (EXPLANATION_PROMPT_VERSION, EXPLANATION_SCHEMA_VERSION,
@@ -305,11 +309,42 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
     @app.get("/api/nrt/systems")
     def nrt_systems():
         feed = IMDPublicBulletinProvider(nrt_cache).latest()
+        shadow=process_official_feed(nrt_cache / "shadow_validation.sqlite3",project_root,feed)
         return {"generated_at":iso(utc_now()), "source_retrieved_at":feed.get("retrieved_at"), "status":feed.get("status"),
                 "source":feed.get("provider"), "source_url":feed.get("source_url"),
                 "systems":feed.get("storms", []), "last_known_systems":feed.get("last_known_storms", []),
                 "cache_status":feed.get("cache_status"), "note":feed.get("note"),
-                "provider_error":feed.get("provider_error")}
+                "provider_error":feed.get("provider_error"),"shadow_validation":shadow}
+
+    @app.get("/api/shadow/status")
+    def shadow_status():
+        feed=IMDPublicBulletinProvider(nrt_cache).latest()
+        initialize_shadow_lab(nrt_cache / "shadow_validation.sqlite3",project_root)
+        return lab_status(nrt_cache / "shadow_validation.sqlite3",project_root,feed)
+
+    @app.get("/api/shadow/models")
+    def shadow_model_manifests():
+        return {"models":shadow_models(nrt_cache / "shadow_validation.sqlite3",project_root)}
+
+    @app.get("/api/shadow/eligible")
+    def shadow_input_eligibility():
+        feed=IMDPublicBulletinProvider(nrt_cache).latest()
+        storms=feed.get("storms",[]) if feed.get("status")=="AVAILABLE" else []
+        eligibility=shadow_eligibility(feed,storms[0] if storms else None)
+        return {"feed_status":feed.get("status"),"source_retrieved_at":feed.get("retrieved_at"),
+            "eligibility":eligibility,
+            "systems":[{"system_id":storm.get("system_id") or storm.get("name") or storm.get("classification"),
+                "eligibility":shadow_eligibility(feed,storm)} for storm in storms]}
+
+    @app.get("/api/shadow/forecasts")
+    def shadow_issued_forecasts():
+        initialize_shadow_lab(nrt_cache / "shadow_validation.sqlite3",project_root)
+        return {"forecasts":shadow_forecasts(nrt_cache / "shadow_validation.sqlite3")}
+
+    @app.get("/api/shadow/metrics")
+    def shadow_prospective_metrics():
+        initialize_shadow_lab(nrt_cache / "shadow_validation.sqlite3",project_root)
+        return shadow_metrics(nrt_cache / "shadow_validation.sqlite3")
 
     @app.get("/api/nrt/cyclones")
     def nrt_cyclones():

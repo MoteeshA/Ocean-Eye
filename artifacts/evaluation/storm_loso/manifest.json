@@ -1,0 +1,49 @@
+{
+  "methodology": "retrospective outer leave-one-storm-out cross-validation",
+  "status": "EXPLORATORY_NOT_BLINDED_FINAL_TEST",
+  "storms": [
+    "2007151N14072",
+    "2007314N10093",
+    "2008117N11090",
+    "2009143N17089",
+    "2010137N10090",
+    "2010151N14065",
+    "2013281N12098",
+    "2013324N07103",
+    "2013339N09084",
+    "2014279N11096",
+    "2014297N11062",
+    "2015157N13069",
+    "2015207N22091",
+    "2015301N11065",
+    "2015309N14067"
+  ],
+  "fold_count": 15,
+  "feature_count": 90,
+  "feature_schema": [
+    "position_history_only",
+    "track_only",
+    "track_sst",
+    "track_environment",
+    "track_satellite_proxy",
+    "full_multimodal"
+  ],
+  "ridge_alpha": 5.0,
+  "horizons_hours": [
+    6,
+    12,
+    24
+  ],
+  "metric_aggregation": "first mean overlapping windows per storm; then summarize storms equally",
+  "preprocessing": "fold-train-only median imputation/standardization inside fixed-alpha ridge; no outer held-out storms in fit",
+  "python": "3.9.6",
+  "numpy": "1.26.4",
+  "pandas": "2.3.3",
+  "scikit_learn": "1.6.1",
+  "git_revision": "12afe841697c1e657455aed14b2ea31a7ad4f2b5",
+  "limitations": [
+    "Prior development/confirmation outputs have exposed all historical split groups; LOSO is not a new blinded final test.",
+    "Sequence windows overlap within held-out storms; storm is the unit for headline summaries, not the individual window.",
+    "Historical source-data limitations and availability constrain transfer to NRT."
+  ]
+}

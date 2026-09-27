@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, BookOpen, Database, Search, Satellite, X, Globe2 } from 'lucide-react';
 
-export type Command='mission'|'nrt'|'historical'|'catalog'|'research'|'evidence'|'data'|'about'|'pulse'|'compare'|'explain'|'share'|'similarity'|'advisory';
+export type Command='mission'|'nrt'|'historical'|'catalog'|'research'|'evidence'|'forecast-lab'|'data'|'about'|'pulse'|'compare'|'explain'|'share'|'similarity'|'advisory';
 const actions:{id:Command;label:string;hint:string;icon:typeof Globe2;terms:string;contextual?:boolean}[]=[
  {id:'mission',label:'Mission Control',hint:'System status overview',icon:Activity,terms:'overview status dashboard'},
  {id:'nrt',label:'Near-Real-Time monitor',hint:'Official NIO monitoring',icon:Satellite,terms:'live current nrt cyclone monitor'},
@@ -10,6 +10,7 @@ const actions:{id:Command;label:string;hint:string;icon:typeof Globe2;terms:stri
  {id:'catalog',label:'Historical Catalog',hint:'Search archived IBTrACS storms',icon:Database,terms:'search archive storm time machine'},
  {id:'research',label:'Research Replay',hint:'Open historical research workspace',icon:BookOpen,terms:'research replay'},
  {id:'evidence',label:'Model Evidence',hint:'Baselines and evaluation',icon:Activity,terms:'metrics evaluation models'},
+ {id:'forecast-lab',label:'Experimental Forecast Lab',hint:'Prospective shadow validation; research only',icon:Activity,terms:'shadow forecast prospective verification lab'},
  {id:'data',label:'Data and Sources',hint:'Datasets and provider provenance',icon:Database,terms:'data source'},
  {id:'about',label:'Methodology',hint:'How the research system works',icon:BookOpen,terms:'about methodology'},
  {id:'compare',label:'Compare archived cyclones',hint:'Choose two or three historical storms',icon:Activity,terms:'compare storms tracks',},
