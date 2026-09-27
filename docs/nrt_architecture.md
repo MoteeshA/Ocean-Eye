@@ -15,7 +15,9 @@ Phase 8 audited additional operational basins. NHC's `CurrentStorms.json` is acc
 - NOAA public Himawari-9 bucket: account-free segmented HSD access was verified. `EXPERIMENTAL`; this Python 3.9 runtime has no verified HSD segment decoder/calibration/geolocation/quality pipeline, so no numerical IR or 3D structure is exposed.
 - MOSDAC / INSAT-3DS: account-backed `3SIMG_L1B_STD` download is working. One current TIR1 granule passed product-LUT Kelvin, channel inversion, fill-value, native geolocation and physical range checks. It feeds only the independent NRT brightness-temperature map/API.
 
-Forecast output in NRT is explicitly unavailable pending NRT validation. No historical prediction call is made from the NRT focus view. Experimental NRT 3D uses calibrated INSAT TIR1 and the native curvilinear geolocation; its relative-index relief is not physical height. Rendered satellite RGB is never converted into physical cloud height.
+The operational CycloraAI forecast remains **WITHHELD**. The NRT focus view does not call the historical prediction model. A separate Experimental Forecast Lab can issue frozen, track-only research forecasts when validated official fixes pass the freshness, identity, cadence, and history gates; blocked attempts show the reason, and no prospective forecasts/metrics are fabricated. The Lab's prospective verification requires later validated official observations. See [Experimental Forecast Lab](experimental_forecast_lab.md).
+
+Experimental NRT relative 3D IR is available from calibrated INSAT TIR1 brightness temperatures and native curvilinear geolocation when a suitable granule can be retrieved. Its relative-index relief is not physical cloud height. Rendered satellite RGB, including NASA GIBS, is never converted into physical cloud height or numerical IR.
 
 ## Failure behavior
 

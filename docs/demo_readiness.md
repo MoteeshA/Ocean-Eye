@@ -9,7 +9,9 @@
 | Historical storm list, timeline, forecast, analogues, HURSAT and structure | Yes if the local API and project data are available. | Python environment, model artifacts and dataset files are local. Start API before frontend. |
 | Detailed MapLibre basemap | No. | OpenFreeMap style and OpenStreetMap tiles use network. If they fail, return to the local globe for geography; do not present a blank map as a data failure or invent tiles. |
 | NASA GIBS / OISST / GFS refresh | No. | NRT calls require provider network. Backend caches can serve the last successful product where implemented. Source time, retrieval time, and cache/stale status remain visible. |
-| CycloneAI NRT forecast / 3D IR | Not available. | Unavailable pending source validation and calibrated numerical IR. |
+| Operational CycloraAI NRT forecast | Withheld. | The historical model is not used for live inference. The Experimental Forecast Lab can issue track-only research forecasts only when a fresh official track passes its input gate; otherwise it shows the concrete block reason. It is not operational guidance. |
+| NRT satellite / relative 3D IR | Available when a calibrated INSAT-3DS TIR1 frame is available. | The frame contains numerical brightness temperatures and native geolocation. The 3D relief is a relative display index, not retrieved cloud-top height. NASA GIBS remains rendered visual context and is not a numerical IR source. |
+| Prospective shadow verification | Implemented; currently no eligible cases. | Needs fresh, linked official IMD/RSMC fixes at the required cadence and later observations. Empty metrics are real; no test data is fabricated. |
 
 No offline map tiles are bundled or redistributed. The Earth texture is bundled with the frontend, with source documented in `docs/demo_architecture.md`. Attribution is retained for MapLibre/OpenStreetMap when the basemap loads.
 
@@ -21,7 +23,8 @@ No offline map tiles are bundled or redistributed. The Earth texture is bundled 
 4. Confirm API Connected, select HUDHUD, confirm HURSAT loads, and test +6/+12/+24, structure, analogues and the explicit reveal.
 5. Reset the demo and confirm Historical Replay and Earth Explorer are selected.
 6. If network is unreliable, verify MapLibre style tiles beforehand. The local globe and historical data stay local, but a first-time frontend font fetch may also need internet; browser font fallback is acceptable.
-7. Only open NRT when network is available. Review each product's time and cache status before describing it as latest.
+7. Only open NRT when network is available. Review each product's time and cache status before describing it as latest. Show the provider stale/available state and official fix age; if the official-track gate fails, the Experimental Forecast Lab must remain empty and explain why. Keep official RSMC forecasts separate from CycloraAI research output.
+8. For the Experimental Forecast Lab, confirm the frozen model version and baseline are visible, that issue eligibility uses validated fresh official fixes, and that zero prospective cases/metrics are reported honestly when no eligible current sequence exists.
 
 ## Performance checks
 

@@ -55,13 +55,16 @@ NEAR-REAL-TIME OBSERVATIONS
 NASA GIBS ─┐
 NOAA OISST ┼→ isolated NRT provider layer → /api/nrt/* → NRT observation UI
 NOAA GFS ──┘                         ├→ provider freshness/status
-                                    └→ Forecast unavailable pending NRT validation
+                                    ├→ NRT observation UI / calibrated INSAT TIR1 relative IR
+                                    └→ official IMD/RSMC fixes → isolated Experimental Forecast Lab
+                                                              ├→ frozen position-only research forecast + baseline
+                                                              └→ prospective verification only from later official fixes
 
 RESEARCH (not product inputs)
 Multimodal ablation · residual forecasting · ARCHER eye-proxy classification
 ```
 
-NASA GIBS, current OISST and GFS are not historical-model training sources. GIBS is rendered imagery; it cannot supply calibrated numerical IR or validated 3D IR structure. GFS is model guidance. NRT has no CycloneAI forecast. Current fixes come only from validated official IMD/RSMC public bulletins; the provider reports unavailable/stale states explicitly rather than using account-gated API access or inventing markers. The Phase 5B artifact remains outside the main analysis UI.
+NASA GIBS, current OISST and GFS are not historical-model training sources. GIBS is rendered imagery; it cannot supply calibrated numerical IR. Calibrated INSAT TIR1 brightness temperatures support a relative 3D display, not physical cloud-top height. GFS is model guidance. The operational CycloraAI NRT forecast remains withheld; the Experimental Forecast Lab is separate from operational guidance, accepts only eligible verified official fixes, and shows no points or metrics when none exist. Current fixes come only from validated official IMD/RSMC public bulletins; stale/unavailable states are explicit. The Phase 5B artifact remains outside the main analysis UI.
 
 ## Offline and network behavior
 
@@ -72,7 +75,7 @@ NASA GIBS, current OISST and GFS are not historical-model training sources. GIBS
 | Historical map / satellite overlay / track layers | Needs MapLibre style and OpenFreeMap/OSM tile network. No offline basemap package is installed. Failure may leave detailed map context unavailable; return to Earth Explorer for geographic context. |
 | Evaluation and dataset views | Saved evaluation files served by the local API. |
 | NRT refresh | Requires network. GIBS retains its backend last-successful image; OISST/GFS use provider caches. Responses identify source time and cache/stale state. No cached data is shown as fresh. |
-| NRT forecast | Unavailable pending compatible out-of-sample validation. |
+| Operational NRT forecast | Withheld. The separate track-only Experimental Forecast Lab is available for prospective research, but no prospective forecasts/metrics exist until valid cases accrue. |
 | NRT 3D IR | Experimental relative-index view from calibrated MOSDAC INSAT-3DS TIR1, when a fresh or clearly marked cached granule is available. It is not physical cloud height. |
 
 Do not package or mirror third-party map tiles for offline use without reviewing provider terms. Historical Earth texture attribution and MapLibre attribution are displayed/documented in the application. For a presentation without internet, verify the local API and frontend first and start with the globe if remote map tiles fail.
