@@ -8,6 +8,7 @@ import { useCatalogReplay } from '../lib/catalogReplay';
 import CatalogGlobe from './CatalogGlobe';
 import ShareCyclone from './ShareCyclone';
 import { catalogShareModel } from '../lib/shareModel';
+import ExplainCyclone from './ExplainCyclone';
 
 setWorkerUrl(mapLibreWorker);
 
@@ -77,7 +78,7 @@ export default function HistoricalCatalog({onClose}:{onClose:()=>void}){
     <label className="catalog-full-track"><input type="checkbox" checked={showFullTrack} onChange={e=>setShowFullTrack(e.target.checked)}/> Show full archived track</label>
     <p className="catalog-science-note">Replay follows archived IBTrACS observations. Smooth marker movement between recorded positions is visual interpolation only; it does not add observations or a forecast.</p>
     {point&&<div className="catalog-point"><b>{date(point.timestamp)}</b><span>{coordinate(point.latitude,'N','S')} · {coordinate(wrappedLongitude(point.longitude),'E','W')}</span><span>Wind {shown(point.windKt,'kt')} {point.windAveragingPeriod?`(${point.windAveragingPeriod})`:''} · Pressure {shown(point.pressureHpa,'hPa')}</span><span>Source nature: {point.nature?`${natureName[point.nature]??point.nature} (${point.nature})`:'Not available'} · Reporting agency: {point.reportingAgency??'Not available'} · Basin: {point.basin}</span></div>}
-    {point&&<ShareCyclone model={catalogShareModel(detail,point,replay.index)}/>}
+    {point&&<div className="catalog-actions"><ShareCyclone model={catalogShareModel(detail,point,replay.index)}/><ExplainCyclone context={{domain:'historical_observation',storm_name:detail.name,source:{label:`NOAA/NCEI IBTrACS ${detail.source.version}`,url:detail.source.url},observation:{time:point.timestamp,latitude:point.latitude,longitude:point.longitude,wind_text:point.windKt==null?null:`${point.windKt} kt${point.windAveragingPeriod?` (${point.windAveragingPeriod})`:''}`,pressure_hpa:point.pressureHpa,classification:point.nature}}}/></div>}
     <div className="catalog-stats"><div><small>PEAK REPORTED WMO WIND</small><strong>{shown(detail.peakWindKt,'kt')}</strong></div><div><small>MINIMUM REPORTED WMO PRESSURE</small><strong>{shown(detail.minimumPressureHpa,'hPa')}</strong></div></div>
     <p className="catalog-science-note">Wind values may use different agency averaging periods. These peaks are source summaries, not a cross-basin category or CycloraAI forecast.</p>
     <a href={detail.source.url} target="_blank" rel="noreferrer">NOAA/NCEI IBTrACS v04r01 source ↗</a><small className="catalog-domain">CATALOG ONLY · Research-model forecast unavailable for this archive selection.</small>

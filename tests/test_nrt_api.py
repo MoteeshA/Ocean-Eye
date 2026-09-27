@@ -27,7 +27,7 @@ class NearRealTimeContractTests(unittest.TestCase):
         now=datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00","Z")
         (cache/"gibs_viirs_nio.png").write_bytes(b"visual")
         (cache/"gibs_viirs_nio.json").write_text(json.dumps({"observation_time":now,"retrieval_time":now}))
-        (cache/"oisst_20260923.nc").write_bytes(b"cached")
+        (cache/f"oisst_{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%d')}.nc").write_bytes(b"cached")
         result=self.client.get("/api/nrt/status").json()
         states={p["provider"]:p["status"] for p in result["providers"]}
         self.assertEqual(states["nasa_gibs"],"AVAILABLE")

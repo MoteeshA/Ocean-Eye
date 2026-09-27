@@ -17,6 +17,8 @@ from datetime import datetime, timezone
 from cycloneai.nrt.candidate_detection import detect_frame, link_frames, match_official
 import base64, zlib, numpy as np
 import threading
+from .explanation import (EXPLANATION_PROMPT_VERSION, EXPLANATION_SCHEMA_VERSION,
+                          ExplanationContext, explain as explain_context)
 
 
 def create_app(root: str | Path | None = None, service: ReplayService | None = None) -> FastAPI:
@@ -80,6 +82,17 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
 
     @app.get("/api/evaluation")
     def evaluation(): return get_service().evaluation()
+
+    @app.post("/api/explain")
+    async def explain_cyclone(context: ExplanationContext):
+        result, ai_generated, notice = await explain_context(context)
+        return {
+            "prompt_version": EXPLANATION_PROMPT_VERSION,
+            "schema_version": EXPLANATION_SCHEMA_VERSION,
+            "ai_generated": ai_generated,
+            "explanation": result.model_dump(),
+            "notice": notice,
+        }
 
     # Independent, archived IBTrACS browser. These routes never call ReplayService
     # and never use catalog records as live fixes or research-model inputs.

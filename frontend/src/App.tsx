@@ -9,9 +9,16 @@ import { api, apiProduct, pathPart, type ActualReveal, type Analogue, type Evalu
 import { formatUtc, decodeStructure, localSolarDaylight, structureDataUrl } from './lib/raster';
 import type { GlobeStorm, ValidatedCurrentStorm } from './components/EarthExplorer';
 import ShareCyclone from './components/ShareCyclone';
+import ExplainCyclone, { type ExplanationContext } from './components/ExplainCyclone';
 import { researchShareModel } from './lib/shareModel';
 
 type View='replay'|'evaluation'|'about'|'data';type Channel='IRWIN'|'IRWVP'|'VSCHN';type Mode='2d'|'3d';
+
+function researchExplanationContext(replay:Replay,actual:ActualReveal|null):ExplanationContext{
+  const leads=['+6h','+12h','+24h'] as const;
+  return {domain:'historical_research',storm_name:replay.storm.storm_name,source:{label:'CycloraAI historical research output · IBTrACS / HURSAT-aligned replay'},observation:{time:replay.anchor_time,latitude:replay.current_state.latitude,longitude:replay.current_state.longitude,wind_text:replay.current_state.wind_speed_kt==null?null:`${replay.current_state.wind_speed_kt} kt`,pressure_hpa:replay.current_state.pressure_hpa},research_model:'CycloraAI historical research methods',actual_revealed:actual!==null,research_forecast:leads.map(lead=>{const forecast=replay.forecast[lead],outcome=actual?.actual_future[lead],hours=Number(lead.slice(1,-1));return {label:lead,prediction:{valid_time:new Date(Date.parse(replay.anchor_time)+hours*3600000).toISOString(),latitude:forecast.track.latitude,longitude:forecast.track.longitude,wind_text:`${forecast.intensity.wind_speed_kt} kt`},actual:actual&&outcome?.actual.latitude!=null&&outcome.actual.longitude!=null?{valid_time:new Date(Date.parse(replay.anchor_time)+hours*3600000).toISOString(),latitude:outcome.actual.latitude,longitude:outcome.actual.longitude,wind_text:outcome.actual.wind_speed_kt==null?null:`${outcome.actual.wind_speed_kt} kt`}:null}})};
+}
+
 type AppMode='historical'|'nrt';
 type VerticalEmphasis='subtle'|'standard'|'enhanced';type StructureCamera='top'|'perspective'|'low';
 type NrtCandidate={candidate_id:string;center_lat:number;center_lon:number;observation_time:string;persistence_frames:number;observed_frame_times:string[];observed_centers:Array<{observation_time:string;latitude:number;longitude:number}>;persistence_label:string;cloud_top_min_temperature_kelvin:number;organization_score:number;status:string;verification_status:string;organization_metrics:Record<string,number>;environment_summary:Record<string,unknown>;};
@@ -194,7 +201,14 @@ export default function App(){
       </aside>
 
       {screen==='replay'&&<aside className="right-inspector" aria-label="Cyclone inspector"><button className="sidebar-collapse right-collapse" aria-label={rightCollapsed?'Expand cyclone inspector':'Collapse cyclone inspector'} onClick={()=>setRightCollapsed(v=>!v)}>{rightCollapsed?<PanelRightOpen size={16}/>:<PanelRightClose size={16}/>}</button>
-      {replay&&<div className="cyclone-hud inspector-storm"><div className="hud-heading"><strong>{replay.storm.storm_name}</strong><span>{formatUtc(replay.anchor_time,{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div><div className="hud-coordinate">{fmtCoord(replay.current_state.latitude,replay.current_state.longitude)}</div><div className="hud-measures"><span><b>{fixed(replay.current_state.wind_speed_kt,0)}</b><small>kt</small></span><i/><span><b>{fixed(replay.current_state.pressure_hpa,0)}</b><small>hPa</small></span></div><div className="hud-motion"><ArrowUpRight size={13}/>{fixed(replay.current_state.movement_speed_kt,1)} kt · heading {fixed(replay.current_state.movement_direction_deg,0)}°</div>{satelliteDisplay==='immersive'&&<small className="display-honesty">Display-enhanced · source values unchanged</small>}<ShareCyclone model={researchShareModel({id:replay.storm.storm_id,name:replay.storm.storm_name,anchorTime:replay.anchor_time,latitude:replay.current_state.latitude,longitude:replay.current_state.longitude,windKt:replay.current_state.wind_speed_kt,pressureHpa:replay.current_state.pressure_hpa})}/></div>}
+      {replay&&<div className="cyclone-hud inspector-storm">
+        <div className="hud-heading"><strong>{replay.storm.storm_name}</strong><span>{formatUtc(replay.anchor_time,{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div>
+        <div className="hud-coordinate">{fmtCoord(replay.current_state.latitude,replay.current_state.longitude)}</div>
+        <div className="hud-measures"><span><b>{fixed(replay.current_state.wind_speed_kt,0)}</b><small>kt</small></span><i/><span><b>{fixed(replay.current_state.pressure_hpa,0)}</b><small>hPa</small></span></div>
+        <div className="hud-motion"><ArrowUpRight size={13}/>{fixed(replay.current_state.movement_speed_kt,1)} kt · heading {fixed(replay.current_state.movement_direction_deg,0)}°</div>
+        {satelliteDisplay==='immersive'&&<small className="display-honesty">Display-enhanced · source values unchanged</small>}
+        <div className="catalog-actions"><ShareCyclone model={researchShareModel({id:replay.storm.storm_id,name:replay.storm.storm_name,anchorTime:replay.anchor_time,latitude:replay.current_state.latitude,longitude:replay.current_state.longitude,windKt:replay.current_state.wind_speed_kt,pressureHpa:replay.current_state.pressure_hpa})}/><ExplainCyclone context={researchExplanationContext(replay,actual)}/></div>
+      </div>}
 
       {screen==='replay'&&replay&&<aside className="forecast-panel glass-panel">
         <div className="forecast-title"><span>FORECAST</span><span>{selectedLead?`SELECTED ${selectedLead.toUpperCase()}`:'TRACK / INTENSITY'}</span></div>

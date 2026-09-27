@@ -46,6 +46,7 @@ The frozen image-statistics logistic model reached balanced accuracy 0.683 over 
 - **NRT observation monitor:** official IMD/RSMC bulletins and fixes, NASA GIBS rendered visual imagery, NOAA OISST, NOAA GFS model guidance, and a separate MOSDAC INSAT-3DS TIR1 brightness-temperature layer when configured and available.
 - **3D visualization:** historical and NRT relative-IR structures are display-derived. They are not physical cloud-top height retrievals. The globe's stylized CGI storms are illustrative and must not be confused with measured imagery.
 - **Scientific provenance:** freshness, analysis/valid/observation times, provider, missingness, quality flags, and source-vs-display distinctions are kept explicit.
+- **Evidence-bounded explanations:** an optional server-side AI summary can explain selected historical observations, research output, validated official fixes, or a separate official forecast point. Without a configured API key, a deterministic, attributed explanation remains available. It does not generate warnings or live CycloraAI forecasts; see [AI explanation safeguards](docs/ai_explanation.md).
 
 ## Data and scientific scope
 
