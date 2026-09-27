@@ -4,6 +4,8 @@
 
 CycloraAI combines a reproducible historical dataset pipeline, baseline and neural forecasting studies, interactive Earth/map views, and a separate experimental near-real-time (NRT) observation monitor. It uses machine learning in research experiments, but the selected historical forecast display is built around transparent physical/statistical baselines. The project does **not** provide operational forecasts, warnings, or validated live AI predictions.
 
+> **Data-time boundary:** Screenshots on this page are illustrative captures from earlier development sessions, not current weather conditions. Historical replay, live-source observations, and research forecasts are separate domains. Read each panel's source and time labels before interpreting a value.
+
 <p align="center">
   <img src="docs/figures/cycloraai-earth-explorer.png" alt="CycloraAI Earth Explorer with historical cyclone markers" width="90%">
 </p>
@@ -42,6 +44,7 @@ The frozen image-statistics logistic model reached balanced accuracy 0.683 over 
 
 - **Historical replay:** browse SIDR (2007), HUDHUD (2014), and MEGH (2015), inspect observed tracks, replay available anchors, compare baseline guidance, and reveal actual future observations as a clearly separated retrospective view.
 - **Historical archive comparison:** compare two or three IBTrACS storms with reproducible observed-track metrics, dateline-safe maps, source-preserved measurements, and shareable comparison URLs. The feature does not rank storm danger or generate forecasts; see [catalog methodology](docs/historical_catalog.md).
+- **Historical similarity:** for an eligible validated current fix, find up to five nearby archived observations using a documented, versioned metric. Matches are research context—not analog forecasts, probabilities, or recommendations; see [similarity methodology](docs/historical_similarity.md).
 - **Source-preserving dataset:** 15 North Indian Ocean cyclones, 848 aligned observations, and 758 complete four-frame sequence windows. Satellite and environmental products retain their native grids and source timestamps.
 - **Satellite analysis:** NOAA HURSAT-B1 IR, water-vapour, and visible channels; NOAA OISST sea-surface temperature; NCEP/NCAR reanalysis environmental fields.
 - **NRT observation monitor:** official IMD/RSMC bulletins and fixes, NASA GIBS rendered visual imagery, NOAA OISST, NOAA GFS model guidance, and a separate MOSDAC INSAT-3DS TIR1 brightness-temperature layer when configured and available.
@@ -49,6 +52,16 @@ The frozen image-statistics logistic model reached balanced accuracy 0.683 over 
 - **3D visualization:** historical and NRT relative-IR structures are display-derived. They are not physical cloud-top height retrievals. The globe's stylized CGI storms are illustrative and must not be confused with measured imagery.
 - **Scientific provenance:** freshness, analysis/valid/observation times, provider, missingness, quality flags, and source-vs-display distinctions are kept explicit.
 - **Evidence-bounded explanations:** an optional server-side AI summary can explain selected historical observations, research output, validated official fixes, or a separate official forecast point. Without a configured API key, a deterministic, attributed explanation remains available. It does not generate warnings or live CycloraAI forecasts; see [AI explanation safeguards](docs/ai_explanation.md).
+
+### Keep the three time domains separate
+
+| Domain | What it shows | What it does not mean |
+|---|---|---|
+| Historical replay and archive | NOAA/IBTrACS tracks, HURSAT scenes, and retrospective research output for archived storms | A live storm or an operational forecast |
+| Near-real-time monitor and Cyclone Pulse | Source-attributed satellite context, validated IMD/RSMC fixes, source freshness, and separately labeled official guidance | That a cached/stale point is current, that imagery alone confirms a cyclone, or that GFS is an observation |
+| Research forecast and historical similarity | Experimental model comparisons and archived states selected by a documented metric | Validated live AI guidance, future evolution of a matched storm, or a warning |
+
+For release scope, known limitations, and manual acceptance evidence, see [release acceptance](docs/release_acceptance.md).
 
 ## Data and scientific scope
 
