@@ -4,6 +4,7 @@ import { zlibSync } from 'fflate';
 import NearRealTimeView, { sampleRegionalData } from './NearRealTimeView';
 import { analyzeNrtPath, summarizeNrtSatelliteFrames } from './NrtCycloneFocus';
 import { toCurrentGlobeStorms } from './EarthExplorer';
+import { buildCyclonePulse } from '../lib/cyclonePulse';
 
 vi.mock('maplibre-gl',()=>({
  Map:class {addControl(){} addSource(){} addLayer(){} setLayoutProperty(){} setPaintProperty(){} flyTo(){} getCanvas(){return {style:{}}} once(_event:string,callback:()=>void){callback()} on(){} remove(){} getLayer(){return false} isStyleLoaded(){return true}},
@@ -64,6 +65,18 @@ describe('future validated current-storm marker interface',()=>{
   expect(screen.getByRole('button',{name:'REGIONAL'})).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'FIND HISTORICAL OBSERVATION MATCHES'})).toBeInTheDocument();
   expect(screen.getByText('WITHHELD')).toBeInTheDocument();
+ });
+ it('opens Cyclone Pulse and routes a system card into the existing selected-system inspector',async()=>{
+  vi.stubGlobal('fetch',vi.fn(async()=>({ok:false,status:503,statusText:'Unavailable',json:async()=>({detail:'offline'}),text:async()=>'offline'})));
+  const selected=vi.fn();const pulse=buildCyclonePulse({status:'AVAILABLE',systems:[base]});
+  const props={onHistorical:()=>{},onGlobe:()=>{},currentStorms:[base],currentFixStatus:'AVAILABLE',cyclonePulse:pulse,onSelectCurrentStorm:selected};
+  const {rerender}=render(<NearRealTimeView {...props} focusedCurrentStormId=""/>);
+  fireEvent.click(screen.getByRole('button',{name:'PULSE'}));
+  fireEvent.click(screen.getByRole('button',{name:/Inspect Example, official observation/}));
+  expect(selected).toHaveBeenCalledWith('fix-1');
+  rerender(<NearRealTimeView {...props} focusedCurrentStormId="fix-1"/>);
+  expect(screen.getByText('DEPRESSION · CURRENT')).toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'Close Cyclone Pulse'})).not.toBeInTheDocument();
  });
  it('labels parsed public track guidance separately from CycloraAI prediction',async()=>{
   const forecast=[{valid_time:'2026-09-25T06:00:00Z',latitude:20.8,longitude:82.8,classification:'DEPRESSION',category:'TROPICAL_DEPRESSION',max_wind:{minimum:45,maximum:55,gust:65,unit:'km/h',averaging_period:'3-minute sustained (IMD convention)'},source:'IMD / RSMC New Delhi',source_url:'https://example.invalid/bulletin',bulletin_time:'2026-09-24T21:00:00Z'}];
