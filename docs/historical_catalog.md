@@ -50,3 +50,9 @@ Current snapshot: **4,786 storms**, **300,227 observed points**, **1,100 unnamed
 - `GET /api/catalog/storms/{SID}` — one storm's full observed track and point-level provenance.
 
 These routes are isolated from the existing `/api/storms`, `/api/replay`, and `/api/nrt` routes.
+
+## Phase 2 geographic acceptance
+
+The catalog MapLibre view wraps source 0–360° longitude for display and splits a line at the ±180° boundary, then fits the camera around the short local longitude span with adjacent world copies. A real `PENI` 1980 South Pacific track (`1980001S13173`) crosses from 179.9° to 180.7° in the source. Browser inspection confirmed its path stays near Fiji and does not draw a world-spanning segment. The research Three.js globe does not render arbitrary catalog tracks in Phase 2; no claim of globe replay is made here. The reusable `shortestLongitude` helper is tested for future globe replay animation.
+
+Browser spot checks on 27 September 2026 included FANI (North Indian), ALLEN (North Atlantic), CARMEN (Western Pacific), and PENI (South Pacific and dateline). PENI's early observation displayed “Wind Not available · Pressure Not available”; CARMEN's final observation also has both unavailable. These represent missing source measurements, not zero values.
