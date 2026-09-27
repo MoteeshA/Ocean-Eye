@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Search, SkipBack, SkipForward } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, GitCompareArrows, Pause, Play, RotateCcw, Search, SkipBack, SkipForward } from 'lucide-react';
 import { AttributionControl, LngLatBounds, Map as MapLibreMap, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import mapLibreWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { api } from '../lib/api';
@@ -9,6 +9,7 @@ import CatalogGlobe from './CatalogGlobe';
 import ShareCyclone from './ShareCyclone';
 import { catalogShareModel } from '../lib/shareModel';
 import ExplainCyclone from './ExplainCyclone';
+import HistoricalComparison from './HistoricalComparison';
 
 setWorkerUrl(mapLibreWorker);
 
@@ -48,7 +49,7 @@ function TrackMap({storm,selectedIndex,showFullTrack,speed}:{storm:CatalogDetail
 }
 
 export default function HistoricalCatalog({onClose}:{onClose:()=>void}){
- const [meta,setMeta]=useState<CatalogMeta|null>(null),[query,setQuery]=useState(''),[season,setSeason]=useState(''),[basin,setBasin]=useState(''),[page,setPage]=useState(1),[result,setResult]=useState<CatalogList|null>(null),[detail,setDetail]=useState<CatalogDetail|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[showFullTrack,setShowFullTrack]=useState(false),[view,setView]=useState<'map'|'globe'>('map');
+ const [meta,setMeta]=useState<CatalogMeta|null>(null),[query,setQuery]=useState(''),[season,setSeason]=useState(''),[basin,setBasin]=useState(''),[page,setPage]=useState(1),[result,setResult]=useState<CatalogList|null>(null),[detail,setDetail]=useState<CatalogDetail|null>(null),[busy,setBusy]=useState(true),[error,setError]=useState(''),[showFullTrack,setShowFullTrack]=useState(false),[view,setView]=useState<'map'|'globe'>('map'),[comparisonOpen,setComparisonOpen]=useState(()=>new URLSearchParams(window.location.search).has('compare'));
  const initialLink=useRef(new URLSearchParams(window.location.search));
  const linkRestored=useRef(false);
  const initialFix=detail?.id===initialLink.current.get('catalog')?Number(initialLink.current.get('fix')??0):0;
@@ -61,7 +62,8 @@ export default function HistoricalCatalog({onClose}:{onClose:()=>void}){
  const select=async(id:string)=>{setError('');replay.restart();try{const selected=await api<CatalogDetail>(`/api/catalog/storms/${encodeURIComponent(id)}`);setDetail(selected);setShowFullTrack(false)}catch(err){setError(String(err))}};
  const point=detail?.track[replay.index]??null;
  const pagination=useMemo(()=>result?Math.max(1,Math.ceil(result.total/result.pageSize)):1,[result]);
- return <main className="catalog-shell"><header className="catalog-header"><button onClick={onClose}><ArrowLeft size={17}/> EARTH EXPLORER</button><div><span className="eyebrow">CYCLORAAI · ARCHIVED OBSERVATIONS</span><h1>Historical cyclone catalog</h1></div><span className="catalog-total">{meta?`${meta.total.toLocaleString()} storms · ${meta.firstSeason}–${meta.lastSeason}`:'Loading archive…'}</span></header>
+ if(comparisonOpen)return <HistoricalComparison onClose={()=>{const url=new URL(window.location.href);url.searchParams.delete('compare');window.history.replaceState(null,'',url);setComparisonOpen(false)}}/>;
+ return <main className="catalog-shell"><header className="catalog-header"><button onClick={onClose}><ArrowLeft size={17}/> EARTH EXPLORER</button><div><span className="eyebrow">CYCLORAAI · ARCHIVED OBSERVATIONS</span><h1>Historical cyclone catalog</h1></div><span className="catalog-total">{meta?`${meta.total.toLocaleString()} storms · ${meta.firstSeason}–${meta.lastSeason}`:'Loading archive…'}</span><button className="catalog-compare-entry" onClick={()=>setComparisonOpen(true)}><GitCompareArrows size={15}/> COMPARE STORMS</button></header>
   <div className="catalog-layout"><aside className="catalog-search" aria-label="Historical catalog search"><p>Search global observed tracks. This archive is separate from CycloraAI research forecasts and near-real-time monitoring.</p><label className="catalog-query"><Search size={16}/><input aria-label="Search storm name or year" placeholder="Search name or year · Fani, Amphan, 2019" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/></label><div className="catalog-filters"><label>SEASON<input aria-label="Filter by season" type="number" min="1980" max={meta?.lastSeason??2100} value={season} onChange={e=>{setSeason(e.target.value);setPage(1)}} placeholder="Any year"/></label><label>BASIN<select aria-label="Filter by basin" value={basin} onChange={e=>{setBasin(e.target.value);setPage(1)}}><option value="">All basins</option>{meta?.basins.map(item=><option key={item.code} value={item.code}>{item.name} ({item.count})</option>)}</select></label></div>
    <div className="catalog-result-heading"><strong>{busy?'Searching…':`${result?.total.toLocaleString()??0} matching storms`}</strong><small>IBTrACS v04r01 · main tracks</small></div>{error&&<div className="catalog-error" role="alert">{error}</div>}{!busy&&!error&&!result?.items.length&&<div className="catalog-empty">No archived storms match these filters.</div>}<div className="catalog-results">{result?.items.map(item=><button key={item.id} className={detail?.id===item.id?'selected':''} onClick={()=>void select(item.id)}><span><b>{item.name??'Unnamed storm'}</b><small>{item.season} · {item.basinName}</small></span><span>{item.pointCount} fixes<ChevronRight size={15}/></span></button>)}</div><div className="catalog-pages"><button disabled={page<=1} onClick={()=>setPage(value=>value-1)} aria-label="Previous catalog page"><ChevronLeft size={16}/></button><span>Page {page} / {pagination}</span><button disabled={page>=pagination} onClick={()=>setPage(value=>value+1)} aria-label="Next catalog page"><ChevronRight size={16}/></button></div>
   </aside><section className="catalog-view" aria-label="Selected historical track"><div className="catalog-visual"><div className="catalog-view-switch" aria-label="Historical replay view"><button className={view==='map'?'selected':''} aria-pressed={view==='map'} onClick={()=>setView('map')}>2D MAP</button><button className={view==='globe'?'selected':''} aria-pressed={view==='globe'} onClick={()=>setView('globe')}>3D GLOBE</button></div>{view==='map'?<TrackMap storm={detail} selectedIndex={replay.index} showFullTrack={showFullTrack} speed={replay.speed}/>:<CatalogGlobe storm={detail} selectedIndex={replay.index} showFullTrack={showFullTrack} speed={replay.speed}/>}</div>{detail?<div className="catalog-detail">

@@ -41,6 +41,7 @@ The frozen image-statistics logistic model reached balanced accuracy 0.683 over 
 ## Project capabilities
 
 - **Historical replay:** browse SIDR (2007), HUDHUD (2014), and MEGH (2015), inspect observed tracks, replay available anchors, compare baseline guidance, and reveal actual future observations as a clearly separated retrospective view.
+- **Historical archive comparison:** compare two or three IBTrACS storms with reproducible observed-track metrics, dateline-safe maps, source-preserved measurements, and shareable comparison URLs. The feature does not rank storm danger or generate forecasts; see [catalog methodology](docs/historical_catalog.md).
 - **Source-preserving dataset:** 15 North Indian Ocean cyclones, 848 aligned observations, and 758 complete four-frame sequence windows. Satellite and environmental products retain their native grids and source timestamps.
 - **Satellite analysis:** NOAA HURSAT-B1 IR, water-vapour, and visible channels; NOAA OISST sea-surface temperature; NCEP/NCAR reanalysis environmental fields.
 - **NRT observation monitor:** official IMD/RSMC bulletins and fixes, NASA GIBS rendered visual imagery, NOAA OISST, NOAA GFS model guidance, and a separate MOSDAC INSAT-3DS TIR1 brightness-temperature layer when configured and available.
