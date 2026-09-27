@@ -62,6 +62,7 @@ describe('future validated current-storm marker interface',()=>{
   expect(screen.getByText('DEPRESSION · CURRENT')).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'STORM FOCUS'})).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'REGIONAL'})).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'FIND HISTORICAL OBSERVATION MATCHES'})).toBeInTheDocument();
   expect(screen.getByText('WITHHELD')).toBeInTheDocument();
  });
  it('labels parsed public track guidance separately from CycloraAI prediction',async()=>{
