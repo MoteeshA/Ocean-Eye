@@ -1,64 +1,68 @@
-# CycloraAI — Final Release Readiness & Acceptance Pass
+# CycloraAI Release Acceptance
 
-**Review date:** 2026-09-28  
-**Reviewed baseline:** `c75a603` (`Add North Indian Ocean Cyclone Pulse`)  
-**Purpose:** document the final acceptance pass for the current research build. This is not an operational weather-service certification.
+**Review date:** 28 September 2026
+**Scope:** current SIH research/demo build; this is not operational meteorological certification.
 
-## Acceptance summary
+## Result
 
-The historical research workflow and the separate NRT observation monitor pass the checks recorded below. The project is suitable for a research/demo release with the limitations in this document and the README kept visible. **Responsive release acceptance is incomplete:** this pass did not obtain verified browser screenshots at the requested exact 390 px, 768 px, and 1440 px viewport widths. A manual comparison-page inspection at approximately 652 px showed stacked controls, readable metrics, and no visible page-wide horizontal overflow, but that does not substitute for the three target sizes.
+CycloraAI is ready for a live research demonstration with the boundaries below. The historical replay, archive, NRT observation monitor, and the new navigation/overview surfaces build and pass the recorded automated checks. The documented frontend remains a research/demo product; it does not issue operational CycloraAI forecasts or warnings.
 
-No data, model, backend, or frontend behavior was changed for this documentation-only pass. The only changes are the README domain/limitation clarifications and this report.
+## Changes completed in this pass
 
-## Automated validation
+- Added Mission Control as a read-only summary of existing NRT, provider, archive, and explanation-service status. It routes to existing workspaces and does not start a duplicate provider polling path.
+- Added the Cmd+K / Ctrl+K command palette, keyboard search/selection, focus restoration, Escape handling, a mobile entry point, and contextual commands that remain hidden until the right selected record exists.
+- Updated the optional AI explanation state to distinguish a missing key from a temporary provider failure. The deterministic fallback is presented as an Evidence Summary, and retry is shown only when the configured provider can be retried.
+- Fixed an NRT map remount loop caused by allocating a new candidate list on each panel render. A browser check now loads the basemap and satellite layer with a stale/last-known fix visibly distinguished.
+- Added a timeout fallback for a basemap service failure. After 12 seconds without a usable map, the user sees a retry action and a note that validated source information remains in the side panels.
+- Corrected the visible CycloraAI wordmark spelling on the main, globe, and NRT headers.
+- Captured new application screenshots for the guide and README.
+
+## Validation
 
 | Check | Result | Evidence |
 |---|---|---|
-| Frontend unit/component suite | **PASS** | `npm test -- --reporter=dot`: 14 files, 73 tests passed |
-| Backend suite | **PASS** | `PYTHONPATH=. .venv/bin/pytest -q`: 100 passed; 16 dependency/runtime warnings (urllib3 LibreSSL and matplotlib/NumPy compatibility warnings) |
-| Dataset audit | **PASS** | `PYTHONPATH=. .venv/bin/python scripts/validate/validate_dataset.py`: 15 storms, 848 samples, 758 complete sequences, 151 raw manifest files, 2,185 HURSAT alignment rows; whole-storm groups 9/3/3 |
-| Frontend production build | **PASS WITH BUNDLE WARNING** | `npm run build` completed. MapLibre bundle is 1,022.84 kB (276.09 kB gzip); Three.js bundle is 736.85 kB (186.77 kB gzip). Vite reports the large chunk. |
-| Whitespace/diff validation | **PASS** | `git diff --check` clean before this report was added; rerun before commit. |
+| Frontend unit/component suite | **PASS** | `cd frontend && npm test -- --reporter=dot`: 15 files, 75 tests passed. |
+| Backend suite | **PASS** | `PYTHONPATH=. .venv/bin/pytest -q`: 101 passed; 16 existing dependency/runtime warnings (LibreSSL/urllib3, matplotlib/pyparsing, and NumPy ABI warning). |
+| Dataset integrity audit | **PASS** | `PYTHONPATH=. .venv/bin/python scripts/validate/validate_dataset.py`: 15 cyclones, 848 aligned samples, 758 complete sequences, 151 raw manifest files, 2,185 HURSAT alignment rows, whole-storm groups 9/3/3. No dataset was changed. |
+| Production build | **PASS WITH KNOWN CHUNK WARNING** | `cd frontend && npm run build`; React routes remain lazy loaded. MapLibre is 1,022.84 kB (276.09 kB gzip); Three.js is 736.85 kB (186.77 kB gzip). |
+| NRT map, live tiles available | **PASS** | Chromium at 1440×960: map canvas present, loading state cleared, visible source satellite raster and stale marker, no page exceptions. Candidate state no longer causes repeated map/style rebuilds on unrelated renders. |
+| NRT map, tile service blocked and recovered | **PASS** | Chromium blocked the OpenFreeMap style: after the timeout the map displayed “Basemap unavailable” and retained source/system panels. After restoring the route and clicking **RETRY MAP**, the map canvas loaded and the fallback closed. |
+| Responsive page overflow | **PASS for sampled surfaces** | Chromium at 390, 768, and 1440 CSS px: Earth Explorer, Mission Control, NRT, catalog, comparison, and command palette had no document-wide horizontal overflow. NRT header/map fit the viewport at each width. |
+| Keyboard and contextual command behavior | **PASS** | Component tests cover filtered Enter action, Escape close, selected-context gating; browser test opened the palette with Ctrl+K. Context-specific Explain/Share/Similarity/Advisory entries are shown only for a selected eligible record. |
+| API health / explanation status | **PASS** | Local API health returned 200; `/api/explain/status` returned `NOT_CONFIGURED` with no credential exposure. |
+| Historical replay and presentation captures | **PASS** | Captures were made from the local app; HUDHUD replay shows the satellite field, track and forecast overlay after map tiles load. Share capture shows the share card, not a duplicate modal. |
+| Presentation package | **PASS** | 14-page rendered PDF and editable DOCX; includes actual UI screenshots, project pitches, timed demo script, training/evaluation, source and architecture explanation, AI boundaries, judge Q&A, fallback and verified-number sheets. Every rendered page was inspected. |
+| Reduced motion | **PASS BY IMPLEMENTATION REVIEW** | The app disables Earth auto-orbit/motion when reduced motion is requested and includes reduced-motion CSS rules for global and feature-level animation. |
+| Whitespace validation | **PASS** | `git diff --check` completed after code and documentation updates. |
+| Secrets and repository state | **PASS FOR TRACKED FILES** | `.env` is ignored and not tracked; a tracked-file secret scan found no credentials. Uncommitted project changes remain for review/publishing. |
 
-MapLibre, Three.js, and the major application routes are already split into lazy chunks. The current warning is concentrated in the map and 3D vendor libraries. Further reduction needs a deliberate worker/vendor-loading change and browser-level verification; it was not folded into a release-doc pass.
+## Scientific and domain boundaries
 
-## Manual product acceptance
+- The historical archive is global IBTrACS; the training study is a separate 15-storm North Indian Ocean cohort from 2007–2015, with 848 aligned observations and 758 complete four-frame sequences.
+- The forecast confirmation includes three storms. A former holdout was previously accessed; there is no independent blinded final test. Neural models did not reliably outperform the selected simple baselines.
+- Historical replay and its experimental forecasts are not operational guidance. CycloraAI's live forecast remains **WITHHELD**.
+- Current cyclone positions and official forecasts belong to IMD/RSMC. A stale point is last-known context, not current. Provider failure does not establish that no cyclone is active.
+- Satellite frames, SST analysis, GFS model guidance, bulletin observations, and cache/retrieval times remain separate products with source labels.
+- Similarity is descriptive archive context, not prediction. The AI explanation only summarizes supplied evidence; deterministic Evidence Summary works when no AI provider is configured. Neither is a warning.
+- 3D IR structure is a relative display derived from satellite brightness temperature; it is not physical cloud-top altitude.
 
-| Area | Result | Observed behavior and limits |
-|---|---|---|
-| NRT freshness and stale semantics | **PASS, one live local snapshot** | NRT showed a stale IMD/RSMC last-known fix and explicitly labeled it `STALE · NOT A LIVE POSITION`; satellite age/cache labels remained separate. The example snapshot is time-bound and is not evidence of current conditions after this review. |
-| No-active / unavailable / checking semantics | **AUTOMATED COVERAGE** | Cyclone Pulse view-model and component tests cover current, stale, cached, no-active, unavailable, checking, experimental exclusion, and unknown age. The manual pass did not force each provider failure fixture in the UI. |
-| Historical catalog | **PASS** | Loaded 4,786 matching IBTrACS records with pagination and the archive/research-domain notice. Count is from the reviewed local database and may vary with catalog data. |
-| Historical comparison | **PASS, 2- and 3-storm paths** | Added FANI and HUDHUD, inspected metrics/methodology, added cross-basin ALLEN as a third case, removed it, and reloaded the two-storm URL. Same-basin and cross-basin table values rendered; the page described its metric provenance and caveats. |
-| Comparison layout | **PARTIAL** | Manually inspected at approximately 652 CSS px. Selector cards stacked; map and table remained readable with no visible page-wide horizontal overflow. This was not a 390 px handset test. |
-| 3D / camera fallback audit | **PASS, code-path review** | `?? 0` occurrences found in camera-centering props only, not in meteorological display values or API-derived observations. One is guarded by existence of the selected structure/replay; zero is a renderer centering default, not a synthetic cyclone fix. |
-| Exact responsive widths 390 / 768 / 1440 px | **NOT VERIFIED** | No captured/verified browser run at these exact sizes was available in this pass. Do not claim responsive acceptance for them from the 652 px inspection or from existing 3D reports, which concern different screens. |
+## Performance and operating notes
 
-### Domain and scientific claim audit
+The application continues to lazy-load Earth, map, catalog, NRT, and 3D routes. The vendor warning is concentrated in MapLibre and Three.js; reducing it further would require changing worker/vendor chunking and separately rechecking map rendering, worker loading, and failure behavior. It was not worth introducing that risk in this finishing pass.
 
-- **Historical replay/archive:** IBTrACS/HURSAT-based retrospective records and evaluated research outputs. The current 15-storm study and 9/3/3 whole-storm grouping are small; confirmation cases have prior test-partition exposure disclosed in the README. The existing historical methods are not operationally validated.
-- **NRT/current-system feed:** validated IMD/RSMC fixes remain the authority for reported system location/classification. Parsed recent fixes are not guaranteed to be a storm's complete lifetime history. A last-known stale fix must not be described as current.
-- **Satellite imagery:** NASA GIBS and MOSDAC/INSAT views are source-bounded visual/temperature products with their own observation and retrieval times. A candidate screen is experimental; image texture alone is not an official cyclone fix. Calibrated brightness temperature and relative 3D relief are not retrieved cloud-top height.
-- **Environmental context:** NOAA OISST is daily analysis; NOAA GFS is forecast/model guidance at model-valid time. Nearest-grid values and unavailable cells remain distinct from observations; GFS is not a cyclone track.
-- **Forecasts and analogues:** official RSMC forecast points are labeled as provider guidance, not CycloraAI output. CycloraAI live forecast inference remains withheld. Historical similarity returns archived contextual matches, not predicted future evolution, probability, risk ranking, or advice.
-- **AI/ML:** the project includes trained research experiments and an ARCHER-derived proxy classifier. README metrics and protocol caveats remain explicit; they do not constitute live operational prediction.
-- **Safety and licensing:** provider attribution/terms remain in force. The application is not an alerting or safety authority; users should consult official IMD/RSMC guidance.
+Historical replay needs the local API. Detailed map tiles need an internet connection to OpenFreeMap/OSM. NRT refresh depends on its public/provider sources and may show cached or stale data. If the basemap is unavailable, use the textual source and observation panels or return to Earth Explorer; do not claim offline tile coverage.
 
-## README, screenshots, and repository contents
+## Screenshots and presentation package
 
-- README describes the historical, NRT, AI/ML, similarity, comparison, data, and 3D-display boundaries. This pass adds a compact three-domain map and notes that screenshots are dated illustrative captures, not live conditions.
-- Existing README screenshots were not regenerated. The NRT screenshot is an older point-in-time capture and must not be shown as the current feed state.
-- The 84.94-second local demo at `docs/media/cycloraai-demo.mp4` is ignored/untracked, not included in the release repository. It was sampled at 0, 20, 40, 60, and 80 seconds; the first sampled frame is black, the satellite-source scene and chart/proxy scenes appear, and chart/proxy content is visibly clipped at the edges in sampled frames around 40 and 60 seconds. The clip duration is 84.936 seconds, not 87.2 seconds. It was reviewed only; it was not regenerated or committed.
-- Suggested demo edit before public presentation: replace the opening black lead-in; reframe the metrics and proxy-chart scenes so titles, axes, and labels stay within the canvas; include a short current/stale freshness example, Cyclone Pulse, historical replay/catalog, and similarity as separate flows; end with the withheld-live-forecast and proxy-label caveats. Do not label stale footage as live.
-- Repository excludes local MOSDAC credentials, caches, and raw datasets. No local credentials or cached source responses were added by this pass.
+Final app screenshots are stored under `docs/presentation/screenshots/`. They are application captures made during the 28 September 2026 review; timestamps in the NRT image describe the cached source data shown in that capture and are not a current-weather claim. The editable guide and PDF are `docs/presentation/CycloraAI_SIH_Presentation_and_Demo_Guide.docx` and `.pdf`; the architecture visual is alongside them. No demo video was created or included.
 
-## Build/release limitations to carry forward
+## Remaining future work
 
-1. Complete and capture manual layout checks at exact 390 px, 768 px, and 1440 px widths, including NRT panels, Pulse, replay timeline, catalog, comparison map/table, and any open/closed drawers.
-2. Re-edit the demo only if desired; the checked local clip is short of 87.2 seconds and has framing issues in sampled chart scenes. The clip is not tracked by Git.
-3. Consider a separately scoped MapLibre worker/vendor chunk optimization after measuring first-load cost and verifying map loading, workers, and offline/error behavior in a production browser.
-4. Keep screenshots and any future screen recording timestamped/captioned as illustrative snapshots unless they are captured from a verifiably current feed.
+- Prospective, independent validation on additional cyclones before any live CycloraAI forecast is enabled.
+- Better validated and broader storm cohorts, with a new untouched confirmation set.
+- Additional authoritative live basins and warning feeds only after data, latency, and licensing review.
+- Deployment reliability, expert review, and alert governance before any operational use.
 
-## Sign-off
+## Final status
 
-**Conditional research/demo readiness.** Automated data, frontend, backend, and build checks pass, and the inspected historical/NRT flows preserve their source and time domains. The release is not fully accepted for responsive layout until the exact viewport checks above are captured. Nothing in this report validates CycloraAI as an operational forecast or warning system.
+**Research/demo release accepted for the recorded scope.** The current build, tests, dataset audit, visible map recovery/retry, sampled responsive surfaces, and presentation package pass. The bundle warning remains disclosed. No release check here grants operational forecast or warning status.

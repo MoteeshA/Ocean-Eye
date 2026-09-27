@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
+from datetime import datetime, timezone
 from typing import Literal, Optional
 
 import httpx
@@ -11,6 +13,27 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, ValidationError, mod
 
 EXPLANATION_PROMPT_VERSION = "1"
 EXPLANATION_SCHEMA_VERSION = "1"
+
+# Process-local provider state is observational only. Status reads never call
+# the paid/optional provider, and this record contains no credentials or body.
+_provider_state_lock = threading.Lock()
+_provider_state = {"last_attempt": None, "last_result": None}
+
+
+def explanation_provider_status() -> dict[str, object]:
+    configured = bool(os.getenv("OPENAI_API_KEY", "").strip())
+    with _provider_state_lock:
+        last_result = _provider_state["last_result"]
+        last_attempt = _provider_state["last_attempt"]
+    if not configured:
+        state = "NOT_CONFIGURED"
+    elif last_result is False:
+        state = "TEMPORARILY_UNAVAILABLE"
+    elif last_result is True:
+        state = "AVAILABLE"
+    else:
+        state = "CONFIGURED_NOT_CHECKED"
+    return {"status": state, "configured": configured, "last_attempt": last_attempt}
 
 
 class StrictModel(BaseModel):
@@ -156,7 +179,7 @@ async def explain(context: ExplanationContext) -> tuple[ExplanationResult, bool,
     fallback = deterministic_explanation(context)
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
     if not api_key:
-        return fallback, False, "AI explanation is currently unavailable. Sourced cyclone data remains available below."
+        return fallback, False, "AI-enhanced explanation is not configured. This Evidence Summary is generated deterministically from the supplied source data."
     schema = {
         "type": "object",
         "properties": {
@@ -194,6 +217,10 @@ async def explain(context: ExplanationContext) -> tuple[ExplanationResult, bool,
         response.raise_for_status()
         result = ExplanationResult.model_validate_json(_output_text(response.json()))
         validate_grounding(result, context)
+        with _provider_state_lock:
+            _provider_state.update(last_attempt=datetime.now(timezone.utc).isoformat(), last_result=True)
         return result, True, None
     except (httpx.HTTPError, ValueError, ValidationError, KeyError, TypeError):
-        return fallback, False, "AI explanation could not be verified. Sourced cyclone data remains available below."
+        with _provider_state_lock:
+            _provider_state.update(last_attempt=datetime.now(timezone.utc).isoformat(), last_result=False)
+        return fallback, False, "AI-enhanced explanation is temporarily unavailable or could not be verified. This Evidence Summary is generated deterministically from the supplied source data."

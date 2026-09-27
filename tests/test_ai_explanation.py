@@ -40,3 +40,9 @@ class ExplanationTests(unittest.TestCase):
         self.assertFalse(data["ai_generated"])
         self.assertIn("stale",data["explanation"]["summary"])
         self.assertIsNotNone(data["notice"])
+
+    def test_provider_status_never_calls_optional_ai_provider(self):
+        with patch.dict(os.environ, {"OPENAI_API_KEY":""}):
+            response=TestClient(create_app()).get('/api/explain/status')
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.json(),{"status":"NOT_CONFIGURED","configured":False,"last_attempt":None})

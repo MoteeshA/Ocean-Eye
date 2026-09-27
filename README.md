@@ -4,16 +4,16 @@
 
 CycloraAI combines a reproducible historical dataset pipeline, baseline and neural forecasting studies, interactive Earth/map views, and a separate experimental near-real-time (NRT) observation monitor. It uses machine learning in research experiments, but the selected historical forecast display is built around transparent physical/statistical baselines. The project does **not** provide operational forecasts, warnings, or validated live AI predictions.
 
-> **Data-time boundary:** Screenshots on this page are illustrative captures from earlier development sessions, not current weather conditions. Historical replay, live-source observations, and research forecasts are separate domains. Read each panel's source and time labels before interpreting a value.
+> **Data-time boundary:** Screenshots on this page are illustrative application captures made on 28 September 2026, not current weather conditions. Historical replay, provider observations, and research forecasts are separate domains. Read each panel's source and time labels before interpreting a value.
 
 <p align="center">
-  <img src="docs/figures/cycloraai-earth-explorer.png" alt="CycloraAI Earth Explorer with historical cyclone markers" width="90%">
+  <img src="docs/presentation/screenshots/01-earth-explorer.png" alt="CycloraAI Earth Explorer with historical cyclone markers" width="90%">
 </p>
 
 <p align="center"><em>Earth Explorer: historical archive markers and paths are historical records. The globe and stylized cyclone clouds are visual context, not live satellite observations.</em></p>
 
 <p align="center">
-  <img src="docs/figures/cycloraai-near-real-time.png" alt="CycloraAI near-real-time observation monitor" width="90%">
+  <img src="docs/presentation/screenshots/04-near-real-time.png" alt="CycloraAI near-real-time monitor showing a satellite layer and a stale last-known fix" width="90%">
 </p>
 
 <p align="center"><em>NRT is a distinct observational view. Imagery, official bulletins, and model guidance keep their own source and freshness labels; NRT inputs are not passed into the historical forecasting models.</em></p>
@@ -49,9 +49,11 @@ The frozen image-statistics logistic model reached balanced accuracy 0.683 over 
 - **Satellite analysis:** NOAA HURSAT-B1 IR, water-vapour, and visible channels; NOAA OISST sea-surface temperature; NCEP/NCAR reanalysis environmental fields.
 - **NRT observation monitor:** official IMD/RSMC bulletins and fixes, NASA GIBS rendered visual imagery, NOAA OISST, NOAA GFS model guidance, and a separate MOSDAC INSAT-3DS TIR1 brightness-temperature layer when configured and available.
 - **North Indian Ocean Cyclone Pulse:** a compact view of validated fresh IMD/RSMC fixes, separately labeled stale last-known observations, source freshness, and retrieval times. It reuses the existing NRT feed and refresh interval; experimental satellite candidates, forecasts, historical records, and GFS are excluded from the active-system count. See [Cyclone Pulse scope](docs/cyclone_pulse.md).
+- **Mission Control:** a read-only overview assembled from existing NRT, provider, archive, and explanation-service state. Its workspace links open the existing detailed views; it does not create another provider polling path. CycloraAI's NRT forecast remains withheld.
+- **Command palette:** use **Cmd+K** on macOS or **Ctrl+K** elsewhere to navigate to workspaces and run selected-context actions. Explain, share, historical similarity, and official-advisory commands only appear when a compatible selection is available.
 - **3D visualization:** historical and NRT relative-IR structures are display-derived. They are not physical cloud-top height retrievals. The globe's stylized CGI storms are illustrative and must not be confused with measured imagery.
 - **Scientific provenance:** freshness, analysis/valid/observation times, provider, missingness, quality flags, and source-vs-display distinctions are kept explicit.
-- **Evidence-bounded explanations:** an optional server-side AI summary can explain selected historical observations, research output, validated official fixes, or a separate official forecast point. Without a configured API key, a deterministic, attributed explanation remains available. It does not generate warnings or live CycloraAI forecasts; see [AI explanation safeguards](docs/ai_explanation.md).
+- **Evidence-bounded explanations:** an optional server-side AI summary can explain selected historical observations, research output, validated official fixes, or a separate official forecast point. If an AI provider is not configured or temporarily unavailable, the deterministic result is presented as an **Evidence Summary**, with the AI service state shown separately. It does not generate warnings or live CycloraAI forecasts; see [AI explanation safeguards](docs/ai_explanation.md).
 
 ### Keep the three time domains separate
 
@@ -61,7 +63,7 @@ The frozen image-statistics logistic model reached balanced accuracy 0.683 over 
 | Near-real-time monitor and Cyclone Pulse | Source-attributed satellite context, validated IMD/RSMC fixes, source freshness, and separately labeled official guidance | That a cached/stale point is current, that imagery alone confirms a cyclone, or that GFS is an observation |
 | Research forecast and historical similarity | Experimental model comparisons and archived states selected by a documented metric | Validated live AI guidance, future evolution of a matched storm, or a warning |
 
-For release scope, known limitations, and manual acceptance evidence, see [release acceptance](docs/release_acceptance.md).
+For the SIH live-demo walkthrough, training explanation, architecture, pitches, judge Q&A, fallback plan, and verified project numbers, see the [CycloraAI SIH Presentation & Demo Guide](docs/presentation/CycloraAI_SIH_Presentation_and_Demo_Guide.pdf) and its [editable Word version](docs/presentation/CycloraAI_SIH_Presentation_and_Demo_Guide.docx). For release scope and acceptance evidence, see [release acceptance](docs/release_acceptance.md).
 
 ## Data and scientific scope
 

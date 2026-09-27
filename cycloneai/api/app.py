@@ -19,7 +19,8 @@ from cycloneai.nrt.candidate_detection import detect_frame, link_frames, match_o
 import base64, zlib, numpy as np
 import threading
 from .explanation import (EXPLANATION_PROMPT_VERSION, EXPLANATION_SCHEMA_VERSION,
-                          ExplanationContext, explain as explain_context)
+                          ExplanationContext, explain as explain_context,
+                          explanation_provider_status)
 
 
 def create_app(root: str | Path | None = None, service: ReplayService | None = None) -> FastAPI:
@@ -94,6 +95,11 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
             "explanation": result.model_dump(),
             "notice": notice,
         }
+
+    @app.get("/api/explain/status")
+    def explain_status():
+        # Status inspection never makes a provider call or reveals credentials.
+        return explanation_provider_status()
 
     # Independent, archived IBTrACS browser. These routes never call ReplayService
     # and never use catalog records as live fixes or research-model inputs.

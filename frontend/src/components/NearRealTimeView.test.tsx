@@ -83,7 +83,7 @@ describe('future validated current-storm marker interface',()=>{
   const storm={...base,official_forecast:forecast};
   vi.stubGlobal('fetch',vi.fn(async()=>({ok:false,status:503,statusText:'Unavailable',json:async()=>({detail:'offline'}),text:async()=>'offline'})));
   render(<NearRealTimeView onHistorical={()=>{}} onGlobe={()=>{}} currentStorms={[storm]} focusedCurrentStormId={storm.id} currentFixStatus="AVAILABLE"/>);
-  expect(screen.getByText('OFFICIAL RSMC FORECAST · NOT CYLORAAI')).toBeInTheDocument();
+  expect(screen.getByText('OFFICIAL RSMC FORECAST · NOT CYCLORAAI')).toBeInTheDocument();
   expect(screen.getByLabelText('Track data legend')).toHaveTextContent('OFFICIAL RSMC FORECAST');
   expect(screen.getAllByText(/DEPRESSION/).length).toBeGreaterThanOrEqual(2);
   expect(screen.getByText('WITHHELD')).toBeInTheDocument();
