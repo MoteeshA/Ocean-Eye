@@ -1,0 +1,19 @@
+{
+  "basin_EP": 939,
+  "basin_NA": 741,
+  "basin_NI": 421,
+  "basin_SA": 3,
+  "basin_SI": 793,
+  "basin_SP": 497,
+  "basin_WP": 1392,
+  "first_season": 1980,
+  "last_season": 2025,
+  "missing_pressure_points": 173497,
+  "missing_wind_points": 182227,
+  "non_main_rows_excluded": 9497,
+  "observations": 300227,
+  "rows_seen": 309724,
+  "storms": 4786,
+  "unnamed_storms": 1100,
+  "valid_main_rows": 300227
+}

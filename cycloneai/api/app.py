@@ -12,6 +12,7 @@ from .service import ReplayService
 from .nrt import (CycloneTrackProvider, EnvironmentProvider, SSTProvider,
                   SatelliteProvider, MosdacProvider, iso, utc_now, overall_status, provider_inventory)
 from .imd import IMDPublicBulletinProvider
+from .catalog import catalog_meta, list_storms as list_catalog_storms, storm_detail as catalog_storm_detail
 from datetime import datetime, timezone
 from cycloneai.nrt.candidate_detection import detect_frame, link_frames, match_official
 import base64, zlib, numpy as np
@@ -79,6 +80,19 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
 
     @app.get("/api/evaluation")
     def evaluation(): return get_service().evaluation()
+
+    # Independent, archived IBTrACS browser. These routes never call ReplayService
+    # and never use catalog records as live fixes or research-model inputs.
+    @app.get("/api/catalog/meta")
+    def historical_catalog_meta(): return catalog_meta(project_root)
+
+    @app.get("/api/catalog/storms")
+    def historical_catalog_storms(q: str = "", season: Optional[int] = None,
+                                  basin: str = "", page: int = 1, page_size: int = 25):
+        return list_catalog_storms(project_root, q, season, basin, page, page_size)
+
+    @app.get("/api/catalog/storms/{sid}")
+    def historical_catalog_storm(sid: str): return catalog_storm_detail(project_root, sid)
 
     # Near-real-time routes are isolated from ReplayService and data/raw.
     @app.get("/api/nrt/status")

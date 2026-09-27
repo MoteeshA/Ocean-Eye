@@ -9,6 +9,9 @@ data/raw/**
 data/interim/**
 data/processed/**
 data/nrt_cache/**
+data/catalog/*.sqlite
+data/catalog/*.tmp
+data/catalog/*.extracting
 frontend/node_modules/
 frontend/dist/
 frontend/coverage/
