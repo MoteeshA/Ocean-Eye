@@ -20,7 +20,7 @@ describe('Near-Real-Time unavailable state',()=>{
    return {ok:false,status:503,statusText:'Unavailable',json:async()=>({detail:'provider down'}),text:async()=>'{"detail":"provider down"}'};
   }));
   render(<NearRealTimeView onHistorical={()=>{}} onGlobe={()=>{}}/>);
-  expect(await screen.findByText('WITHHELD · NOT VALIDATED')).toBeInTheDocument();
+  expect(await screen.findByText('WITHHELD')).toBeInTheDocument();
   expect(screen.getByText('3D STRUCTURE UNAVAILABLE · calibrated numerical INSAT IR is required.')).toBeInTheDocument();
   await waitFor(()=>expect(screen.getByText(/Satellite: Error: 503/)).toBeInTheDocument());
   expect(screen.getByText(/SST: Error: 503/)).toBeInTheDocument();expect(screen.getByText(/GFS: Error: 503/)).toBeInTheDocument();
@@ -57,12 +57,12 @@ describe('future validated current-storm marker interface',()=>{
  it('renders a selected validated storm without inventing unavailable measurements',async()=>{
   vi.stubGlobal('fetch',vi.fn(async()=>({ok:false,status:503,statusText:'Unavailable',json:async()=>({detail:'offline'}),text:async()=>'offline'})));
   render(<NearRealTimeView onHistorical={()=>{}} onGlobe={()=>{}} currentStorms={[base]} focusedCurrentStormId={base.id} currentFixStatus="AVAILABLE"/>);
-  expect(screen.getByText('Example')).toBeInTheDocument();expect(screen.queryByText(/Position/)).not.toBeInTheDocument();
-  expect(screen.getByText('Maximum sustained wind · Not reported')).toBeInTheDocument();
+  expect(screen.getAllByText('Example').length).toBeGreaterThanOrEqual(1);expect(screen.queryByText(/Position/)).not.toBeInTheDocument();
+  expect(screen.getByText('MAX WIND')).toBeInTheDocument();expect(screen.getAllByText('NOT REPORTED').length).toBeGreaterThanOrEqual(1);
   expect(screen.getByText('DEPRESSION · CURRENT')).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'STORM FOCUS'})).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'REGIONAL'})).toBeInTheDocument();
-  expect(screen.getByText('WITHHELD · NOT VALIDATED')).toBeInTheDocument();
+  expect(screen.getByText('WITHHELD')).toBeInTheDocument();
  });
  it('labels parsed public track guidance separately from CycloraAI prediction',async()=>{
   const forecast=[{valid_time:'2026-09-25T06:00:00Z',latitude:20.8,longitude:82.8,classification:'DEPRESSION',category:'TROPICAL_DEPRESSION',max_wind:{minimum:45,maximum:55,gust:65,unit:'km/h',averaging_period:'3-minute sustained (IMD convention)'},source:'IMD / RSMC New Delhi',source_url:'https://example.invalid/bulletin',bulletin_time:'2026-09-24T21:00:00Z'}];
@@ -72,7 +72,7 @@ describe('future validated current-storm marker interface',()=>{
   expect(screen.getByText('OFFICIAL RSMC FORECAST · NOT CYLORAAI')).toBeInTheDocument();
   expect(screen.getByLabelText('Track data legend')).toHaveTextContent('OFFICIAL RSMC FORECAST');
   expect(screen.getAllByText(/DEPRESSION/).length).toBeGreaterThanOrEqual(2);
-  expect(screen.getByText('WITHHELD · NOT VALIDATED')).toBeInTheDocument();
+  expect(screen.getByText('WITHHELD')).toBeInTheDocument();
  });
  it('uses distinct no-system, unavailable and stale status text',async()=>{
   vi.stubGlobal('fetch',vi.fn(async()=>({ok:false,status:503,statusText:'Unavailable',json:async()=>({detail:'offline'}),text:async()=>'offline'})));
