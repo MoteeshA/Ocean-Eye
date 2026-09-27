@@ -13,4 +13,6 @@ Current official interfaces reviewed for this implementation:
 
 NASA GIBS remains the visual-only fallback and discloses product date. NOAA OISST and GFS grids are separate numerical NRT layers. IMD current fixes use the public RSMC bulletin path described in the [current cyclone provider report](dynamic-earth-nrt/CYCLONEAI_CURRENT_CYCLONE_PROVIDER_REPORT.md). MOSDAC's current INSAT-3DS TIR1 product is available through authenticated numerical ingestion, a calibrated brightness-temperature 2D display and an experimental relative-index 3D display on native curvilinear coordinates. Himawari remains decoder-limited. Neither NRT source is used for historical model inference.
 
+Phase 8 audited potential second cyclone-fix authorities. NHC's public status JSON and GIS feeds did not pass the operational reliability gate because the status JSON is documented as experimental and NWS does not guarantee timely Internet delivery. No second operational basin was added. See [live provider matrix](live_provider_matrix.md).
+
 The recorded smoke-test snapshot and data ages are in [NRT validation status](nrt_validation_status.md). GFS output contains `valid_time`, not an observation timestamp. OISST contains `analysis_date`; its `observation_time` is null because a daily analysis is not an instantaneous observation.

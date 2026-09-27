@@ -31,7 +31,7 @@ An offline deterministic analysis used 100 systematic representative reference o
 | 500 km | 45 days | 825 | 60 | 100/100 |
 | 750 km | 45 days | 1,470 | 82 | 100/100 |
 
-Methodology v1 uses 350 km / 21 days as the narrower tested pair that still found an eligible historical observation for all 100 reference cases. These coverage counts describe this archive sample only; they are not a performance guarantee for live observations. The top-five cap limits the returned evidence, not the eligibility threshold.
+Methodology v1 uses 350 km / 21 days; this selected threshold pair found an eligible historical observation for all 100 sampled reference cases. These coverage counts describe this archive sample only; they are not a performance guarantee for live observations. The top-five cap limits the returned evidence, not the eligibility threshold.
 
 In the searchable primary-NI pool, 14,460 observation points were present in the sampled database snapshot. Of those, 6,615 had non-null wind and explicit `3-minute` averaging metadata. Wind is therefore supplementary and cannot be required for a match.
 
