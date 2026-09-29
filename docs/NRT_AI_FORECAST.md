@@ -2,13 +2,13 @@
 
 ## What is implemented
 
-The backend has a versioned, checksum-checked, position-only Ridge candidate in `models/shadow/cyclora-position-ridge-v1-research.json`. It is called by `cycloneai/shadow_lab.py` only through the official-feed processing path. Model ID/version are `cyclora-position-ridge-track-only` / `cyclora-position-ridge-v1-research`; readiness is `SHADOW_VALIDATION`.
+The backend has two distinct position-only research candidates. The original frozen Ridge is `cyclora-position-ridge-track-only` / `cyclora-position-ridge-v1-research`; it is only called by the shadow-validation pipeline. The separate global IBTrACS model is `cyclora-global-track-ml` / `ibtracs-global-track-v1`; when its official-input gate passes, it produces +6/+12/+24 AI points and a constant-velocity comparison. Both are `SHADOW_VALIDATION`, not operational guidance.
 
-The serving inputs are four validated official IMD/RSMC position fixes at approximately −18/−12/−6/0 hours. The current system must be fresh and current; the latest fix must be no older than 30 minutes at issue; timestamps must be causal; and linked fixes must meet the cadence tolerance. Satellite imagery, SST, GFS, official forecast points, wind and pressure are not inputs. The model emits position only at +6/+12/+24 hours.
+The frozen Ridge candidate uses four validated official IMD/RSMC positions at approximately −18/−12/−6/0 hours and predicts position only; it does not use satellite imagery, SST, GFS, official forecast points, wind or pressure. The global IBTrACS track model also requires four validated official fixes at that cadence and can use reported wind/pressure when available; it does not use satellite, SST, GFS or official forecast points. For both models the current system must be fresh, the latest fix no older than 30 minutes at issue, timestamps causal, and fix cadence within tolerance. Both emit track positions only at +6/+12/+24 hours.
 
-Issuance attempts and forecasts are persisted in append-only SQLite at `data/nrt_cache/shadow_validation.sqlite3`. Read APIs are `/api/shadow/status`, `/api/shadow/models`, `/api/shadow/eligible`, `/api/shadow/forecasts` and `/api/shadow/metrics`. The frontend displays the forecast only when there is an issued backend record matching the selected system and current source-fix timestamp. Browser-side forecast generation is not part of the contract.
+The Ridge and global-model issuance records use append-only SQLite at `data/nrt_cache/shadow_validation.sqlite3`, with input hashes/provenance, frozen issue values, named baseline positions and later matched-fix verification. Read APIs are `/api/shadow/status`, `/api/shadow/models`, `/api/shadow/eligible`, `/api/shadow/forecasts` and `/api/shadow/metrics`. The NRT systems route returns the current global-model path only for a persisted, eligible issuance matching the selected system and source-fix time. Browser-side forecast generation is not part of the contract.
 
-The local cache inspected on 2026-09-29 contains **0 forecasts, 0 forecast horizons and 0 verifications**. Thus, although the backend inference and frontend rendering path exist, this checkout currently has no persisted NRT AI line to display and no prospective NRT skill score. This is a local cache snapshot, not a claim about other deployments.
+On the 2026-09-29 17:26 UTC smoke check, the official feed had one current fix. That is below the four-fix model input gate, so no global track issuance was eligible. A model can be inferred by the standalone research endpoint with user-supplied fixes, but live eligibility remains data-dependent. The local cache may contain other previously issued records; check `/api/shadow/status` for current counts rather than assuming a fixed snapshot.
 
 ## Honest states
 
@@ -24,7 +24,7 @@ Do not issue outputs for stale or incomplete inputs. A missing forecast is the c
 
 | Field | NRT shadow support |
 |---|---|
-| Center position | +6h, +12h, +24h |
+| Center position | Ridge and global IBTrACS candidates: +6h, +12h, +24h |
 | +48h / +72h | Not implemented / not validated |
 | Wind or intensity | Not supported |
 | Probability / calibrated uncertainty | Not supported |
@@ -38,4 +38,4 @@ For each frozen issued forecast, the service records source snapshots, checksums
 
 ## Not yet established
 
-There is no evidenced production NRT model, live intensity forecast, calibrated uncertainty cone, +48/+72 prediction, verified cyclone pattern classifier, or independent prospective skill result. Current data compatibility does not support reusing HURSAT/NCEP neural weights on INSAT/GFS NRT inputs. Any such feature needs a source-compatible dataset, independently grouped evaluation, versioned artifact and prospective verification before display as validated.
+There is no evidenced production NRT model, a live-calibrated intensity forecast, calibrated probability cone, +48/+72 prediction, verified cyclone pattern classifier, or statistically useful prospective skill result. The separate historical +6/+12/+24 intensity estimate has validation on only three storms; it is displayed only when its strict input requirements pass and must retain that limitation. Current data compatibility does not support reusing HURSAT/NCEP neural weights on INSAT/GFS NRT inputs. Any additional feature needs a source-compatible dataset, independently grouped evaluation, versioned artifact and prospective verification before display as validated.

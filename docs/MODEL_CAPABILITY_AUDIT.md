@@ -11,7 +11,8 @@ Cyclora currently has several kinds of research models, not one universal operat
 1. **Neural historical experiments:** PyTorch GRU/CNN fusion variants in `cycloneai/models/forecast.py`, with saved seeded checkpoints. They estimate future track displacement and wind at +6, +12 and +24 hours from historical four-time-step samples. They are evaluated on three confirmation storms and did not establish a consistent advantage over simple references.
 2. **Retrospective classical comparisons:** storm-grouped Ridge candidates in `scripts/ml/run_storm_loso.py`, including a position-history-only Ridge and feature ablations. These retrospective LOSO results are exploratory because previous project development exposed all split groups.
 3. **Frozen NRT shadow candidate:** `cyclora-position-ridge-track-only`, version `cyclora-position-ridge-v1-research`, implemented in `cycloneai/shadow_lab.py` and `models/shadow/cyclora-position-ridge-v1-research.json`. It predicts position displacement only, from four recent official track positions. It is permitted only in prospective shadow evaluation, not operational guidance.
-4. **Experimental pattern/eye proxy:** grouped image/feature classification artifacts exist, but the project’s own data inventory says a project taxonomy is not assigned. This is not a validated cyclone-stage classifier or center detector.
+4. **Global track model:** `cyclora-global-track-ml`, version `ibtracs-global-track-v1`, trained from global IBTrACS storm histories. It predicts +6/+12/+24 positions and is now wired to a separate freshness-gated, append-only NRT shadow issuance/verification path. It has retrospective storm-held-out metrics but no established prospective NRT skill.
+5. **Experimental pattern/eye proxy:** grouped image/feature classification artifacts exist, but the project’s own data inventory says a project taxonomy is not assigned. This is not a validated cyclone-stage classifier or center detector.
 
 ## Dataset and observations
 
@@ -33,6 +34,7 @@ Cyclora currently has several kinds of research models, not one universal operat
 | Fusion `full` | `track`, historical environment and HURSAT image sequences | Same 3 horizons × position/wind | Same train/validation protocol | Historical research only |
 | LOSO Ridge family | Four prior sequence steps; variants add historic environmental or compact satellite summary features | Historical future displacement and, for some variants, wind | 15 outer leave-one-storm-out folds; preprocessing fit within training folds; exploratory retrospective results | Research comparison only |
 | Frozen NRT Ridge v1 | Four official cyclone positions at −18, −12, −6 and 0 hours, converted to local tangent-plane position features | Position at +6/+12/+24; no wind | Fit on 9 training storms / 444 sequences; LOSO summary is retrospective, then separate gated prospective shadow validation | `SHADOW_VALIDATION`; not production |
+| Global IBTrACS track v1 | Four official fixes plus available wind/pressure history at approximately six-hour cadence | Center positions at +6/+12/+24, constant-velocity comparator, retrospective comparison values | 3,616 training storms and 928 storm-held-out storms; 1980–2025 IBTrACS archive | `SHADOW_VALIDATION`; prospective NRT verification now wired, not operational |
 
 The neural model returns a `[batch, 3, 3]` tensor: three horizons by east displacement (km), north displacement (km), and wind (kt), after stored train-only normalization. This is a deterministic point output, not a probability distribution. Track-only models do not use imagery even though the product has satellite data.
 
@@ -58,20 +60,20 @@ On the 3-storm confirmation set, phase-2 direct `track` GRU validation mean erro
 
 ## NRT inference readiness
 
-NRT inference code **exists** for the frozen position-only Ridge artifact. The shadow lab validates the artifact checksum/schema, demands four validated official fixes at approximately six-hour cadence (±30 minutes), checks retrieval/issue-time causality and latest-fix freshness, and persists forecast points and same-issue constant-velocity/persistence references. It supports +6/+12/+24 only. It does not use the NRT satellite layer, SST, GFS, wind or pressure.
+NRT inference code exists for both the frozen position-only Ridge artifact and the separate global IBTrACS track artifact. The shadow lab demands four validated official fixes at approximately six-hour cadence (±30 minutes), checks retrieval/issue-time causality and latest-fix freshness, and persists global-model forecast points, input provenance, and same-issue constant-velocity/persistence references. Later official fixes are matched and scored in the same append-only ledger. Both track artifacts support +6/+12/+24 only. The global model may use reported track wind/pressure inputs; neither track model uses the NRT satellite layer, SST or GFS.
 
 That is real model inference in a research shadow pipeline, but it is **not a validated production NRT forecast**. With stale/unavailable official feed or insufficient fixes, the gate returns a reason and does not issue a point. Existing shadow store is `data/nrt_cache/shadow_validation.sqlite3`; this cache is local/ignored data and may differ by machine. Do not cite its counts without rechecking it at the time of a demo.
 
 ## Answers to the requested audit questions
 
-1. **Model exists?** Yes: seeded historical GRU/CNN fusion experiments, classical Ridge research comparisons, a frozen position-only Ridge shadow model, and an experimental pattern proxy.
-2. **Actual prediction?** Historical sequence models predict future track displacement and wind targets. NRT shadow Ridge predicts future center displacement only.
+1. **Model exists?** Yes: seeded historical GRU/CNN fusion experiments, classical Ridge research comparisons, a frozen position-only Ridge shadow model, a global IBTrACS track model, a separate small-cohort track-history intensity model, and an experimental pattern proxy.
+2. **Actual prediction?** Historical sequence models predict future track displacement and wind targets. The frozen NRT Ridge and global IBTrACS model predict track; a separately qualified intensity candidate can be returned when its input gate passes.
 3. **Data?** Historical IBTrACS + HURSAT-B1 + OISST + NCEP/NCAR. NRT shadow Ridge uses only recent validated official positions.
 4. **Dataset size?** 15 storms, 848 aligned observations, 758 complete historical sequence windows; 9/3/3 storm split.
 5. **Supported horizons?** Training/evaluation and shadow artifact: +6/+12/+24 hours. No supported +48/+72 output is established.
 6. **Validated horizons?** Historical exploratory/confirmation evidence exists at +6/+12/+24 but is not enough for operational validation. NRT prospective skill is not established; no confirmed NRT forecast/verification sample is demonstrated by the checked-in historical CSVs.
-7. **NRT inference?** Yes, gated shadow inference code exists. It can remain ineligible when fixes are missing/stale. Operational NRT AI is still withheld.
-8. **AI track on NRT?** UI code can draw a backend-issued research line only when a persisted shadow forecast matches the selected system and source time. It must remain absent while there is no eligible forecast. A single observation is only a point.
+7. **NRT inference?** Yes, gated shadow inference and append-only verification code exists for the position-history Ridge and global IBTrACS model. It remains ineligible when fixes are missing/stale. Operational NRT AI is still withheld.
+8. **AI track on NRT?** The UI draws a research line only when an eligible current-system issuance matches the selected source time. It remains absent while there is no eligible forecast. A single observation is only a point.
 9. **Uncertainty?** No calibrated NRT uncertainty. Phase-3 OOF radii are descriptive and cannot be labeled as live confidence.
 10. **Intensity?** Historical neural models estimate wind, but they have not been validated for NRT input semantics. NRT frozen Ridge has no wind output.
 
@@ -90,4 +92,4 @@ The first command trains four model variants and writes checkpoints/validation a
 
 ## Scientific decision
 
-Do not train a new high-capacity image model on this small cohort or add unsupported horizons to the NRT path. The smallest legitimate current NRT capability is the already frozen position-history Ridge shadow forecast with its strict input gate. Keep official IMD/RSMC guidance prominent and separate. Expand or promote only after more independent storms, stable matched official histories, prospective shadow cases, and a separate review of model skill and calibration.
+Do not train a new high-capacity image model on the small North Indian Ocean cohort or add unsupported horizons to the NRT path. Current research capabilities include a frozen Ridge candidate and the separate global IBTrACS +6/+12/+24 track model, each behind strict input checks. Keep official IMD/RSMC guidance prominent and separate. Consider promotion only after more prospective cases, stable matched official histories, independent review of model skill, and calibration evidence.

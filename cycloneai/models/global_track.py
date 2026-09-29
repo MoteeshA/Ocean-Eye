@@ -66,6 +66,32 @@ def _model_path(project_root: str | Path) -> Path:
     return Path(project_root) / ARTIFACT
 
 
+def _constant_velocity_track(fixes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Project the most recent observed motion as a transparent comparator."""
+    if len(fixes) < 2:
+        return []
+    previous, anchor = fixes[-2], fixes[-1]
+    t0 = datetime.fromisoformat(str(previous["observation_time"]).replace("Z", "+00:00"))
+    t1 = datetime.fromisoformat(str(anchor["observation_time"]).replace("Z", "+00:00"))
+    gap = (t1 - t0).total_seconds() / 3600
+    if gap <= 0:
+        return []
+    lat0, lon0 = float(anchor["latitude"]), float(anchor["longitude"])
+    lat1, lon1 = float(previous["latitude"]), float(previous["longitude"])
+    dlon = (lon0 - lon1 + 180) % 360 - 180
+    east_km = dlon * math.cos(math.radians((lat0 + lat1) / 2)) * 111.195
+    north_km = (lat0 - lat1) * 111.195
+    result = []
+    anchor_time = t1.astimezone(timezone.utc)
+    for lead in HORIZONS:
+        lat = max(-89.5, min(89.5, lat0 + north_km * lead / gap / 111.195))
+        lon = ((lon0 + east_km * lead / gap / (111.195 * max(0.15, math.cos(math.radians(lat0)))) + 180) % 360) - 180
+        result.append({"horizon_hours": lead,
+                       "valid_time": (anchor_time + timedelta(hours=lead)).isoformat().replace("+00:00", "Z"),
+                       "predicted_latitude": lat, "predicted_longitude": lon})
+    return result
+
+
 def forecast(fixes: list[dict[str, Any]], project_root: str | Path,
              issued_at: datetime | None = None) -> dict[str, Any]:
     """Return a versioned AI position track anchored to the latest supplied fix."""
@@ -105,9 +131,21 @@ def forecast(fixes: list[dict[str, Any]], project_root: str | Path,
                              "calibrated_probability": False,
                              "note": "P80 means 80% of errors in the fixed historical holdout fell within this radius; it is not a calibrated probability for this storm."},
                          "uncertainty_note": "Historical pooled radial error references; not per-storm calibrated probabilities."})
+    comparison = []
+    for lead in HORIZONS:
+        item = manifest.get("heldout_metrics_by_storm", {}).get(str(lead), {})
+        model_score = item.get("model", {})
+        cv_score = item.get("constant_velocity", {})
+        comparison.append({"horizon_hours": lead,
+                          "retrospective_mean_error_km": model_score.get("mean_of_storm_mean_error_km"),
+                          "constant_velocity_retrospective_mean_error_km": cv_score.get("mean_of_storm_mean_error_km"),
+                          "heldout_storm_count": model_score.get("storm_count"),
+                          "status": "RETROSPECTIVE HOLDOUT · NOT LIVE SKILL"})
     return {"forecast_id": f"{MODEL_ID}:{MODEL_VERSION}:{anchor_time.isoformat()}", "model_id": MODEL_ID,
             "model_version": MODEL_VERSION, "source_observation_time": anchor_time.isoformat().replace("+00:00", "Z"),
             "issue_time": issued_at.isoformat().replace("+00:00", "Z"), "horizons": horizons,
+            "constant_velocity_horizons": _constant_velocity_track(ordered),
+            "model_comparison": comparison,
             "status": "AI TRACK FORECAST · EVALUATION REQUIRED", "input_fix_count": len(ordered),
             "training_source": "NOAA/NCEI IBTrACS v04r01 global best tracks", "artifact_sha256": digest,
             "operational_guidance": False}

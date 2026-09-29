@@ -20,7 +20,7 @@ from cycloneai.shadow_lab import (assess_eligibility as shadow_eligibility,
     initialize as initialize_shadow_lab, issue_shadow_forecast, lab_status,
     list_forecasts as shadow_forecasts, model_manifest as shadow_models,
     process_official_feed, prospective_metrics as shadow_metrics)
-from cycloneai.models.global_track import forecast as global_track_forecast, ARTIFACT as GLOBAL_TRACK_ARTIFACT
+from cycloneai.models.global_track import forecast as global_track_forecast, MODEL_ID as GLOBAL_TRACK_MODEL_ID
 from cycloneai.models.live_intensity import forecast as live_intensity_forecast
 from cycloneai.impact import district_track_proximity
 from cycloneai.api.intelligence import analyze_numeric_frame, normalize_time, read_netcdf
@@ -498,40 +498,16 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
         shadow_db=nrt_cache / "shadow_validation.sqlite3"
         shadow=process_official_feed(shadow_db,project_root,feed)
         ai_track_forecasts=[]
-        if (project_root / GLOBAL_TRACK_ARTIFACT).exists():
-            for storm in [*(feed.get("storms") or []), *(feed.get("last_known_storms") or [])]:
-                fixes=list(storm.get("recent_official_fixes") or [])+[storm]
-                normalized=[]
-                for fix in fixes:
-                    if not fix.get("observation_time") or fix.get("latitude") is None or fix.get("longitude") is None:
-                        continue
-                    max_wind=fix.get("max_wind") or {}
-                    unit=str(max_wind.get("unit") or "").lower()
-                    value=max_wind.get("maximum")
-                    wind=(float(value) if unit in ("kt","knot","knots") else
-                          float(value)/1.852 if unit in ("km/h","kmh","kph") else
-                          float(value)/1.15078 if unit in ("mph","mi/h") else None) if value is not None else None
-                    normalized.append({"observation_time":fix["observation_time"],"latitude":fix["latitude"],
-                        "longitude":fix["longitude"],"wind_kt":wind,"pressure_hpa":fix.get("pressure_hpa")})
-                try:
-                    prediction=global_track_forecast(normalized,project_root)
-                    prediction.update({"system_id":storm.get("system_id") or storm.get("id"),
-                        "overall_status":"STALE_ANCHOR" if storm.get("status")=="STALE" else "MODEL_TRACK",
-                        "source_status":storm.get("status"),"source_age_seconds":storm.get("age_seconds"),
-                        "source_url":storm.get("source_url"),
-                        "readiness":"Historical storm-group holdout evaluated; prospective NRT skill accumulating"})
-                    if storm.get("status")!="STALE":
-                        prediction["district_exposure"]=district_track_proximity(prediction,project_root)
-                    try:
-                        prediction["intensity"]=live_intensity_forecast(normalized,project_root)
-                    except (ValueError, OSError, KeyError) as intensity_error:
-                        prediction["intensity"]={"status":"UNAVAILABLE","reason":str(intensity_error)}
-                    ai_track_forecasts.append(prediction)
-                except (ValueError, OSError, KeyError):
-                    continue
+        for attempt in shadow.get("global_track_issuance", []):
+            prediction=attempt.get("prediction")
+            if prediction:
+                prediction.update({"source_status":"CURRENT","source_url":feed.get("source_url")})
+                prediction["district_exposure"]=district_track_proximity(prediction,project_root)
+                ai_track_forecasts.append(prediction)
         active_system_ids={str(storm.get("system_id") or storm.get("id") or storm.get("provider_id") or storm.get("name") or storm.get("classification"))
-            for storm in [*(feed.get("storms") or []), *(feed.get("last_known_storms") or [])]}
-        live_shadow_forecasts=[row for row in shadow_forecasts(shadow_db) if str(row.get("system_id")) in active_system_ids]
+            for storm in feed.get("storms",[])}
+        live_shadow_forecasts=[row for row in shadow_forecasts(shadow_db)
+            if str(row.get("system_id")) in active_system_ids and row.get("model_id") != GLOBAL_TRACK_MODEL_ID]
         live_shadow_forecasts.extend(ai_track_forecasts)
         return {"generated_at":iso(utc_now()), "source_retrieved_at":feed.get("retrieved_at"), "status":feed.get("status"),
                 "source":feed.get("provider"), "source_url":feed.get("source_url"),
@@ -572,9 +548,14 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
 
     @app.get("/api/nrt/cyclones")
     def nrt_cyclones():
-        # Backward-compatible route retained for earlier NRT clients.
+        """Backward-compatible alias for clients of the earlier NRT API."""
         result=IMDPublicBulletinProvider(nrt_cache).latest()
         return {**result,"cyclones":result.get("storms",[])}
+
+    dist_dir = project_root / "frontend" / "dist"
+    if dist_dir.exists():
+        from fastapi.staticfiles import StaticFiles
+        app.mount("/", StaticFiles(directory=str(dist_dir), html=True), name="frontend")
 
     return app
 

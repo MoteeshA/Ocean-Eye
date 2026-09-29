@@ -8,9 +8,9 @@ For the detailed model/input/evaluation audit, see [MODEL_CAPABILITY_AUDIT.md](M
 
 ## Executive summary
 
-CycloraAI is an existing research application with two distinct workflows: historical replay and a near-real-time (NRT) observation monitor. The historical path includes a source-preserving dataset pipeline, simple forecasting baselines, trained neural forecasting experiments, residual-model studies, historical replay APIs, saved evaluation evidence, and a Three.js/MapLibre frontend. The NRT path independently fetches current provider products, parses official IMD/RSMC reports, screens numerical INSAT imagery for experimental candidates, and records a position-only model in a prospective shadow-validation ledger.
+CycloraAI is an existing research application with two distinct workflows: historical replay and a near-real-time (NRT) observation monitor. The historical path includes a source-preserving dataset pipeline, simple forecasting baselines, trained neural forecasting experiments, residual-model studies, historical replay APIs, saved evaluation evidence, and a Three.js/MapLibre frontend. The NRT path independently fetches current provider products, parses official IMD/RSMC reports, screens numerical INSAT imagery for experimental candidates, and records two position-only research models in a prospective shadow-validation ledger.
 
-The repository does **not** currently contain a validated production cyclone forecaster. Historical models have not established enough generalization skill for operational use. The NRT shadow model has a strict four-fix gate and only supports +6/+12/+24 hour track positions. It has not produced a sufficiently sized prospective record for a reliable live skill conclusion. It has no live intensity head, no validated live uncertainty cone, and no independent current-center AI model. These are data/model readiness gaps, not merely missing frontend controls.
+The repository does **not** currently contain a validated production cyclone forecaster. Historical models have not established enough generalization skill for operational use. The NRT Ridge shadow candidate and separate global IBTrACS track model have strict four-fix gates and support +6/+12/+24 positions; global-model forecasts are now stored and can be verified against later official fixes. Prospective NRT evidence is not yet large enough for a reliable live-skill conclusion. There is no calibrated live uncertainty cone or independent current-center AI detector. These are data/model readiness gaps, not merely missing frontend controls.
 
 ## What is present and where it lives
 
@@ -43,9 +43,9 @@ Historical replay is intentionally restricted to the validation replay partition
 
 The NRT provider adapters expose satellite products, numerical environmental layers, provider freshness, and official cyclone systems. `/api/nrt/systems` fetches/returns official IMD/RSMC state and invokes `process_official_feed` in `cycloneai/shadow_lab.py`; this is the prospective model issuance/verification trigger. Satellite candidate processing is separate and cannot satisfy the official model-input gate.
 
-The registered `cyclora-position-ridge-v1-research` artifact is a frozen, position-only model trained on the historical train storms. It uses four validated official fixes at the required six-hour cadence. A current fix must be fresh; valid and retrieval times must satisfy the issue-time causal checks. Its +6/+12/+24 positions are persisted with input provenance and constant-velocity/persistence comparisons in `data/nrt_cache/shadow_validation.sqlite3`. Later official observations can verify the forecast using great-circle/Haversine distance. It does not consume INSAT/GIBS pixels, SST, GFS, wind or pressure, and does not predict intensity. The registered state is `SHADOW_VALIDATION`, not production approval.
+The registered `cyclora-position-ridge-v1-research` artifact and separate `cyclora-global-track-ml` IBTrACS artifact are position-only models. Each uses four validated official fixes at approximately six-hour cadence and checks fix freshness and issue-time causality. Global-model +6/+12/+24 positions, input provenance, constant-velocity/persistence baselines and later official-fix verification are stored in `data/nrt_cache/shadow_validation.sqlite3`. Neither model consumes INSAT/GIBS pixels, SST or GFS fields. The frozen Ridge emits no wind, and the global track candidate does not use environmental fields. Both are `SHADOW_VALIDATION`, not production approval.
 
-The frontend consumes `GET /api/shadow/status`, `/models`, `/eligible`, `/forecasts`, and `/metrics`. When there is no eligible official history, the correct result is a waiting reason and no AI path. The UI must not invent an observed path from one fix or use historical replay forecasts as if they were NRT output.
+The frontend consumes `GET /api/shadow/status`, `/models`, `/eligible`, `/forecasts`, and `/metrics`, while `/api/nrt/systems` exposes eligible current global-track research output. When official history is stale or incomplete, the correct result is a waiting reason and no AI path. The UI must not invent an observed path from one fix or use historical replay forecasts as if they were NRT output.
 
 ## Existing API surface
 
@@ -65,7 +65,7 @@ The prospective shadow-validation database is SQLite and append-oriented. The IB
 - Whole-storm evaluation procedures, saved predictions/metrics and Haversine track-error calculations.
 - Separate current/stale official observations, official forecast display, environmental context and source freshness in NRT.
 - Experimental numerical INSAT candidate screening, clearly separated from official fixes.
-- Frozen shadow-only position Ridge inference with a strict causal/freshness/input gate, persisted provenance, baseline outputs and later verification.
+- Frozen shadow-only position Ridge inference and global IBTrACS track inference with strict input gates, persisted provenance, baseline outputs and later verification.
 - Tests and documentation for key data/API/model boundaries.
 
 ### Not established / incomplete
@@ -75,10 +75,10 @@ The prospective shadow-validation database is SQLite and append-oriented. The IB
 - The historical neural models have not consistently beaten simple baselines; the confirmation group is only three storms and a former test partition was exposed. No untouched independent test supports production claims.
 - Current NRT position histories can fail the four-fix gate; a single official fix yields only a point, not an observed line.
 - Live prospective sample size is insufficient for reliable skill or uncertainty calibration. Do not show a live error cone until a method is trained and coverage-validated on independent/appropriate cases.
-- NRT shadow forecast supports only +6/+12/+24 positions; +48/+72, intensity, and uncertainty are not supported by the frozen artifact.
+- NRT position-track candidates support +6/+12/+24 only; +48/+72 and calibrated uncertainty are not supported. The separate intensity candidate has small historical validation and no established live skill.
 - Historical and NRT satellite products/instruments/cadences are not directly interchangeable as model tensors. GFS is model guidance, not observation or historical reanalysis.
 - A current-center localization/detection model is not established. The INSAT candidate screen is heuristic/experimental; it is not a validated AI cyclone detector.
-- No automated forecast-error dashboard or independent deployable production model package exists beyond the prospective shadow lab outputs.
+- The forecast-error dashboard summarizes prospective shadow outputs; global-track prospective samples still need to accumulate and pass independent review before any promotion.
 
 ## Where requested upgrades can be inserted
 
@@ -89,6 +89,10 @@ The prospective shadow-validation database is SQLite and append-oriented. The IB
 5. **Uncertainty:** create only from a specified probabilistic or calibrated residual method with storm-grouped evaluation and independent coverage evaluation. Historical OOF error radii cannot be described as validated live confidence.
 6. **Documentation:** update README and the relevant scientific protocol documents after a feature is implemented and its evidence is real.
 
-## Current working-tree note
+## Current implementation state — 2026-09-29
 
-At audit time, branch `main` has uncommitted edits in `frontend/src/components/EarthExplorer.tsx`, `frontend/src/components/NearRealTimeView.tsx`, `frontend/src/components/NearRealTimeView.test.tsx`, and `frontend/src/styles.css`. They include an automatic globe startup spin/marker focus interaction and NRT forecast-panel/track UI work from the preceding request. The NRT view defaults to a dark basemap with satellite imagery optional, labels the official path/fix count and AI shadow status separately, explains when fewer than two fixes prevent a real observed line, and marks +48/+72 as not yet validated. The latest focused tests and frontend build pass; targeted backend shadow/Phase-3/NRT API tests pass. These changes remain uncommitted. Do not discard or overwrite them.
+The local branch now includes the global IBTrACS model wired into the append-only shadow ledger alongside the earlier position-only Ridge candidate. NRT forecast issuance is freshness/cadence/causality-gated; each eligible global-model issue snapshots official input provenance and constant-velocity/persistence comparison points, and later official fixes verify the same record. The NRT API presents only eligible current-system outputs and removes duplicated/stale historical forecast markers. The frontend bundles its MapLibre worker so the map does not depend on a browser CDN worker.
+
+Full backend and frontend test suites pass (116 backend, 77 frontend), and the production frontend build passes. A live API/browser smoke check returned an available official feed with one current fix; the model correctly waits for four fixes and draws no AI path. See [nrt_validation_status.md](nrt_validation_status.md) for the time-stamped provider snapshot and limitations. These checks verify implementation and integration behavior, not operational forecast skill.
+
+See [ROADMAP_READINESS.md](ROADMAP_READINESS.md) for the current status of the requested expansion ideas and the concrete data/evidence gates that still prevent several of them.

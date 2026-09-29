@@ -36,7 +36,7 @@ The selected storm requests a separate NASA GIBS WMS image whose geographic boun
 
 The current parsed bulletin path yields a latest observed fix, not multiple timestamped past fixes. The focus view states that a recent observed history is unavailable. No line is made from narrative motion, no interpolation is created, and official future forecast points are never included in observed history. The RSMC archive is publicly listed but paginated; stable source-file retrieval and cross-issue storm identity matching have not been verified, so archive points are not yet joined. An NRT timeline is consequently unavailable until more real observations are ingested.
 
-CycloneAI NRT forecasting remains **WITHHELD · NOT VALIDATED**. Historical model inference is not called: NRT inputs differ in product, resolution, timing, and semantics from HURSAT/IBTrACS/OISST/NCEP training and evaluation inputs. Official RSMC guidance is available separately when actually parsed from the source.
+CycloraAI NRT track forecasting is an append-only **SHADOW VALIDATION** research flow, not operational guidance. The separate global IBTrACS model is issued only when a fresh current system has four validated official fixes at the required cadence and causal retrieval times. Its +6/+12/+24 positions and constant-velocity/persistence references are stored for later official-fix verification. It does not consume current satellite, SST or GFS data. The older frozen Ridge candidate is also retained in the shadow lab. Neither has established prospective live skill; official RSMC guidance remains separately sourced.
 
 ## Provenance and failure handling
 
@@ -54,4 +54,4 @@ Record live results in [NRT validation status](nrt_validation_status.md). Provid
 - NASA GIBS is daily rendered true colour, not a per-pixel timestamped or calibrated IR dataset.
 - Account-free Himawari HSD data is a viable candidate, but no verified decoder is installed. MOSDAC provides calibrated brightness-temperature fields for NRT 2D monitoring and an experimental relative-IR 3D display using its native curvilinear geolocation.
 - Official RSMC forecast guidance is not a CycloneAI forecast.
-- The system is a research/demo monitoring integration, not an operational warning product.
+- The system is a research/demo monitoring integration, not an operational warning product. Global-track AI forecasts are omitted when freshness or four-fix history checks fail; a waiting state is expected in those cases.

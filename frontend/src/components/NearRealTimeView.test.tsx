@@ -8,7 +8,7 @@ import { buildCyclonePulse } from '../lib/cyclonePulse';
 
 vi.mock('maplibre-gl',()=>({
  Map:class {addControl(){} addSource(){} addLayer(){} setLayoutProperty(){} setPaintProperty(){} flyTo(){} fitBounds(){} getCanvas(){return {style:{}}} once(_event:string,callback:()=>void){callback()} on(){} off(){} remove(){} getLayer(){return false} isStyleLoaded(){return true}},
- NavigationControl:class {},AttributionControl:class {},
+ NavigationControl:class {},AttributionControl:class {},setWorkerUrl:vi.fn(),
 }));
 
 afterEach(()=>{cleanup();vi.unstubAllGlobals()});

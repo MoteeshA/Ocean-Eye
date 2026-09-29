@@ -15,6 +15,13 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from cycloneai.models.global_track import (
+    ARTIFACT as GLOBAL_TRACK_ARTIFACT,
+    METRICS as GLOBAL_TRACK_METRICS,
+    MODEL_ID as GLOBAL_TRACK_MODEL_ID,
+    MODEL_VERSION as GLOBAL_TRACK_MODEL_VERSION,
+    forecast as global_track_forecast,
+)
 
 MODEL_FILE = Path("models/shadow/cyclora-position-ridge-v1-research.json")
 MODEL_ID = "cyclora-position-ridge-track-only"
@@ -27,6 +34,7 @@ FIX_TOLERANCE_MINUTES = 30
 VERIFICATION_TOLERANCE_MINUTES = 30
 MAX_LATEST_FIX_AGE_MINUTES = 30
 UNVERIFIED_GRACE_HOURS = 24
+GLOBAL_TRACK_SCHEMA_VERSION = "global-track-ibtracs-v1-four-official-fixes"
 
 
 def _dt(value: str | datetime) -> datetime:
@@ -136,6 +144,28 @@ def initialize(db_path: str | Path, project_root: str | Path) -> None:
             manifest["historical_loso_summary"] = _historical_summary(project_root)
             db.execute("INSERT OR IGNORE INTO model_registry VALUES(?,?,?,?)",
                        (MODEL_ID, MODEL_VERSION, json.dumps(manifest, sort_keys=True), _iso(datetime.now(timezone.utc))))
+        global_artifact_path = Path(project_root) / GLOBAL_TRACK_ARTIFACT
+        global_metrics_path = Path(project_root) / GLOBAL_TRACK_METRICS
+        if global_artifact_path.exists() and global_metrics_path.exists():
+            metrics = json.loads(global_metrics_path.read_text())
+            manifest = {
+                "model_id": GLOBAL_TRACK_MODEL_ID,
+                "model_version": GLOBAL_TRACK_MODEL_VERSION,
+                "training_source": metrics.get("training_source"),
+                "training_method": metrics.get("training_method"),
+                "training_storm_count": metrics.get("training_storm_count"),
+                "training_sequence_count": metrics.get("training_sequence_count"),
+                "heldout_storm_count": metrics.get("heldout_storm_count"),
+                "heldout_sequence_count": metrics.get("heldout_sequence_count"),
+                "horizons_hours": metrics.get("horizons_hours"),
+                "feature_schema_version": GLOBAL_TRACK_SCHEMA_VERSION,
+                "artifact_sha256": metrics.get("artifact_sha256"),
+                "historical_holdout_metrics": metrics.get("heldout_metrics_by_storm", {}),
+                "readiness_state": "SHADOW_VALIDATION",
+                "readiness_note": "Prospective global-track research issuance; not operational guidance.",
+            }
+            db.execute("INSERT OR IGNORE INTO model_registry VALUES(?,?,?,?)",
+                       (GLOBAL_TRACK_MODEL_ID, GLOBAL_TRACK_MODEL_VERSION, json.dumps(manifest, sort_keys=True), _iso(datetime.now(timezone.utc))))
 
 
 def _historical_summary(project_root: str | Path) -> dict[str, Any]:
@@ -335,15 +365,100 @@ def issue_shadow_forecast(db_path: str | Path, project_root: str | Path, feed: d
     return {"issued":True,"status":"PENDING","forecast_id":forecast_id,"forecast_count":3,"eligibility":gate}
 
 
+def issue_global_track_forecast(db_path: str | Path, project_root: str | Path,
+                                feed: dict[str, Any], storm: dict[str, Any],
+                                now: datetime | None = None) -> dict[str, Any]:
+    """Issue and persist a gated global-track model run for later verification."""
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    fixes = _official_fixes(feed, storm)[-4:]
+    gate = assess_eligibility(feed, storm, now)
+    if not gate["eligible"]:
+        return {"issued": False, "status": "UNAVAILABLE", "eligibility": gate}
+    for fix in fixes:
+        if _dt(fix["observation_time"]) > now or _dt(fix["retrieved_at"]) > now:
+            return {"issued": False, "status": "UNAVAILABLE", "eligibility": {**gate, "eligible": False,
+                "reasons": ["Issue-time causality check failed: an input is future-valid or not yet retrieved."]}}
+
+    raw_fixes = list(storm.get("recent_official_fixes") or []) + [storm]
+    by_time = {str(row.get("observation_time")): row for row in raw_fixes}
+    normalized = []
+    for fix in fixes:
+        source = by_time.get(str(fix["observation_time"]), {})
+        max_wind = source.get("max_wind") or {}
+        unit = str(max_wind.get("unit") or "").lower()
+        value = max_wind.get("maximum")
+        wind = (float(value) if unit in ("kt", "knot", "knots") else
+                float(value) / 1.852 if unit in ("km/h", "kmh", "kph") else
+                float(value) / 1.15078 if unit in ("mph", "mi/h") else None) if value is not None else None
+        normalized.append({"observation_time": fix["observation_time"], "latitude": fix["latitude"],
+                           "longitude": fix["longitude"], "wind_kt": wind,
+                           "pressure_hpa": source.get("pressure_hpa")})
+    try:
+        prediction = global_track_forecast(normalized, project_root, issued_at=now)
+    except (ValueError, OSError, KeyError) as exc:
+        return {"issued": False, "status": "MODEL_UNAVAILABLE", "reason": str(exc), "eligibility": gate}
+
+    initialize(db_path, project_root)
+    system_id = str(fixes[-1]["system_id"])
+    source_time = fixes[-1]["observation_time"]
+    forecast_id = _canonical_hash([OFFICIAL_PROVIDER, system_id, source_time, GLOBAL_TRACK_MODEL_VERSION])[:32]
+    snapshot = {"provider": OFFICIAL_PROVIDER, "system_id": system_id, "issue_time": _iso(now),
+        "observations": [{k: fix[k] for k in ("observation_time", "latitude", "longitude", "provider", "source_url", "retrieved_at", "validated", "system_id")} for fix in fixes],
+        "model_id": GLOBAL_TRACK_MODEL_ID, "model_version": GLOBAL_TRACK_MODEL_VERSION,
+        "feature_schema_version": GLOBAL_TRACK_SCHEMA_VERSION, "wind_inputs_available": any(x["wind_kt"] is not None for x in normalized),
+        "gfs_used": False, "satellite_used": False, "sst_used": False}
+    with _connect(db_path) as db:
+        manifest = db.execute("SELECT manifest_json FROM model_registry WHERE model_id=? AND model_version=?",
+                              (GLOBAL_TRACK_MODEL_ID, GLOBAL_TRACK_MODEL_VERSION)).fetchone()
+        if not manifest or json.loads(manifest[0]).get("readiness_state") != "SHADOW_VALIDATION":
+            return {"issued": False, "status": "MODEL_UNAVAILABLE", "reason": "Global-track model is not registered for shadow validation.", "eligibility": gate}
+        existing = db.execute("SELECT forecast_id FROM forecasts WHERE provider_id=? AND system_id=? AND source_observation_time=? AND model_version=?",
+            (OFFICIAL_PROVIDER, system_id, source_time, GLOBAL_TRACK_MODEL_VERSION)).fetchone()
+        if not existing:
+            db.execute("INSERT INTO forecasts VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                (forecast_id, OFFICIAL_PROVIDER, system_id, source_time, _iso(now), GLOBAL_TRACK_MODEL_ID,
+                 GLOBAL_TRACK_MODEL_VERSION, GLOBAL_TRACK_SCHEMA_VERSION, _canonical_hash(snapshot),
+                 json.dumps(snapshot, sort_keys=True), _iso(now), "PENDING"))
+            for index, fix in enumerate(fixes):
+                db.execute("INSERT INTO input_provenance VALUES(?,?,?,?,?,?,?)",
+                    (forecast_id, index, OFFICIAL_PROVIDER, fix["observation_time"], fix["retrieved_at"],
+                     _canonical_hash(fix), "latitude/longitude degrees"))
+            anchor = normalized[-1]
+            cv_points = {point["horizon_hours"]: point for point in prediction["constant_velocity_horizons"]}
+            for point in prediction["horizons"]:
+                lead = int(point["horizon_hours"])
+                db.execute("INSERT INTO forecast_horizons VALUES(?,?,?,?,?,?,?,?)",
+                    (forecast_id, lead, point["valid_time"], point["predicted_latitude"], point["predicted_longitude"],
+                     None, "UNAVAILABLE · track-only model", "PENDING"))
+                cv = cv_points[lead]
+                db.execute("INSERT INTO baseline_outputs VALUES(?,?,?,?,?)",
+                    (forecast_id, lead, "constant_velocity", cv["predicted_latitude"], cv["predicted_longitude"]))
+                db.execute("INSERT INTO baseline_outputs VALUES(?,?,?,?,?)",
+                    (forecast_id, lead, "position_persistence", anchor["latitude"], anchor["longitude"]))
+    prediction["forecast_id"] = forecast_id
+    prediction["system_id"] = system_id
+    prediction["overall_status"] = "PENDING"
+    prediction["readiness"] = "PROSPECTIVE SHADOW VALIDATION · NOT OPERATIONAL"
+    try:
+        from cycloneai.models.live_intensity import forecast as live_intensity_forecast
+        prediction["intensity"] = live_intensity_forecast(normalized, project_root)
+    except (ValueError, OSError, KeyError) as exc:
+        prediction["intensity"] = {"status": "UNAVAILABLE", "reason": str(exc)}
+    return {"issued": existing is None, "status": "PENDING" if existing is None else "ALREADY_ISSUED",
+            "forecast_id": forecast_id, "prediction": prediction, "eligibility": gate}
+
+
 def process_official_feed(db_path: str | Path, project_root: str | Path,
                           feed: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     initialize(db_path,project_root)
     attempts=[]
+    global_attempts=[]
     for storm in feed.get("storms",[]) if feed.get("status")=="AVAILABLE" else []:
         attempts.append(issue_shadow_forecast(db_path,project_root,feed,storm,now))
+        global_attempts.append(issue_global_track_forecast(db_path,project_root,feed,storm,now))
     verified=verify_pending(db_path,feed,now)
-    return {"issuance":attempts,"verification":verified}
+    return {"issuance":attempts,"global_track_issuance":global_attempts,"verification":verified}
 
 
 def verify_pending(db_path: str | Path, feed: dict[str, Any], now: datetime | None = None) -> dict[str, int]:

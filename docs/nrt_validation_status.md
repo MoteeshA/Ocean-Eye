@@ -1,12 +1,22 @@
 # Near-real-time validation status
 
+## Current browser/API smoke check — 2026-09-29 17:26 UTC
+
+- `/api/nrt/status` returned the official IMD/RSMC feed as `AVAILABLE`, with one current fix from the 2026-09-29 15:00 UTC bulletin. This fails the global model's four-fix history gate, so the current UI correctly shows `WAITING · 1/4 FIXES` and no AI path. It must not substitute older fixes rejected by the freshness window.
+- NOAA OISST status was `AVAILABLE` with preliminary `2026-09-28` analysis. NOAA GFS was `AVAILABLE` (29 Sep 06Z cycle, f006, valid 12Z), still labeled model guidance.
+- MOSDAC/INSAT-3DS reported a cached verified TIR1 frame observed at 13:00 UTC, retrieved at 14:00 UTC, and stale by the 17:26 UTC check. The NRT map used the cached frame and showed its source time/age. NASA GIBS was stale and remains a fallback.
+- The NRT MapLibre worker is now bundled/configured in `NearRealTimeView`. The rebuilt local page rendered the map and cached IR in a browser smoke check, with no new map worker failure after the rebuild.
+- The standalone `/api/nrt/insat/latest?view=regional` numerical response did not finish within a 30-second curl timeout. The map's bounded cached-image route did respond. Numerical IR download/decoding latency needs further profiling.
+
+This is a single live integration smoke check, not model skill validation or a promise that provider freshness will remain the same.
+
 ## Historical Replay
 
 **Evaluated research system.** Historical Replay remains the existing validation-only system using HURSAT, IBTrACS, OISST and NCEP/NCAR. Its forecasts, descriptive uncertainty, analogues, timeline, HURSAT 3D, explicit Reveal Actual and evaluation are kept on their original routes. No model retraining or dataset changes were made.
 
 ## Near-Real-Time
 
-**Experimental observational integration; not validated for forecasting.** No NRT provider is connected to historical model inference.
+**Experimental observational integration; not validated for operational forecasting.** NRT observations do not feed the historical multimodal GRU. A separate global IBTrACS position model can run on eligible official fixes through a research-only NRT path; it does not consume current satellite, SST, or GFS fields and has no established prospective live skill.
 
 | Component | Classification | Status |
 |---|---|---|
@@ -16,7 +26,7 @@
 | Himawari HSD | NUMERICAL, EXPERIMENTAL | Not decoded; NRT structure disabled |
 | MOSDAC / INSAT-3DS TIR1 | NUMERICAL, product-LUT calibrated; validated for 2D monitoring | Account-backed catalogue/download succeeded. Actual HDF5 calibration lookup table, native 2D geolocation, fill values, North Indian Ocean crop, and physical range were checked. Rendered overlay is available; not connected to the historical model |
 | IMD / RSMC public bulletins | OFFICIAL PUBLIC FIXES, UNVALIDATED for forecasting | Conservative PDF parser returns only official observed fixes; status and source provenance exposed |
-| NRT forecast | UNAVAILABLE | Historical forecast is not run in NRT mode |
+| Cyclora NRT track forecast | GATED RESEARCH OUTPUT | Separate global IBTrACS track model returns +6/+12/+24 positions only when four approximately six-hourly official fixes pass input checks. A constant-velocity comparator is shown alongside it. Live skill is accumulating/not established; no operational warning or consensus forecast is issued. |
 | NRT 3D structure | EXPERIMENTAL DISPLAY, available with validated INSAT IR | Separate endpoint applies the existing relative convection-index formula to calibrated TIR1 and exposes native curvilinear coordinates. Mesh uses those per-pixel coordinates, omits invalid/discontinuous cells and decimates for display only. It does not claim physical cloud height or forecast skill |
 
 The historical forecasting methods have not been tested or validated on any NRT source. This page does not imply operational readiness. MOSDAC does not change the historical data/model pipeline.
