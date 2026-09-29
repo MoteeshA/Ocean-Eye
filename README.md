@@ -164,3 +164,6 @@ The README plots are generated from the checked-in evaluation CSVs by `scripts/a
 ## License and data attribution
 
 No software license is currently declared in this repository. Source datasets and map/imagery providers retain their own terms and attribution requirements; consult the linked provider documentation before redistributing source data or derived products. OpenFreeMap/OpenStreetMap attribution is displayed in the application.
+# Satellite Lab
+
+Open **SATELLITE LAB** from the Earth Explorer globe or the Near Real-Time view to upload satellite frames, replay uploaded observations, inspect calibrated-IR organization evidence, and use the existing historical track models. Input contracts, local storage and forecast limits are documented in [docs/cyclone_intelligence_workspace.md](docs/cyclone_intelligence_workspace.md).

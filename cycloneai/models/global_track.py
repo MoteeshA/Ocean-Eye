@@ -91,8 +91,11 @@ def forecast(fixes: list[dict[str, Any]], project_root: str | Path,
         lat0, lon0 = float(anchor["latitude"]), float(anchor["longitude"])
         lat = max(-89.5, min(89.5, lat0 + float(north_km) / 111.195))
         lon = ((lon0 + float(east_km) / (111.195 * max(0.15, math.cos(math.radians(lat0)))) + 180) % 360) - 180
+        historical_reference = manifest.get("holdout_metrics", {}).get(str(lead), {}).get("model", {})
         horizons.append({"horizon_hours": lead, "valid_time": (anchor_time + timedelta(hours=lead)).isoformat().replace("+00:00", "Z"),
-                         "predicted_latitude": lat, "predicted_longitude": lon})
+                         "predicted_latitude": lat, "predicted_longitude": lon,
+                         "retrospective_median_error_km": historical_reference.get("median_error_km"),
+                         "uncertainty_note": "Retrospective pooled median error reference only; not a calibrated cone or per-storm uncertainty."})
     return {"forecast_id": f"{MODEL_ID}:{MODEL_VERSION}:{anchor_time.isoformat()}", "model_id": MODEL_ID,
             "model_version": MODEL_VERSION, "source_observation_time": anchor_time.isoformat().replace("+00:00", "Z"),
             "issue_time": issued_at.isoformat().replace("+00:00", "Z"), "horizons": horizons,

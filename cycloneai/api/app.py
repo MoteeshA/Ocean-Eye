@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Any
 
 import pandas as pd
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.responses import FileResponse
 
 from .service import ReplayService
@@ -21,11 +21,16 @@ from cycloneai.shadow_lab import (assess_eligibility as shadow_eligibility,
     list_forecasts as shadow_forecasts, model_manifest as shadow_models,
     process_official_feed, prospective_metrics as shadow_metrics)
 from cycloneai.models.global_track import forecast as global_track_forecast, ARTIFACT as GLOBAL_TRACK_ARTIFACT
+from cycloneai.api.intelligence import analyze_numeric_frame, normalize_time, read_netcdf
+from pydantic import BaseModel
 import base64, zlib, numpy as np
 import threading
 from .explanation import (EXPLANATION_PROMPT_VERSION, EXPLANATION_SCHEMA_VERSION,
                           ExplanationContext, explain as explain_context,
                           explanation_provider_status)
+
+class TrackForecastRequest(BaseModel):
+    fixes: list[dict[str, Any]]
 
 
 def create_app(root: str | Path | None = None, service: ReplayService | None = None) -> FastAPI:
@@ -305,6 +310,156 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
             "limits":["organization_score is not a cyclone probability","candidate identification is experimental and uses hand-set IR field screens",
                 "lack of a candidate is not evidence that no cyclone exists","no storm name, intensity, pressure, wind, or forecast is inferred",
                 "INSAT cloud-top IR does not directly measure surface circulation"]}
+
+    # User-provided research workspace. Uploads are private, local to this
+    # installation, size-limited, and stored under the ignored NRT cache.
+    @app.post("/api/intelligence/uploads")
+    async def upload_satellite(file: UploadFile = File(...), observation_time: str = Form("")):
+        import uuid
+        from PIL import Image
+        upload_dir = nrt_cache / "intelligence_uploads"
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        suffix = Path(file.filename or "").suffix.lower()
+        supported = {".nc", ".netcdf", ".h5", ".hdf5", ".png", ".jpg", ".jpeg", ".tif", ".tiff"}
+        if suffix not in supported:
+            raise HTTPException(status_code=415, detail="Use NetCDF, INSAT HDF5, PNG, JPEG, or TIFF.")
+        safe_id = uuid.uuid4().hex
+        raw_path = upload_dir / f"{safe_id}{suffix}"
+        size = 0
+        try:
+            with raw_path.open("wb") as target:
+                while chunk := await file.read(1024 * 1024):
+                    size += len(chunk)
+                    if size > 128 * 1024 * 1024:
+                        raise HTTPException(status_code=413, detail="Maximum satellite upload size is 128 MiB.")
+                    target.write(chunk)
+            stamp = normalize_time(observation_time) if observation_time else None
+            if suffix in (".nc", ".netcdf"):
+                field, lat, lon, data_name, embedded_time = read_netcdf(raw_path)
+                stamp = normalize_time(embedded_time or observation_time) if (embedded_time or observation_time) else None
+                analysis = analyze_numeric_frame(field, lat, lon, stamp, file.filename or "upload.nc", f"NetCDF · {data_name}")
+                # Transparent calibrated-temperature quicklook; coordinates are
+                # returned separately and the display never changes source data.
+                values = np.clip((field - 180.0) / 160.0, 0, 1)
+                rgba = np.zeros((*field.shape, 4), dtype=np.uint8)
+                rgba[..., 0] = np.clip(255 * np.maximum(0, 2 * values - .35), 0, 255)
+                rgba[..., 1] = np.clip(220 * np.sin(np.pi * values), 0, 255)
+                rgba[..., 2] = np.clip(255 * (1 - values), 0, 255)
+                rgba[..., 3] = np.where(np.isfinite(field), 235, 0).astype(np.uint8)
+                preview = Image.fromarray(rgba, "RGBA"); preview.thumbnail((900, 900)); preview.save(upload_dir / f"{safe_id}.png")
+                analysis["image_url"] = f"/api/intelligence/uploads/{safe_id}/image"
+            elif suffix in (".h5", ".hdf5"):
+                try:
+                    decoded = MosdacProvider.decode_ir(raw_path)
+                    def unpack(item):
+                        shape = tuple(item["shape"])
+                        values = np.frombuffer(zlib.decompress(base64.b64decode(item["values"])), dtype="<f4").reshape(shape).copy()
+                        bits = np.frombuffer(base64.b64decode(item["valid_mask"]), dtype=np.uint8)
+                        valid = np.unpackbits(bits, bitorder="little")[:values.size].reshape(shape).astype(bool)
+                        values[~valid] = np.nan
+                        return values
+                    field, lat, lon = (unpack(decoded[key]) for key in ("data", "latitude", "longitude"))
+                    analysis = analyze_numeric_frame(field, lat, lon, stamp, file.filename or "INSAT HDF5", "INSAT-3DS TIR1 · LUT-calibrated")
+                    analysis["source_quality"] = "LUT-decoded and geolocated by the existing INSAT product decoder"
+                    values = np.clip((field - 180.0) / 160.0, 0, 1)
+                    rgba = np.zeros((*field.shape, 4), dtype=np.uint8)
+                    rgba[..., 0] = np.clip(255 * np.maximum(0, 2 * values - .35), 0, 255)
+                    rgba[..., 1] = np.clip(220 * np.sin(np.pi * values), 0, 255)
+                    rgba[..., 2] = np.clip(255 * (1 - values), 0, 255)
+                    rgba[..., 3] = np.where(np.isfinite(field), 235, 0).astype(np.uint8)
+                    preview = Image.fromarray(rgba, "RGBA"); preview.thumbnail((900, 900)); preview.save(upload_dir / f"{safe_id}.png")
+                    analysis["image_url"] = f"/api/intelligence/uploads/{safe_id}/image"
+                except (KeyError, ValueError, OSError) as exc:
+                    raise HTTPException(status_code=422, detail=f"INSAT HDF5 could not be calibrated: {exc}") from exc
+            else:
+                # Ordinary RGB satellite screenshots have no calibrated Kelvin
+                # data or geolocation unless the source itself provides them.
+                with Image.open(raw_path) as img:
+                    if img.width * img.height > 40_000_000:
+                        raise ValueError("Image dimensions exceed the 40-megapixel safety limit.")
+                    preview = img.convert("RGBA"); preview.thumbnail((1400, 1000)); preview.save(upload_dir / f"{safe_id}.png")
+                analysis = {"filename": file.filename or "satellite image", "source": "User-provided image",
+                    "observation_time": stamp, "units": "RGB display values (not calibrated IR)",
+                    "image_url": f"/api/intelligence/uploads/{safe_id}/image", "valid_pixels": None,
+                    "cloud_organization_screen": {"status": "NOT RUN", "reason": "Image has no calibrated brightness temperature or pixel geolocation."},
+                    "pattern_model": {"status": "NOT RUN", "reason": "The research proxy only supports its fixed geolocated IR crop."},
+                    "forecast": {"status": "NO FORECAST FROM AN RGB IMAGE", "track_model_requirement": "Upload four official positions through the track forecast form."},
+                    "impact": {"status": "NOT COMPUTED", "reason": "A display image is not a wind/rain hazard field."},
+                    "limits": ["RGB pixels are not calibrated infrared temperatures.", "An image alone cannot establish cyclone position, intensity, or forecast."]}
+            analysis["analysis_id"] = safe_id
+            analysis["file_size_bytes"] = size
+            analysis["status"] = "ANALYZED"
+            metadata_path = upload_dir / f"{safe_id}.json"
+            metadata_path.write_text(__import__("json").dumps(analysis, allow_nan=False))
+            return analysis
+        except HTTPException:
+            raw_path.unlink(missing_ok=True)
+            (upload_dir / f"{safe_id}.png").unlink(missing_ok=True)
+            raise
+        except Exception as exc:
+            raw_path.unlink(missing_ok=True)
+            (upload_dir / f"{safe_id}.png").unlink(missing_ok=True)
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        finally:
+            await file.close()
+
+    @app.get("/api/intelligence/uploads")
+    def list_satellite_uploads():
+        import json
+        upload_dir = nrt_cache / "intelligence_uploads"
+        rows = []
+        for path in upload_dir.glob("*.json"):
+            try: rows.append(json.loads(path.read_text()))
+            except (OSError, ValueError): continue
+        return {"uploads": sorted(rows, key=lambda row: row.get("observation_time") or "")}
+
+    @app.post("/api/intelligence/nrt/latest")
+    def analyze_cached_nrt_frame():
+        """Run the same analysis on the latest already-verified local INSAT frame."""
+        import json, uuid
+        from PIL import Image
+        provider = MosdacProvider(nrt_cache)
+        try: frame = provider.cached_latest_ir()
+        except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+        if frame is None:
+            raise HTTPException(status_code=503, detail="No verified numerical INSAT frame is cached yet. Refresh NRT and try again.")
+        def unpack(item):
+            shape = tuple(item["shape"])
+            values = np.frombuffer(zlib.decompress(base64.b64decode(item["values"])), dtype="<f4").reshape(shape).copy()
+            bits = np.frombuffer(base64.b64decode(item["valid_mask"]), dtype=np.uint8)
+            valid = np.unpackbits(bits, bitorder="little")[:values.size].reshape(shape).astype(bool)
+            values[~valid] = np.nan
+            return values
+        field, lat, lon = (unpack(frame[key]) for key in ("data", "latitude", "longitude"))
+        upload_id = uuid.uuid4().hex
+        upload_dir = nrt_cache / "intelligence_uploads"; upload_dir.mkdir(parents=True, exist_ok=True)
+        analysis = analyze_numeric_frame(field, lat, lon, normalize_time(frame.get("observation_time")),
+            frame.get("identifier", "cached INSAT frame"), "MOSDAC / SAC-ISRO INSAT-3DS · verified cached TIR1")
+        analysis["analysis_id"] = upload_id; analysis["status"] = "ANALYZED FROM CACHED NRT FRAME"
+        analysis["cache_status"] = frame.get("cache_status"); analysis["source_age_seconds"] = frame.get("age_seconds")
+        values = np.clip((field - 180.0) / 160.0, 0, 1)
+        rgba = np.zeros((*field.shape, 4), dtype=np.uint8)
+        rgba[..., 0] = np.clip(255 * np.maximum(0, 2 * values - .35), 0, 255)
+        rgba[..., 1] = np.clip(220 * np.sin(np.pi * values), 0, 255)
+        rgba[..., 2] = np.clip(255 * (1 - values), 0, 255)
+        rgba[..., 3] = np.where(np.isfinite(field), 235, 0).astype(np.uint8)
+        preview = Image.fromarray(rgba, "RGBA"); preview.thumbnail((900, 900)); preview.save(upload_dir / f"{upload_id}.png")
+        analysis["image_url"] = f"/api/intelligence/uploads/{upload_id}/image"
+        (upload_dir / f"{upload_id}.json").write_text(json.dumps(analysis, allow_nan=False))
+        return analysis
+
+    @app.get("/api/intelligence/uploads/{upload_id}/image")
+    def satellite_upload_image(upload_id: str):
+        import re
+        if not re.fullmatch(r"[a-f0-9]{32}", upload_id): raise HTTPException(status_code=404, detail="Upload not found")
+        path = nrt_cache / "intelligence_uploads" / f"{upload_id}.png"
+        if not path.is_file(): raise HTTPException(status_code=404, detail="This upload has no raster preview")
+        return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+
+    @app.post("/api/intelligence/track-forecast")
+    def intelligence_track_forecast(request: TrackForecastRequest):
+        try: return global_track_forecast(request.fixes, project_root)
+        except (ValueError, OSError, KeyError) as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.get("/api/nrt/sst/latest")
     def nrt_sst_latest():
