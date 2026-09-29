@@ -1,0 +1,56 @@
+{
+  "model_id": "cyclora-track-history-intensity",
+  "model_version": "track-history-ridge-v1",
+  "artifact_sha256": "3eb27f1d49f45e628e0a49f84bca4bac08059a02e8bbd5abf432a2893296f0ea",
+  "training_storm_count": 9,
+  "training_sequence_count": 444,
+  "feature_names": [
+    "tminus18h_relative_north_km",
+    "tminus18h_relative_east_km",
+    "tminus18h_wind_kt",
+    "tminus18h_pressure_hpa",
+    "tminus12h_relative_north_km",
+    "tminus12h_relative_east_km",
+    "tminus12h_wind_kt",
+    "tminus12h_pressure_hpa",
+    "tminus6h_relative_north_km",
+    "tminus6h_relative_east_km",
+    "tminus6h_wind_kt",
+    "tminus6h_pressure_hpa",
+    "tanchor_relative_north_km",
+    "tanchor_relative_east_km",
+    "tanchor_wind_kt",
+    "tanchor_pressure_hpa",
+    "wind_change_18h_kt",
+    "pressure_change_18h_hpa"
+  ],
+  "alpha": 5.0,
+  "validation": {
+    "6": {
+      "sample_count": 138,
+      "mae_kt": 5.530299692188166,
+      "persistence_mae_kt": 6.282608695652174,
+      "improvement_over_persistence_kt": 0.7523090034640081,
+      "absolute_error_p80_kt": 8.413144141114593
+    },
+    "12": {
+      "sample_count": 132,
+      "mae_kt": 10.038940527430585,
+      "persistence_mae_kt": 11.886363636363637,
+      "improvement_over_persistence_kt": 1.847423108933052,
+      "absolute_error_p80_kt": 14.93239407128282
+    },
+    "24": {
+      "sample_count": 120,
+      "mae_kt": 18.2692865406907,
+      "persistence_mae_kt": 22.108333333333334,
+      "improvement_over_persistence_kt": 3.839046792642634,
+      "absolute_error_p80_kt": 30.65683795138215
+    }
+  },
+  "limitations": [
+    "Track history only: NRT GFS, OISST, and satellite IR are not model inputs.",
+    "Validation contains three held-out storms; this does not establish operational NRT skill.",
+    "Historical wind averaging conventions may differ from a live bulletin."
+  ]
+}

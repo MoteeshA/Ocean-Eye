@@ -21,6 +21,7 @@ from cycloneai.shadow_lab import (assess_eligibility as shadow_eligibility,
     list_forecasts as shadow_forecasts, model_manifest as shadow_models,
     process_official_feed, prospective_metrics as shadow_metrics)
 from cycloneai.models.global_track import forecast as global_track_forecast, ARTIFACT as GLOBAL_TRACK_ARTIFACT
+from cycloneai.models.live_intensity import forecast as live_intensity_forecast
 from cycloneai.api.intelligence import analyze_numeric_frame, normalize_time, read_netcdf
 from pydantic import BaseModel
 import base64, zlib, numpy as np
@@ -468,6 +469,11 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
         try: return global_track_forecast(request.fixes, project_root)
         except (ValueError, OSError, KeyError) as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    @app.post("/api/intelligence/intensity-forecast")
+    def intelligence_intensity_forecast(request: TrackForecastRequest):
+        try: return live_intensity_forecast(request.fixes, project_root)
+        except (ValueError, OSError, KeyError) as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     @app.get("/api/nrt/sst/latest")
     def nrt_sst_latest():
         try: return SSTProvider(nrt_cache).latest()
@@ -496,7 +502,11 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
                     if not fix.get("observation_time") or fix.get("latitude") is None or fix.get("longitude") is None:
                         continue
                     max_wind=fix.get("max_wind") or {}
-                    wind=max_wind.get("maximum") if max_wind.get("unit") in ("kt","knot","knots") else None
+                    unit=str(max_wind.get("unit") or "").lower()
+                    value=max_wind.get("maximum")
+                    wind=(float(value) if unit in ("kt","knot","knots") else
+                          float(value)/1.852 if unit in ("km/h","kmh","kph") else
+                          float(value)/1.15078 if unit in ("mph","mi/h") else None) if value is not None else None
                     normalized.append({"observation_time":fix["observation_time"],"latitude":fix["latitude"],
                         "longitude":fix["longitude"],"wind_kt":wind,"pressure_hpa":fix.get("pressure_hpa")})
                 try:
@@ -506,6 +516,10 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
                         "source_status":storm.get("status"),"source_age_seconds":storm.get("age_seconds"),
                         "source_url":storm.get("source_url"),
                         "readiness":"Historical storm-group holdout evaluated; prospective NRT skill accumulating"})
+                    try:
+                        prediction["intensity"]=live_intensity_forecast(normalized,project_root)
+                    except (ValueError, OSError, KeyError) as intensity_error:
+                        prediction["intensity"]={"status":"UNAVAILABLE","reason":str(intensity_error)}
                     ai_track_forecasts.append(prediction)
                 except (ValueError, OSError, KeyError):
                     continue
