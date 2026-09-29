@@ -385,6 +385,13 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
                     "pattern_model": {"status": "NOT RUN", "reason": "The research proxy only supports its fixed geolocated IR crop."},
                     "forecast": {"status": "NO FORECAST FROM AN RGB IMAGE", "track_model_requirement": "Upload four official positions through the track forecast form."},
                     "impact": {"status": "NOT COMPUTED", "reason": "A display image is not a wind/rain hazard field."},
+                    "pipeline": {"detection": {"status": "NOT RUN · DISPLAY IMAGE ONLY"},
+                        "pattern": {"status": "NOT RUN · CALIBRATED IR REQUIRED"},
+                        "intensity": {"status": "NOT SUPPORTED FROM RGB"},
+                        "track": {"status": "AWAITING TRACK INPUT", "requirement": "Four approximately six-hourly fixes."},
+                        "uncertainty": {"status": "NOT AVAILABLE"},
+                        "risk_impact": {"status": "WITHHELD · HAZARD FIELD REQUIRED"},
+                        "explainability": {"available_evidence": ["image dimensions", "RGB display values"], "language_model": "not used"}},
                     "limits": ["RGB pixels are not calibrated infrared temperatures.", "An image alone cannot establish cyclone position, intensity, or forecast."]}
             analysis["analysis_id"] = safe_id
             analysis["file_size_bytes"] = size

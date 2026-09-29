@@ -81,6 +81,23 @@ def analyze_numeric_frame(field: np.ndarray, lat: np.ndarray, lon: np.ndarray,
     result["preview"] = {"width": int(field.shape[1]), "height": int(field.shape[0]),
         "lat_min": float(np.nanmin(lat[finite])), "lat_max": float(np.nanmax(lat[finite])),
         "lon_min": float(np.nanmin(lon[finite])), "lon_max": float(np.nanmax(lon[finite]))}
+    result["pipeline"] = {
+        "detection": {"status": "COLD-CLOUD SCREEN ONLY" if candidates else "NO QUALIFYING COLD-CLOUD COMPONENT",
+                      "candidates": candidates, "cyclone_confidence": None,
+                      "note": "INSAT cloud-top temperature cannot confirm surface circulation; no cyclone probability is produced."},
+        "pattern": result["pattern_model"],
+        "intensity": {"status": "NOT SUPPORTED FOR UPLOAD INFERENCE",
+                      "reason": "The historical intensity model is tied to its storm-held-out replay features; no separately validated upload model is available."},
+        "track": {"status": "AWAITING TRACK INPUT",
+                  "requirement": "Four time-ordered track fixes approximately six hours apart; positions must be checked against an official source."},
+        "uncertainty": {"status": "NO LIVE CONE",
+                        "note": "Retrospective median errors are available after a supported track forecast; they are not a calibrated per-storm probability region."},
+        "risk_impact": {"status": "WITHHELD",
+                         "reason": "District risk needs a validated wind/rain hazard forecast and administrative exposure data; neither is inferred from satellite texture."},
+        "explainability": {"available_evidence": ["brightness-temperature distribution", "valid-pixel count",
+            "cold-core and organization metrics", "model version and validation scope"],
+            "language_model": "not required; narrative generation is optional and disabled for this workflow"},
+    }
     return result
 
 
