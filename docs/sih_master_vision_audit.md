@@ -92,7 +92,7 @@ The baseline gaps above have been completed or explicitly validated in this pass
 - Explain This Cyclone shows a deterministic Evidence Summary with service state separated; optional AI remains optional and evidence-bound.
 - Responsive checks at 390, 768, and 1440 CSS px cover Earth Explorer, Mission Control and NRT in this pass; prior browser checks cover catalog, comparison and palette. No page-wide horizontal overflow was found on those samples.
 - Map failure/retry was exercised in Chromium: after the basemap style was blocked, the fallback appeared; unblocking it and activating Retry Map restored the map canvas.
-- The production frontend build, frontend suite (75 tests), backend suite (101 tests), dataset validator (15 storms, 848 aligned observations, 758 complete windows) and `git diff --check` pass. Known dependency warnings and large vendor chunks remain documented in `docs/release_acceptance.md`.
+- The production frontend build, frontend suite (78 tests), backend suite (121 tests), dataset validator (15 storms, 848 aligned observations, 758 complete windows) and `git diff --check` pass. Known dependency warnings and large vendor chunks remain documented in `docs/release_acceptance.md`.
 - Final screenshots were captured from the actual running app; the historical map was allowed to load fully, and the share image is the real share card.
 - The editable 14-page SIH Presentation & Demo Guide and rendered PDF cover pitches, timed live demonstration, model training/results, source provenance, architecture, what is AI, judge Q&A, data-time boundaries, fallback behavior and verified numbers. Every rendered page was inspected.
 - No demo video was created, rebuilt, edited or planned, per the current Master Vision scope.

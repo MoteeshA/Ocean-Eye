@@ -355,10 +355,11 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
                 # Transparent calibrated-temperature quicklook; coordinates are
                 # returned separately and the display never changes source data.
                 values = np.clip((field - 180.0) / 160.0, 0, 1)
+                display_values = np.nan_to_num(values, nan=0.0)
                 rgba = np.zeros((*field.shape, 4), dtype=np.uint8)
-                rgba[..., 0] = np.clip(255 * np.maximum(0, 2 * values - .35), 0, 255)
-                rgba[..., 1] = np.clip(220 * np.sin(np.pi * values), 0, 255)
-                rgba[..., 2] = np.clip(255 * (1 - values), 0, 255)
+                rgba[..., 0] = np.clip(255 * np.maximum(0, 2 * display_values - .35), 0, 255)
+                rgba[..., 1] = np.clip(220 * np.sin(np.pi * display_values), 0, 255)
+                rgba[..., 2] = np.clip(255 * (1 - display_values), 0, 255)
                 rgba[..., 3] = np.where(np.isfinite(field), 235, 0).astype(np.uint8)
                 preview = Image.fromarray(rgba, "RGBA"); preview.thumbnail((900, 900)); preview.save(upload_dir / f"{safe_id}.png")
                 analysis["image_url"] = f"/api/intelligence/uploads/{safe_id}/image"
@@ -376,10 +377,11 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
                     analysis = analyze_numeric_frame(field, lat, lon, stamp, file.filename or "INSAT HDF5", "INSAT-3DS TIR1 · LUT-calibrated")
                     analysis["source_quality"] = "LUT-decoded and geolocated by the existing INSAT product decoder"
                     values = np.clip((field - 180.0) / 160.0, 0, 1)
+                    display_values = np.nan_to_num(values, nan=0.0)
                     rgba = np.zeros((*field.shape, 4), dtype=np.uint8)
-                    rgba[..., 0] = np.clip(255 * np.maximum(0, 2 * values - .35), 0, 255)
-                    rgba[..., 1] = np.clip(220 * np.sin(np.pi * values), 0, 255)
-                    rgba[..., 2] = np.clip(255 * (1 - values), 0, 255)
+                    rgba[..., 0] = np.clip(255 * np.maximum(0, 2 * display_values - .35), 0, 255)
+                    rgba[..., 1] = np.clip(220 * np.sin(np.pi * display_values), 0, 255)
+                    rgba[..., 2] = np.clip(255 * (1 - display_values), 0, 255)
                     rgba[..., 3] = np.where(np.isfinite(field), 235, 0).astype(np.uint8)
                     preview = Image.fromarray(rgba, "RGBA"); preview.thumbnail((900, 900)); preview.save(upload_dir / f"{safe_id}.png")
                     analysis["image_url"] = f"/api/intelligence/uploads/{safe_id}/image"
@@ -459,10 +461,11 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
         analysis["analysis_id"] = upload_id; analysis["status"] = "ANALYZED FROM CACHED NRT FRAME"
         analysis["cache_status"] = frame.get("cache_status"); analysis["source_age_seconds"] = frame.get("age_seconds")
         values = np.clip((field - 180.0) / 160.0, 0, 1)
+        display_values = np.nan_to_num(values, nan=0.0)
         rgba = np.zeros((*field.shape, 4), dtype=np.uint8)
-        rgba[..., 0] = np.clip(255 * np.maximum(0, 2 * values - .35), 0, 255)
-        rgba[..., 1] = np.clip(220 * np.sin(np.pi * values), 0, 255)
-        rgba[..., 2] = np.clip(255 * (1 - values), 0, 255)
+        rgba[..., 0] = np.clip(255 * np.maximum(0, 2 * display_values - .35), 0, 255)
+        rgba[..., 1] = np.clip(220 * np.sin(np.pi * display_values), 0, 255)
+        rgba[..., 2] = np.clip(255 * (1 - display_values), 0, 255)
         rgba[..., 3] = np.where(np.isfinite(field), 235, 0).astype(np.uint8)
         preview = Image.fromarray(rgba, "RGBA"); preview.thumbnail((900, 900)); preview.save(upload_dir / f"{upload_id}.png")
         analysis["image_url"] = f"/api/intelligence/uploads/{upload_id}/image"
