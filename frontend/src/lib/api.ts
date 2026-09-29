@@ -82,7 +82,7 @@ export async function api<T>(path: string, signal?: AbortSignal): Promise<T> {
 }
 export async function apiPost<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(apiUrl(path), { method: 'POST', signal, headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!response.ok) throw new Error(`Explanation unavailable (${response.status}). The sourced evidence remains available.`);
+  if (!response.ok) throw new Error(`Request unavailable (${response.status}). The sourced evidence remains available.`);
   return response.json() as Promise<T>;
 }
 const productCache=new Map<string,unknown>();

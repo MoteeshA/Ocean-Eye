@@ -30,6 +30,8 @@ import threading
 from .explanation import (EXPLANATION_PROMPT_VERSION, EXPLANATION_SCHEMA_VERSION,
                           ExplanationContext, explain as explain_context,
                           explanation_provider_status)
+from .forecast_chat import (CHAT_PROMPT_VERSION, ForecastChatRequest,
+                            chat as forecast_chat, chat_provider_status)
 
 class TrackForecastRequest(BaseModel):
     fixes: list[dict[str, Any]]
@@ -112,6 +114,16 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
     def explain_status():
         # Status inspection never makes a provider call or reveals credentials.
         return explanation_provider_status()
+
+    @app.post("/api/chat")
+    async def chat_about_forecast(request: ForecastChatRequest):
+        result = await forecast_chat(request)
+        return {"prompt_version": CHAT_PROMPT_VERSION, **result.model_dump()}
+
+    @app.get("/api/chat/status")
+    def forecast_chat_status():
+        # This does not start Ollama or make a network request.
+        return chat_provider_status()
 
     # Independent, archived IBTrACS browser. These routes never call ReplayService
     # and never use catalog records as live fixes or research-model inputs.

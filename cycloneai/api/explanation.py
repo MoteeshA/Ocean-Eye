@@ -85,7 +85,7 @@ class EnvironmentalGuidance(StrictModel):
 class ExplanationContext(StrictModel):
     domain: Literal[
         "historical_observation", "historical_research", "official_current",
-        "official_stale", "official_forecast_context",
+        "official_stale", "official_forecast_context", "nrt_research_forecast",
     ]
     storm_name: Optional[str] = Field(default=None, max_length=120)
     source: Source
@@ -123,6 +123,9 @@ def deterministic_explanation(context: ExplanationContext) -> ExplanationResult:
     elif context.domain == "historical_research":
         summary = f"This is a CycloraAI historical research replay for {name}. Any research forecast is tied to the archived anchor shown in the evidence panel."
         limitations = ["Historical research output is not an official forecast."]
+    elif context.domain == "nrt_research_forecast":
+        summary = f"This is a CycloraAI near-real-time research forecast for {name}, based on the official input sequence shown in the evidence panel."
+        limitations = ["Prospective live skill is not established; use official guidance for decisions."]
     elif context.domain == "official_stale":
         summary = f"This is the last-known official observation available to CycloraAI for {name}, and it is stale. Do not treat it as the system's current position."
         limitations = ["Check the latest official advisory for current information and safety instructions."]

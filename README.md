@@ -55,6 +55,7 @@ The frozen image-statistics logistic model reached balanced accuracy 0.683 over 
 - **3D visualization:** historical and NRT relative-IR structures are display-derived. They are not physical cloud-top height retrievals. The globe's stylized CGI storms are illustrative and must not be confused with measured imagery.
 - **Scientific provenance:** freshness, analysis/valid/observation times, provider, missingness, quality flags, and source-vs-display distinctions are kept explicit.
 - **Evidence-bounded explanations:** an optional server-side AI summary can explain selected historical observations, research output, validated official fixes, or a separate official forecast point. If an AI provider is not configured or temporarily unavailable, the deterministic result is presented as an **Evidence Summary**, with the AI service state shown separately. It does not generate warnings or live CycloraAI forecasts; see [AI explanation safeguards](docs/ai_explanation.md).
+- **Local forecast chat:** every explanation panel includes a short evidence-bounded conversation about the selected observation or forecast. It uses the local Ollama `qwen2.5:1.5b` model by default, sends no chat content to a cloud service, labels local-model and deterministic responses separately, and falls back to a source-derived answer if Ollama is unavailable. See [local forecast chat](docs/local_forecast_chat.md).
 
 ### Keep the three time domains separate
 
@@ -159,6 +160,7 @@ The README plots are generated from the checked-in evaluation CSVs by `scripts/a
 - [Dataset contract](docs/ml_data_contract.md)
 - [Pattern taxonomy and label audit](docs/pattern_taxonomy.md) · [label audit](docs/pattern_label_audit.md)
 - [NRT source inventory](docs/nrt_sources.md) · [NRT architecture](docs/nrt_architecture.md)
+- [Local Ollama forecast chat](docs/local_forecast_chat.md) · [AI explanation safeguards](docs/ai_explanation.md)
 - [Demo script](docs/demo_script.md) · [judge questions](docs/judge_questions.md)
 
 ## License and data attribution
