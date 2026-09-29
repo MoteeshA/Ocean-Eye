@@ -22,6 +22,7 @@ from cycloneai.shadow_lab import (assess_eligibility as shadow_eligibility,
     process_official_feed, prospective_metrics as shadow_metrics)
 from cycloneai.models.global_track import forecast as global_track_forecast, ARTIFACT as GLOBAL_TRACK_ARTIFACT
 from cycloneai.models.live_intensity import forecast as live_intensity_forecast
+from cycloneai.impact import district_track_proximity
 from cycloneai.api.intelligence import analyze_numeric_frame, normalize_time, read_netcdf
 from pydantic import BaseModel
 import base64, zlib, numpy as np
@@ -466,7 +467,10 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
 
     @app.post("/api/intelligence/track-forecast")
     def intelligence_track_forecast(request: TrackForecastRequest):
-        try: return global_track_forecast(request.fixes, project_root)
+        try:
+            result=global_track_forecast(request.fixes, project_root)
+            result["district_exposure"]=district_track_proximity(result,project_root)
+            return result
         except (ValueError, OSError, KeyError) as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.post("/api/intelligence/intensity-forecast")
@@ -516,6 +520,8 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
                         "source_status":storm.get("status"),"source_age_seconds":storm.get("age_seconds"),
                         "source_url":storm.get("source_url"),
                         "readiness":"Historical storm-group holdout evaluated; prospective NRT skill accumulating"})
+                    if storm.get("status")!="STALE":
+                        prediction["district_exposure"]=district_track_proximity(prediction,project_root)
                     try:
                         prediction["intensity"]=live_intensity_forecast(normalized,project_root)
                     except (ValueError, OSError, KeyError) as intensity_error:
