@@ -175,11 +175,21 @@ def forecast(fixes: list[dict[str, Any]], project_root: str | Path) -> dict[str,
     for lead in HORIZONS:
         row = model["horizons"][lead]
         wind = max(0.0, float(_predict(row, features)[0]))
+        model_features = np.asarray(features, dtype=np.float64)
+        imputed_features = np.where(np.isfinite(model_features), model_features, row["median"])
+        standardized_features = (imputed_features - row["mean"]) / row["scale"]
+        contributions = standardized_features * row["coef"]
+        ranked_contributions = np.argsort(np.abs(contributions))[::-1][:5]
+        explanation = [{"feature": FEATURE_NAMES[index],
+                        "contribution_kt": float(contributions[index])}
+                       for index in ranked_contributions if abs(contributions[index]) > 1e-8]
         target_time = times[-1] + timedelta(hours=lead)
         horizons.append({"horizon_hours": lead, "valid_time": target_time.isoformat().replace("+00:00", "Z"),
             "predicted_wind_kt": wind, "predicted_wind_kmh": wind * 1.852,
             "retrospective_validation_mae_kt": row["validation"]["mae_kt"],
-            "retrospective_oof_error_p80_kt": row["grouped_train_oof"]["absolute_error_p80_kt"]})
+            "retrospective_oof_error_p80_kt": row["grouped_train_oof"]["absolute_error_p80_kt"],
+            "linear_feature_contributions": explanation,
+            "explanation_note": "Signed additive ridge contributions relative to the fitted training center; not causal effects."})
     change = horizons[-1]["predicted_wind_kt"] - float(track[-1, 2])
     return {"model_id": MODEL_ID, "model_version": MODEL_VERSION,
         "source_observation_time": times[-1].isoformat().replace("+00:00", "Z"),
