@@ -21,8 +21,8 @@ describe('Near-Real-Time unavailable state',()=>{
    return {ok:false,status:503,statusText:'Unavailable',json:async()=>({detail:'provider down'}),text:async()=>'{"detail":"provider down"}'};
   }));
   render(<NearRealTimeView onHistorical={()=>{}} onGlobe={()=>{}}/>);
-  expect(await screen.findByText('WITHHELD')).toBeInTheDocument();
-  expect(screen.getByText('3D STRUCTURE UNAVAILABLE · calibrated numerical INSAT IR is required.')).toBeInTheDocument();
+  expect(await screen.findByText(/CYCLORAAI · EXPERIMENTAL AI/)).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'3D RELATIVE IR'})).toBeDisabled();
   await waitFor(()=>expect(screen.getByText(/Satellite: Error: 503/)).toBeInTheDocument());
   expect(screen.getByText(/SST: Error: 503/)).toBeInTheDocument();expect(screen.getByText(/GFS: Error: 503/)).toBeInTheDocument();
   expect(screen.getAllByText('CURRENT CYCLONE STATUS UNAVAILABLE').length).toBeGreaterThanOrEqual(1);
@@ -64,7 +64,12 @@ describe('future validated current-storm marker interface',()=>{
   expect(screen.getByRole('button',{name:'STORM FOCUS'})).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'REGIONAL'})).toBeInTheDocument();
   expect(screen.getByRole('button',{name:'FIND HISTORICAL OBSERVATION MATCHES'})).toBeInTheDocument();
-  expect(screen.getByText('WITHHELD')).toBeInTheDocument();
+  expect(screen.getByText(/CYCLORAAI · EXPERIMENTAL AI/)).toBeInTheDocument();
+  expect(screen.getByLabelText('Track data legend')).toHaveTextContent('OBSERVED PATH · 1 FIX · NEEDS 2+');
+  expect(screen.getByLabelText('Track data legend')).toHaveTextContent('AI TRACK · WAITING FOR ELIGIBLE FIXES');
+  expect(screen.getByRole('button',{name:'OBSERVED PATH · 1'})).toBeDisabled();
+  expect(screen.getByText(/Only 1 official position is available/i)).toBeInTheDocument();
+  expect(screen.getByText(/\+48h and \+72h are not yet validated/i)).toBeInTheDocument();
  });
  it('opens Cyclone Pulse and routes a system card into the existing selected-system inspector',async()=>{
   vi.stubGlobal('fetch',vi.fn(async()=>({ok:false,status:503,statusText:'Unavailable',json:async()=>({detail:'offline'}),text:async()=>'offline'})));
@@ -86,7 +91,7 @@ describe('future validated current-storm marker interface',()=>{
   expect(screen.getByText('OFFICIAL RSMC FORECAST · NOT CYCLORAAI')).toBeInTheDocument();
   expect(screen.getByLabelText('Track data legend')).toHaveTextContent('OFFICIAL RSMC FORECAST');
   expect(screen.getAllByText(/DEPRESSION/).length).toBeGreaterThanOrEqual(2);
-  expect(screen.getByText('WITHHELD')).toBeInTheDocument();
+  expect(screen.getByText(/CYCLORAAI · EXPERIMENTAL AI/)).toBeInTheDocument();
  });
  it('uses distinct no-system, unavailable and stale status text',async()=>{
   vi.stubGlobal('fetch',vi.fn(async()=>({ok:false,status:503,statusText:'Unavailable',json:async()=>({detail:'offline'}),text:async()=>'offline'})));

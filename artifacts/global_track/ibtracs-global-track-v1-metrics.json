@@ -1,0 +1,396 @@
+{
+  "model_id": "cyclora-global-track-ml",
+  "model_version": "ibtracs-global-track-v1",
+  "training_source": "NOAA/NCEI IBTrACS v04r01",
+  "training_method": "multioutput histogram gradient boosting",
+  "feature_schema": "four approximately six-hourly track fixes; local east/north displacement targets",
+  "horizons_hours": [
+    6,
+    12,
+    24
+  ],
+  "training_storm_count": 3616,
+  "heldout_storm_count": 928,
+  "training_sequence_count": 183391,
+  "heldout_sequence_count": 50011,
+  "training_fix_period": "1980-2025 catalog period",
+  "holdout_rule": "storm-id SHA256 bucket 0/5; fixed by model version",
+  "holdout_metrics": {
+    "6": {
+      "model": {
+        "n": 50011,
+        "mean_error_km": 29.82,
+        "median_error_km": 23.52
+      },
+      "constant_velocity": {
+        "n": 50011,
+        "mean_error_km": 29.11,
+        "median_error_km": 24.0
+      },
+      "persistence": {
+        "n": 50011,
+        "mean_error_km": 108.36,
+        "median_error_km": 97.37
+      }
+    },
+    "12": {
+      "model": {
+        "n": 50011,
+        "mean_error_km": 69.04,
+        "median_error_km": 55.03
+      },
+      "constant_velocity": {
+        "n": 50011,
+        "mean_error_km": 70.56,
+        "median_error_km": 55.6
+      },
+      "persistence": {
+        "n": 50011,
+        "mean_error_km": 216.27,
+        "median_error_km": 193.25
+      }
+    },
+    "24": {
+      "model": {
+        "n": 50011,
+        "mean_error_km": 168.74,
+        "median_error_km": 136.68
+      },
+      "constant_velocity": {
+        "n": 50011,
+        "mean_error_km": 182.19,
+        "median_error_km": 145.88
+      },
+      "persistence": {
+        "n": 50011,
+        "mean_error_km": 432.16,
+        "median_error_km": 385.95
+      }
+    }
+  },
+  "heldout_metrics_by_storm": {
+    "6": {
+      "model": {
+        "storm_count": 928,
+        "mean_of_storm_mean_error_km": 30.48,
+        "median_storm_mean_error_km": 28.43
+      },
+      "constant_velocity": {
+        "storm_count": 928,
+        "mean_of_storm_mean_error_km": 29.58,
+        "median_storm_mean_error_km": 27.22
+      },
+      "persistence": {
+        "storm_count": 928,
+        "mean_of_storm_mean_error_km": 106.95,
+        "median_storm_mean_error_km": 102.95
+      }
+    },
+    "12": {
+      "model": {
+        "storm_count": 928,
+        "mean_of_storm_mean_error_km": 70.51,
+        "median_storm_mean_error_km": 65.22
+      },
+      "constant_velocity": {
+        "storm_count": 928,
+        "mean_of_storm_mean_error_km": 71.76,
+        "median_storm_mean_error_km": 65.97
+      },
+      "persistence": {
+        "storm_count": 928,
+        "mean_of_storm_mean_error_km": 213.54,
+        "median_storm_mean_error_km": 207.48
+      }
+    },
+    "24": {
+      "model": {
+        "storm_count": 928,
+        "mean_of_storm_mean_error_km": 171.75,
+        "median_storm_mean_error_km": 158.39
+      },
+      "constant_velocity": {
+        "storm_count": 928,
+        "mean_of_storm_mean_error_km": 184.81,
+        "median_storm_mean_error_km": 169.74
+      },
+      "persistence": {
+        "storm_count": 928,
+        "mean_of_storm_mean_error_km": 428.1,
+        "median_storm_mean_error_km": 409.0
+      }
+    }
+  },
+  "heldout_metrics_by_ibtracs_basin": {
+    "SI": {
+      "6": {
+        "model": {
+          "n": 11040,
+          "mean_error_km": 28.74
+        },
+        "constant_velocity": {
+          "n": 11040,
+          "mean_error_km": 28.73
+        },
+        "persistence": {
+          "n": 11040,
+          "mean_error_km": 87.37
+        }
+      },
+      "12": {
+        "model": {
+          "n": 11040,
+          "mean_error_km": 65.71
+        },
+        "constant_velocity": {
+          "n": 11040,
+          "mean_error_km": 67.82
+        },
+        "persistence": {
+          "n": 11040,
+          "mean_error_km": 173.2
+        }
+      },
+      "24": {
+        "model": {
+          "n": 11040,
+          "mean_error_km": 156.89
+        },
+        "constant_velocity": {
+          "n": 11040,
+          "mean_error_km": 168.94
+        },
+        "persistence": {
+          "n": 11040,
+          "mean_error_km": 342.88
+        }
+      }
+    },
+    "SP": {
+      "6": {
+        "model": {
+          "n": 5281,
+          "mean_error_km": 33.57
+        },
+        "constant_velocity": {
+          "n": 5281,
+          "mean_error_km": 32.04
+        },
+        "persistence": {
+          "n": 5281,
+          "mean_error_km": 103.04
+        }
+      },
+      "12": {
+        "model": {
+          "n": 5281,
+          "mean_error_km": 78.55
+        },
+        "constant_velocity": {
+          "n": 5281,
+          "mean_error_km": 78.09
+        },
+        "persistence": {
+          "n": 5281,
+          "mean_error_km": 205.42
+        }
+      },
+      "24": {
+        "model": {
+          "n": 5281,
+          "mean_error_km": 193.64
+        },
+        "constant_velocity": {
+          "n": 5281,
+          "mean_error_km": 201.54
+        },
+        "persistence": {
+          "n": 5281,
+          "mean_error_km": 411.03
+        }
+      }
+    },
+    "WP": {
+      "6": {
+        "model": {
+          "n": 17673,
+          "mean_error_km": 33.07
+        },
+        "constant_velocity": {
+          "n": 17673,
+          "mean_error_km": 32.42
+        },
+        "persistence": {
+          "n": 17673,
+          "mean_error_km": 124.14
+        }
+      },
+      "12": {
+        "model": {
+          "n": 17673,
+          "mean_error_km": 76.21
+        },
+        "constant_velocity": {
+          "n": 17673,
+          "mean_error_km": 78.91
+        },
+        "persistence": {
+          "n": 17673,
+          "mean_error_km": 248.62
+        }
+      },
+      "24": {
+        "model": {
+          "n": 17673,
+          "mean_error_km": 185.28
+        },
+        "constant_velocity": {
+          "n": 17673,
+          "mean_error_km": 204.61
+        },
+        "persistence": {
+          "n": 17673,
+          "mean_error_km": 499.04
+        }
+      }
+    },
+    "EP": {
+      "6": {
+        "model": {
+          "n": 7882,
+          "mean_error_km": 20.32
+        },
+        "constant_velocity": {
+          "n": 7882,
+          "mean_error_km": 19.67
+        },
+        "persistence": {
+          "n": 7882,
+          "mean_error_km": 99.84
+        }
+      },
+      "12": {
+        "model": {
+          "n": 7882,
+          "mean_error_km": 47.07
+        },
+        "constant_velocity": {
+          "n": 7882,
+          "mean_error_km": 47.03
+        },
+        "persistence": {
+          "n": 7882,
+          "mean_error_km": 198.79
+        }
+      },
+      "24": {
+        "model": {
+          "n": 7882,
+          "mean_error_km": 117.38
+        },
+        "constant_velocity": {
+          "n": 7882,
+          "mean_error_km": 121.24
+        },
+        "persistence": {
+          "n": 7882,
+          "mean_error_km": 394.54
+        }
+      }
+    },
+    "NA": {
+      "6": {
+        "model": {
+          "n": 6309,
+          "mean_error_km": 30.81
+        },
+        "constant_velocity": {
+          "n": 6309,
+          "mean_error_km": 28.79
+        },
+        "persistence": {
+          "n": 6309,
+          "mean_error_km": 124.84
+        }
+      },
+      "12": {
+        "model": {
+          "n": 6309,
+          "mean_error_km": 75.01
+        },
+        "constant_velocity": {
+          "n": 6309,
+          "mean_error_km": 74.69
+        },
+        "persistence": {
+          "n": 6309,
+          "mean_error_km": 250.17
+        }
+      },
+      "24": {
+        "model": {
+          "n": 6309,
+          "mean_error_km": 193.32
+        },
+        "constant_velocity": {
+          "n": 6309,
+          "mean_error_km": 207.7
+        },
+        "persistence": {
+          "n": 6309,
+          "mean_error_km": 502.89
+        }
+      }
+    },
+    "NI": {
+      "6": {
+        "model": {
+          "n": 1826,
+          "mean_error_km": 31.55
+        },
+        "constant_velocity": {
+          "n": 1826,
+          "mean_error_km": 32.64
+        },
+        "persistence": {
+          "n": 1826,
+          "mean_error_km": 77.69
+        }
+      },
+      "12": {
+        "model": {
+          "n": 1826,
+          "mean_error_km": 66.43
+        },
+        "constant_velocity": {
+          "n": 1826,
+          "mean_error_km": 71.92
+        },
+        "persistence": {
+          "n": 1826,
+          "mean_error_km": 153.34
+        }
+      },
+      "24": {
+        "model": {
+          "n": 1826,
+          "mean_error_km": 144.96
+        },
+        "constant_velocity": {
+          "n": 1826,
+          "mean_error_km": 164.46
+        },
+        "persistence": {
+          "n": 1826,
+          "mean_error_km": 303.86
+        }
+      }
+    }
+  },
+  "limitations": [
+    "historical best-track motion only; no current GFS or satellite features",
+    "held-out retrospective scores are not prospective operational validation",
+    "track position only; no intensity, genesis, uncertainty calibration, or warning output"
+  ],
+  "artifact_sha256": "91aca59084543814ff939ade9348057c93cd3067651310241918e346cec7068e"
+}

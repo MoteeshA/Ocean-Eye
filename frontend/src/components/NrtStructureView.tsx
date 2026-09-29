@@ -11,10 +11,10 @@ type Center={latitude:number;longitude:number};
 type View='TOP'|'OBLIQUE'|'LOW';
 type Hover={x:number;y:number;lat:number;lon:number;bt:number;index:number;time:string};
 type Flow={lat:number[];lon:number[];u:DecodedGrid;v:DecodedGrid}|null;
-const IR_COLORS=['#5e809d','#6798ad','#68b8b5','#8ed7c4','#ead7a4','#fff0dc'].map(c=>new THREE.Color(c));
+const IR_COLORS=['#092b43','#105b79','#11869a','#3caaa0','#9eae7c','#dfb36c','#d97852','#d88d72','#e4bda4','#f3e6d8'].map(c=>new THREE.Color(c));
 const clamp=(x:number,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const smooth=(a:number,b:number,x:number)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
-function colorForTemperature(bt:number,min:number,max:number){const t=max>min?clamp((max-bt)/(max-min)):0.5,p=t*(IR_COLORS.length-1),lo=Math.floor(p),hi=Math.min(IR_COLORS.length-1,lo+1);return IR_COLORS[lo].clone().lerp(IR_COLORS[hi],p-lo)}
+function colorForTemperature(bt:number,min:number,max:number){const t=max>min?clamp((bt-min)/(max-min)):0.5,p=t*(IR_COLORS.length-1),lo=Math.floor(p),hi=Math.min(IR_COLORS.length-1,lo+1);return IR_COLORS[lo].clone().lerp(IR_COLORS[hi],p-lo)}
 function makeAlphaMaterial(opacity:number){
  // Basic shading keeps source BT visible across low-relief warm-cloud fields.
  const material=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity,depthWrite:false});

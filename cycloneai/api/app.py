@@ -20,6 +20,7 @@ from cycloneai.shadow_lab import (assess_eligibility as shadow_eligibility,
     initialize as initialize_shadow_lab, issue_shadow_forecast, lab_status,
     list_forecasts as shadow_forecasts, model_manifest as shadow_models,
     process_official_feed, prospective_metrics as shadow_metrics)
+from cycloneai.models.global_track import forecast as global_track_forecast, ARTIFACT as GLOBAL_TRACK_ARTIFACT
 import base64, zlib, numpy as np
 import threading
 from .explanation import (EXPLANATION_PROMPT_VERSION, EXPLANATION_SCHEMA_VERSION,
@@ -139,7 +140,7 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
             raise HTTPException(status_code=422, detail="focus view requires center_lat and center_lon")
         if not (-5.0 <= center_lat <= 32.0 and 35.0 <= center_lon <= 105.0):
             raise HTTPException(status_code=422, detail="center must be inside the North Indian Ocean coverage")
-        half_lon, half_lat = 24.0, 16.0
+        half_lon, half_lat = 12.0, 8.0
         return tuple(round(v, 3) for v in (
             max(-20.0, center_lon-half_lon), max(-15.0, center_lat-half_lat),
             min(125.0, center_lon+half_lon), min(40.0, center_lat+half_lat)))
@@ -197,6 +198,19 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
     def nrt_insat_latest(view: str = "regional", center_lat: Optional[float] = None, center_lon: Optional[float] = None):
         try: return MosdacProvider(nrt_cache).latest_ir(bbox=nrt_satellite_bbox(view, center_lat, center_lon))
         except HTTPException: raise
+        except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.get("/api/nrt/insat/at-time")
+    def nrt_insat_at_time(observation_time: str, center_lat: float, center_lon: float):
+        if not (-5.0 <= center_lat <= 32.0 and 35.0 <= center_lon <= 105.0):
+            raise HTTPException(status_code=422, detail="center must be inside the North Indian Ocean coverage")
+        try:
+            frame=MosdacProvider(nrt_cache).latest_ir(
+                bbox=nrt_satellite_bbox("focus",center_lat,center_lon),
+                observation_time=observation_time)
+            return {key:value for key,value in frame.items()
+                    if key not in ("data","latitude","longitude","product_attributes","processing_performed")}
+        except ValueError as exc: raise HTTPException(status_code=422,detail=str(exc)) from exc
         except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     @app.get("/api/nrt/insat/structure")
@@ -309,12 +323,40 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
     @app.get("/api/nrt/systems")
     def nrt_systems():
         feed = IMDPublicBulletinProvider(nrt_cache).latest()
-        shadow=process_official_feed(nrt_cache / "shadow_validation.sqlite3",project_root,feed)
+        shadow_db=nrt_cache / "shadow_validation.sqlite3"
+        shadow=process_official_feed(shadow_db,project_root,feed)
+        ai_track_forecasts=[]
+        if (project_root / GLOBAL_TRACK_ARTIFACT).exists():
+            for storm in [*(feed.get("storms") or []), *(feed.get("last_known_storms") or [])]:
+                fixes=list(storm.get("recent_official_fixes") or [])+[storm]
+                normalized=[]
+                for fix in fixes:
+                    if not fix.get("observation_time") or fix.get("latitude") is None or fix.get("longitude") is None:
+                        continue
+                    max_wind=fix.get("max_wind") or {}
+                    wind=max_wind.get("maximum") if max_wind.get("unit") in ("kt","knot","knots") else None
+                    normalized.append({"observation_time":fix["observation_time"],"latitude":fix["latitude"],
+                        "longitude":fix["longitude"],"wind_kt":wind,"pressure_hpa":fix.get("pressure_hpa")})
+                try:
+                    prediction=global_track_forecast(normalized,project_root)
+                    prediction.update({"system_id":storm.get("system_id") or storm.get("id"),
+                        "overall_status":"STALE_ANCHOR" if storm.get("status")=="STALE" else "MODEL_TRACK",
+                        "source_status":storm.get("status"),"source_age_seconds":storm.get("age_seconds"),
+                        "source_url":storm.get("source_url"),
+                        "readiness":"Historical storm-group holdout evaluated; prospective NRT skill accumulating"})
+                    ai_track_forecasts.append(prediction)
+                except (ValueError, OSError, KeyError):
+                    continue
+        active_system_ids={str(storm.get("system_id") or storm.get("id") or storm.get("provider_id") or storm.get("name") or storm.get("classification"))
+            for storm in [*(feed.get("storms") or []), *(feed.get("last_known_storms") or [])]}
+        live_shadow_forecasts=[row for row in shadow_forecasts(shadow_db) if str(row.get("system_id")) in active_system_ids]
+        live_shadow_forecasts.extend(ai_track_forecasts)
         return {"generated_at":iso(utc_now()), "source_retrieved_at":feed.get("retrieved_at"), "status":feed.get("status"),
                 "source":feed.get("provider"), "source_url":feed.get("source_url"),
                 "systems":feed.get("storms", []), "last_known_systems":feed.get("last_known_storms", []),
                 "cache_status":feed.get("cache_status"), "note":feed.get("note"),
-                "provider_error":feed.get("provider_error"),"shadow_validation":shadow}
+                "provider_error":feed.get("provider_error"),"shadow_validation":shadow,
+                "shadow_forecasts":live_shadow_forecasts,"ai_track_forecasts":ai_track_forecasts}
 
     @app.get("/api/shadow/status")
     def shadow_status():

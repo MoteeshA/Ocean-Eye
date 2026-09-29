@@ -115,7 +115,7 @@ class MosdacProvider:
         from matplotlib.figure import Figure
         from matplotlib.backends.backend_agg import FigureCanvasAgg
         west,south,east,north=(round(float(v),3) for v in bbox)
-        key=hashlib.sha1(("scatter-v4,"+identity+","+",".join(map(str,(west,south,east,north)))).encode()).hexdigest()[:12]
+        key=hashlib.sha1(("scatter-v6,"+identity+","+",".join(map(str,(west,south,east,north)))).encode()).hexdigest()[:12]
         path=self.cache_dir/f"insat3ds_ir_{key}.png"
         if path.exists(): return key
         def unpack(item:dict[str,Any])->tuple[np.ndarray,np.ndarray]:
@@ -134,7 +134,16 @@ class MosdacProvider:
         ax=fig.add_axes((0,0,1,1));ax.set_facecolor((0,0,0,0))
         # Use the full source LUT range: clipping at 305 K loses warm-scene
         # contrast and is inconsistent with the calibrated TIR1 product.
-        ax.scatter(flat_lon[indices],flat_lat[indices],c=flat_values[indices],s=3.5,marker="s",linewidths=0,cmap="turbo_r",vmin=180,vmax=340,rasterized=True)
+        from matplotlib.colors import LinearSegmentedColormap
+        # Cold cloud tops use cyan/navy; warmer brightness temperatures fade to peach.
+        ir_cmap=LinearSegmentedColormap.from_list("insat_tir1_warm_ir",[(0.00,"#092b43"),(0.12,"#105b79"),(0.25,"#11869a"),(0.36,"#3caaa0"),(0.48,"#9eae7c"),(0.58,"#dfb36c"),(0.68,"#d97852"),(0.79,"#d88d72"),(0.90,"#e4bda4"),(1.00,"#f3e6d8")])
+        rgba=ir_cmap(np.clip((flat_values[indices]-180.0)/160.0,0.0,1.0))
+        edge_width=max(0.001,min(east-west,north-south)*0.12)
+        edge_distance=np.minimum.reduce((flat_lon[indices]-west,east-flat_lon[indices],flat_lat[indices]-south,north-flat_lat[indices]))
+        fade=np.clip(edge_distance/edge_width,0.0,1.0)
+        # Feather the raster boundary so the focused IR scene blends into the basemap.
+        rgba[:,3]=fade*0.96
+        ax.scatter(flat_lon[indices],flat_lat[indices],color=rgba,s=3.5,marker="s",linewidths=0,rasterized=True)
         ax.set_xlim(west,east);ax.set_ylim(south,north);ax.set_axis_off()
         fig.savefig(path,dpi=100,transparent=True,pad_inches=0)
         return key
@@ -176,7 +185,7 @@ class MosdacProvider:
             if not granule.is_file(): return None
             west,south,east,north=(round(float(v),3) for v in bbox)
             identity=meta.get("cache_file","cached-latest")
-            key=hashlib.sha1(("scatter-v4,"+identity+","+",".join(map(str,(west,south,east,north)))).encode()).hexdigest()[:12]
+            key=hashlib.sha1(("scatter-v6,"+identity+","+",".join(map(str,(west,south,east,north)))).encode()).hexdigest()[:12]
             if not self.rendered_image(key).is_file(): return None
             source_time=meta.get("observation_time") or meta.get("source_time")
             try:
@@ -274,14 +283,42 @@ class MosdacProvider:
                 "lut_range_kelvin":lut_range,"product_attributes":attrs,
                 "processing_performed":"INSAT TIR1 gray counts mapped through the product IMG_TIR1_TEMP LUT; channel inversion, fill values, native per-pixel geolocation and NIO bounds applied; no resampling"}
 
-    def latest_ir(self, force: bool = False, bbox: tuple[float,float,float,float] = NIO_BBOX) -> dict[str, Any]:
+    def latest_ir(self, force: bool = False, bbox: tuple[float,float,float,float] = NIO_BBOX,
+                  observation_time: str | None = None) -> dict[str, Any]:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         settings = _mosdac_settings(self.cache_dir.parent)
         username,password = settings.get("MOSDAC_USERNAME"),settings.get("MOSDAC_PASSWORD")
         if not username or not password:
             raise RuntimeError("MOSDAC account configuration required; use the ignored project .env")
-        meta_path = self.cache_dir / "insat3ds_latest.json"
-        if not force and meta_path.exists():
+        target_time = None
+        if observation_time:
+            try:
+                target_time = datetime.fromisoformat(observation_time.replace("Z", "+00:00"))
+                if target_time.tzinfo is None: target_time = target_time.replace(tzinfo=timezone.utc)
+                target_time = target_time.astimezone(timezone.utc)
+            except ValueError as exc:
+                raise ValueError("observation_time must be an ISO 8601 timestamp") from exc
+        meta_path = (self.cache_dir / f"insat3ds_at_{target_time.strftime('%Y%m%dT%H%M')}.json"
+                     if target_time else self.cache_dir / "insat3ds_latest.json")
+        if target_time and not force and meta_path.exists():
+            try:
+                meta=json.loads(meta_path.read_text());granule=self.cache_dir/meta["cache_file"]
+                if granule.is_file():
+                    west,south,east,north=(round(float(v),3) for v in bbox)
+                    identity=meta.get("cache_file", "archived-insat")
+                    key=hashlib.sha1(("scatter-v6,"+identity+","+",".join(map(str,(west,south,east,north)))).encode()).hexdigest()[:12]
+                    try: image_path=self.rendered_image(key)
+                    except FileNotFoundError: image_path=None
+                    if image_path is None:
+                        decoded=self.decode_ir(granule,bbox);key=self._render_ir(decoded,bbox,identity)
+                    return {**meta,"source_time":meta.get("observation_time"),"observation_time":meta.get("observation_time"),
+                            "coverage":{"west":west,"south":south,"east":east,"north":north},
+                            "image_key":key,"image_url":f"/api/nrt/insat/image?key={key}",
+                            "cache_status":"CACHED VERIFIED ARCHIVE GRANULE",
+                            "validation_status":"CACHED PRODUCT / LUT + GEOLOCATION CHECKS PASSED"}
+            except (OSError,ValueError,KeyError):
+                pass
+        if not force and not target_time and meta_path.exists():
             try:
                 meta=json.loads(meta_path.read_text())
                 granule=self.cache_dir/meta["cache_file"]
@@ -298,10 +335,13 @@ class MosdacProvider:
                     return {**meta,**decoded,"source_time":source_time,"observation_time":source_time,"coverage":{"west":bbox[0],"south":bbox[1],"east":bbox[2],"north":bbox[3]},"image_key":key,"image_url":f"/api/nrt/insat/image?key={key}","cache_status":"CACHED"}
             except (OSError,ValueError,KeyError):
                 pass
-        now=utc_now(); start=(now-timedelta(days=2)).date().isoformat(); end=now.date().isoformat()
+        now=utc_now()
+        search_time=target_time or now
+        start=(search_time-timedelta(days=1 if target_time else 2)).date().isoformat()
+        end=(search_time+timedelta(days=1) if target_time else now).date().isoformat()
         dataset_id=settings.get("MOSDAC_DATASET_ID") or "3SIMG_L1B_STD"
         session=_http()
-        params={"datasetId":dataset_id,"startTime":start,"endTime":end,"count":"10",
+        params={"datasetId":dataset_id,"startTime":start,"endTime":end,"count":"100" if target_time else "10",
                 "boundingBox":f"{bbox[0]},{bbox[1]},{bbox[2]},{bbox[3]}"}
         search=session.get(self.SEARCH_URL,params=params,timeout=(8,25));
         if search.status_code!=200:
@@ -309,7 +349,19 @@ class MosdacProvider:
         try: entries=search.json().get("entries",[])
         except (ValueError,AttributeError) as exc: raise RuntimeError("MOSDAC catalogue returned invalid JSON") from exc
         if not entries: raise RuntimeError(f"MOSDAC catalogue has no {dataset_id} granules for the recent date range")
-        entry=max(entries,key=lambda row:str(row.get("updated") or ""))
+        def entry_time(row: dict[str, Any]) -> datetime | None:
+            match=re.search(r"_(\d{2}[A-Z]{3}\d{4}_\d{4})_",Path(str(row.get("identifier") or "")).name)
+            if not match: return None
+            try: return datetime.strptime(match.group(1),"%d%b%Y_%H%M").replace(tzinfo=timezone.utc)
+            except ValueError: return None
+        if target_time:
+            timed=[row for row in entries if entry_time(row) is not None]
+            if not timed: raise RuntimeError("MOSDAC catalogue returned no timestamped INSAT granules for this date")
+            entry=min(timed,key=lambda row:abs((entry_time(row)-target_time).total_seconds()))
+            offset=abs((entry_time(entry)-target_time).total_seconds())
+            if offset>30*60: raise RuntimeError("No INSAT-3DS TIR1 granule is available within 30 minutes of the cyclone fix")
+        else:
+            entry=max(entries,key=lambda row:str(row.get("updated") or ""))
         record_id=entry.get("id"); identifier=Path(str(entry.get("identifier") or "")).name
         if not record_id or not identifier or identifier in (".",".."):
             raise RuntimeError("MOSDAC catalogue entry is missing an id or safe product filename")
@@ -333,7 +385,7 @@ class MosdacProvider:
                     "validation_status":"NUMERICAL / PRODUCT LUT + GEOLOCATION RANGE CHECKS PASSED",
                     "note":"INSAT-3DS TIR1 brightness temperatures use the product temperature LUT and native per-pixel geolocation. Colours visualize kelvin values; they are not retrieved cloud-top heights.",
                     "coverage":{"west":bbox[0],"south":bbox[1],"east":bbox[2],"north":bbox[3]},
-                    "cache_file":identifier,"cache_status":"CACHED — LATEST CATALOGUE PRODUCT"}
+                    "cache_file":identifier,"cache_status":"CACHED VERIFIED ARCHIVE GRANULE" if target_time else "CACHED — LATEST CATALOGUE PRODUCT"}
             meta_path.write_text(json.dumps(result))
             return {**result,**decoded,"image_key":key,"image_url":f"/api/nrt/insat/image?key={key}"}
         # The manual's config calls the field username/email; its official
@@ -345,7 +397,7 @@ class MosdacProvider:
         try: token=auth.json().get("access_token")
         except (ValueError,AttributeError) as exc: raise RuntimeError("MOSDAC authentication response was invalid") from exc
         if not token: raise RuntimeError("MOSDAC authentication response did not provide an access token")
-        response=session.get(self.DOWNLOAD_URL,headers={"Authorization":f"Bearer {token}"},params={"id":record_id},timeout=(10,45),stream=True)
+        response=session.get(self.DOWNLOAD_URL,headers={"Authorization":f"Bearer {token}"},params={"id":record_id},timeout=(10,180),stream=True)
         if response.status_code!=200:
             raise RuntimeError(f"MOSDAC product download failed (HTTP {response.status_code})")
         tmp=file_path.with_suffix(file_path.suffix+".part")
@@ -382,7 +434,7 @@ class MosdacProvider:
                 "display_type":"calibrated satellite brightness temperature visualization","validation_status":"NUMERICAL / PRODUCT LUT + GEOLOCATION RANGE CHECKS PASSED",
                 "note":"INSAT-3DS TIR1 brightness temperatures use the product temperature LUT and native per-pixel geolocation. Colours visualize kelvin values; they are not retrieved cloud-top heights.",
                 "coverage":{"west":bbox[0],"south":bbox[1],"east":bbox[2],"north":bbox[3]},
-                "cache_file":identifier,"cache_status":"FRESH"}
+                "cache_file":identifier,"cache_status":"ARCHIVED VERIFIED GRANULE" if target_time else "FRESH"}
         meta_path.write_text(json.dumps(result));key=self._render_ir(decoded,bbox,identifier)
         return {**result,**decoded,"image_key":key,"image_url":f"/api/nrt/insat/image?key={key}"}
 
