@@ -44,7 +44,7 @@ afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 async function enterFocus(user:ReturnType<typeof userEvent.setup>,name='HUDHUD'){
  const year=storms.find(s=>s.storm_name===name)!.first_anchor.slice(0,4);
  await user.click(await screen.findByRole('button',{name:`Select historical ${name} ${year}`}));
- await screen.findByText('FORECAST');
+ await screen.findByText(/HISTORICAL FORECAST/);
 }
 
 describe('CycloraAI replay interactions',()=>{

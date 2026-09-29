@@ -62,7 +62,7 @@ class NearRealTimeContractTests(unittest.TestCase):
         latest.return_value={"provider":"NASA GIBS","coverage":{"west":58,"south":3.7,"east":105.7,"north":35.7},"image_url":"/api/nrt/satellite/image?key=fixture"}
         result=self.client.get("/api/nrt/satellite/latest?view=focus&center_lat=19.7&center_lon=81.7")
         self.assertEqual(result.status_code,200)
-        self.assertEqual(latest.call_args.kwargs["bbox"],(57.7,3.7,105.7,35.7))
+        self.assertEqual(latest.call_args.kwargs["bbox"],(69.7,11.7,93.7,27.7))
         invalid=self.client.get("/api/nrt/satellite/latest?view=focus&center_lat=45&center_lon=81")
         self.assertEqual(invalid.status_code,422)
 
