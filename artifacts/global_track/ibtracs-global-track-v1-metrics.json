@@ -20,7 +20,14 @@
       "model": {
         "n": 50011,
         "mean_error_km": 29.82,
-        "median_error_km": 23.52
+        "median_error_km": 23.52,
+        "error_radius_quantiles_km": {
+          "50": 23.52,
+          "67": 31.86,
+          "80": 41.86,
+          "90": 57.63
+        },
+        "quantile_sample_count": 50011
       },
       "constant_velocity": {
         "n": 50011,
@@ -37,7 +44,14 @@
       "model": {
         "n": 50011,
         "mean_error_km": 69.04,
-        "median_error_km": 55.03
+        "median_error_km": 55.03,
+        "error_radius_quantiles_km": {
+          "50": 55.03,
+          "67": 74.81,
+          "80": 98.4,
+          "90": 133.65
+        },
+        "quantile_sample_count": 50011
       },
       "constant_velocity": {
         "n": 50011,
@@ -54,7 +68,14 @@
       "model": {
         "n": 50011,
         "mean_error_km": 168.74,
-        "median_error_km": 136.68
+        "median_error_km": 136.68,
+        "error_radius_quantiles_km": {
+          "50": 136.68,
+          "67": 185.57,
+          "80": 242.76,
+          "90": 324.45
+        },
+        "quantile_sample_count": 50011
       },
       "constant_velocity": {
         "n": 50011,
@@ -387,10 +408,12 @@
       }
     }
   },
+  "uncertainty_method": "Empirical radial error quantiles from the fixed storm-level held-out split; descriptive, not calibrated probabilities",
   "limitations": [
     "historical best-track motion only; no current GFS or satellite features",
     "held-out retrospective scores are not prospective operational validation",
-    "track position only; no intensity, genesis, uncertainty calibration, or warning output"
+    "held-out error quantiles are not calibrated forecast probabilities",
+    "track position only; no intensity, genesis, or warning output"
   ],
   "artifact_sha256": "91aca59084543814ff939ade9348057c93cd3067651310241918e346cec7068e"
 }

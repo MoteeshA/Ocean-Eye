@@ -92,10 +92,19 @@ def forecast(fixes: list[dict[str, Any]], project_root: str | Path,
         lat = max(-89.5, min(89.5, lat0 + float(north_km) / 111.195))
         lon = ((lon0 + float(east_km) / (111.195 * max(0.15, math.cos(math.radians(lat0)))) + 180) % 360) - 180
         historical_reference = manifest.get("holdout_metrics", {}).get(str(lead), {}).get("model", {})
+        radius_quantiles = historical_reference.get("error_radius_quantiles_km", {})
         horizons.append({"horizon_hours": lead, "valid_time": (anchor_time + timedelta(hours=lead)).isoformat().replace("+00:00", "Z"),
                          "predicted_latitude": lat, "predicted_longitude": lon,
                          "retrospective_median_error_km": historical_reference.get("median_error_km"),
-                         "uncertainty_note": "Retrospective pooled median error reference only; not a calibrated cone or per-storm uncertainty."})
+                         "uncertainty": {"method": "fixed storm-held-out empirical radial error quantiles",
+                             "p50_radius_km": radius_quantiles.get("50"),
+                             "p67_radius_km": radius_quantiles.get("67"),
+                             "p80_radius_km": radius_quantiles.get("80"),
+                             "p90_radius_km": radius_quantiles.get("90"),
+                             "reference_sample_count": historical_reference.get("quantile_sample_count"),
+                             "calibrated_probability": False,
+                             "note": "P80 means 80% of errors in the fixed historical holdout fell within this radius; it is not a calibrated probability for this storm."},
+                         "uncertainty_note": "Historical pooled radial error references; not per-storm calibrated probabilities."})
     return {"forecast_id": f"{MODEL_ID}:{MODEL_VERSION}:{anchor_time.isoformat()}", "model_id": MODEL_ID,
             "model_version": MODEL_VERSION, "source_observation_time": anchor_time.isoformat().replace("+00:00", "Z"),
             "issue_time": issued_at.isoformat().replace("+00:00", "Z"), "horizons": horizons,

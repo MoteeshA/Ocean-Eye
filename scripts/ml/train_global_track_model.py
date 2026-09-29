@@ -98,7 +98,7 @@ def main():
     model.fit(xtr, ytr)
     predictions = model.predict(xte)
 
-    by_horizon = {h: {"model": [], "constant_velocity": [], "persistence": []} for h in HORIZONS}
+    by_horizon = {h: {"model": [], "constant_velocity": [], "persistence": [], "model_error_radii": []} for h in HORIZONS}
     per_basin = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     per_storm = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     test_i = 0
@@ -121,6 +121,7 @@ def main():
             cv_error = _great_circle_km(cv_lat, cv_lon, float(actual["latitude"]), float(actual["longitude"]))
             persistence_error = _great_circle_km(lat0, lon0, float(actual["latitude"]), float(actual["longitude"]))
             by_horizon[horizon]["model"].append(model_error)
+            by_horizon[horizon]["model_error_radii"].append(model_error)
             by_horizon[horizon]["constant_velocity"].append(cv_error)
             by_horizon[horizon]["persistence"].append(persistence_error)
             per_basin[basin][str(horizon)]["model"].append(model_error)
@@ -135,7 +136,12 @@ def main():
     for horizon, methods in by_horizon.items():
         summary[str(horizon)] = {name: {"n": len(values), "mean_error_km": round(float(np.mean(values)), 2),
                                         "median_error_km": round(float(np.median(values)), 2)}
-                                 for name, values in methods.items()}
+                                 for name, values in methods.items() if name != "model_error_radii"}
+        radii = np.asarray(methods["model_error_radii"], dtype=float)
+        summary[str(horizon)]["model"]["error_radius_quantiles_km"] = {
+            str(percentile): round(float(np.quantile(radii, percentile / 100)), 2)
+            for percentile in (50, 67, 80, 90)}
+        summary[str(horizon)]["model"]["quantile_sample_count"] = int(radii.size)
     basin_summary = {basin: {h: {name: {"n": len(vals), "mean_error_km": round(float(np.mean(vals)), 2)}
                                     for name, vals in methods.items()} for h, methods in leads.items()}
                      for basin, leads in per_basin.items()}
@@ -153,9 +159,11 @@ def main():
                 "holdout_rule": "storm-id SHA256 bucket 0/5; fixed by model version",
                 "holdout_metrics": summary, "heldout_metrics_by_storm": storm_summary,
                 "heldout_metrics_by_ibtracs_basin": basin_summary,
+                "uncertainty_method": "Empirical radial error quantiles from the fixed storm-level held-out split; descriptive, not calibrated probabilities",
                 "limitations": ["historical best-track motion only; no current GFS or satellite features",
                                 "held-out retrospective scores are not prospective operational validation",
-                                "track position only; no intensity, genesis, uncertainty calibration, or warning output"]}
+                                "held-out error quantiles are not calibrated forecast probabilities",
+                                "track position only; no intensity, genesis, or warning output"]}
     artifact_path = ROOT / ARTIFACT
     artifact_path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, artifact_path, compress=3)
