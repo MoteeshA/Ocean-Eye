@@ -48,9 +48,9 @@ The frozen image-statistics logistic model reached balanced accuracy 0.683 over 
 - **Source-preserving dataset:** 15 North Indian Ocean cyclones, 848 aligned observations, and 758 complete four-frame sequence windows. Satellite and environmental products retain their native grids and source timestamps.
 - **Satellite analysis:** NOAA HURSAT-B1 IR, water-vapour, and visible channels; NOAA OISST sea-surface temperature; NCEP/NCAR reanalysis environmental fields.
 - **NRT observation monitor:** official IMD/RSMC bulletins and fixes, NASA GIBS rendered visual imagery, NOAA OISST, NOAA GFS model guidance, and a separate MOSDAC INSAT-3DS TIR1 brightness-temperature layer when configured and available.
-- **Global track AI:** a versioned histogram-gradient-boosting model trained on approximately 183,000 six-hourly sequences from 3,616 IBTrACS storms, with 928 whole storms held out. It can generate +6 / +12 / +24 hour center-position predictions from four recent official fixes. The line is separate from official guidance; retrospective evaluation is available, but live NRT skill is not established and the output is not operational warning guidance. See [global track model](docs/global_track_model.md).
+- **Global track AI:** three whole-storm bootstrap models per lead predict +6 / +12 / +24 / +48 / +72 hour positions from four six-hourly fixes. Training ends in 2015, calibration uses 2016–2019, and evaluation uses 2020 onward. All five leads beat constant velocity on evaluation storm-mean error, but live skill is unestablished. See [current model evidence](docs/GAP_CLOSURE_2026-09-30.md).
 - **North Indian Ocean Cyclone Pulse:** a compact view of validated fresh IMD/RSMC fixes, separately labeled stale last-known observations, source freshness, and retrieval times. It reuses the existing NRT feed and refresh interval; experimental satellite candidates, forecasts, historical records, and GFS are excluded from the active-system count. See [Cyclone Pulse scope](docs/cyclone_pulse.md).
-- **Mission Control:** a read-only overview assembled from existing NRT, provider, archive, and explanation-service state. Its workspace links open the existing detailed views; it does not create another provider polling path. Ocean-Eye's NRT forecast remains withheld.
+- **Mission Control:** a read-only overview assembled from existing NRT, provider, archive, and explanation-service state. Its workspace links open the existing detailed views; it does not create another provider polling path. Forecast availability follows source freshness and model input requirements; the readiness panel reports installed artifacts and unmet requirements.
 - **Command palette:** use **Cmd+K** on macOS or **Ctrl+K** elsewhere to navigate to workspaces and run selected-context actions. Explain, share, historical similarity, and official-advisory commands only appear when a compatible selection is available.
 - **3D visualization:** historical and NRT relative-IR structures are display-derived. They are not physical cloud-top height retrievals. The globe's stylized CGI storms are illustrative and must not be confused with measured imagery.
 - **Scientific provenance:** freshness, analysis/valid/observation times, provider, missingness, quality flags, and source-vs-display distinctions are kept explicit.
@@ -169,3 +169,9 @@ No software license is currently declared in this repository. Source datasets an
 # Satellite Lab
 
 Open **SATELLITE LAB** from the Earth Explorer globe or the Near Real-Time view to upload satellite frames, replay uploaded observations, inspect calibrated-IR organization evidence, and use the existing historical track models. Input contracts, local storage and forecast limits are documented in [docs/cyclone_intelligence_workspace.md](docs/cyclone_intelligence_workspace.md).
+
+### Email and model update (2026-09-30)
+
+Official-fix email alerts use a persistent SQLite queue and the server collector. Configure the `OCEAN_EYE_EMAIL_ALERTS`, SMTP and recipient fields from `.env.example` in an ignored local `.env`; Gmail requires an app password. The server must remain running. Stale fixes are excluded and the first successful poll establishes a baseline. `/api/notifications/status` exposes delivery status without credentials.
+
+See [implementation, functional checks and remaining scientific gaps](docs/GAP_CLOSURE_2026-09-30.md).

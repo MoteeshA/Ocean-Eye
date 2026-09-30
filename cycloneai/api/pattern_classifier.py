@@ -84,13 +84,16 @@ def classify_hursat_sample(root: Path, sample_id: str) -> dict[str, Any]:
     if lat.shape != field.shape or lon.shape != field.shape:
         raise ValueError("HURSAT geolocation does not match its IR field.")
     prediction = eye_proxy(field, lat, lon, trusted_hursat=True)
-    morphology = classify_hursat_morphology(field, lat, lon)
+    morphology = classify_hursat_morphology(field, lat, lon, root / "models/oceaneye_hursat_morphology_logistic_v1.joblib")
+    from cycloneai.adt_scene import classify
+    adt_scene = classify(root, field, lat, lon)
     return {
         "sample_id": selected["sample_id"], "storm_id": selected["storm_id"],
         "storm_name": selected["storm_name"], "observation_time": selected["timestamp"],
         "development_split": selected["split"], "source": "HURSAT-B1 · IRWIN · manifest-verified archive crop",
         "prediction": prediction,
         "morphology": morphology,
+        "adt_scene": adt_scene,
         "scope": "Historical research proxy only; not a physical eye diagnosis or operational cyclone classification.",
         "labels_used_for_inference": False,
     }
@@ -100,3 +103,23 @@ def get_morphology_model_status(root: Path | None = None) -> dict[str, Any]:
     """Describe the independently labeled multiclass model availability."""
     labels = (root / "data/metadata/pattern_labels_crowd_consensus.csv") if root else None
     return morphology_model_status(labels_path=labels)
+
+
+def match_verified_upload(root: Path, path: Path) -> str | None:
+    """Recognize an exact development archive file; filename/shape are insufficient."""
+    import hashlib
+    manifest = root / 'data/metadata/observations.csv'
+    if not manifest.is_file():
+        return None
+    size = path.stat().st_size
+    digest = hashlib.sha256(path.read_bytes()).digest()
+    with manifest.open(newline='', encoding='utf-8') as stream:
+        for row in csv.DictReader(stream):
+            if row.get('split') not in {'train', 'validation'} or not row.get('hursat_path'):
+                continue
+            source = (root / row['hursat_path']).resolve()
+            try: source.relative_to(root.resolve())
+            except ValueError: continue
+            if source.is_file() and source.stat().st_size == size and hashlib.sha256(source.read_bytes()).digest() == digest:
+                return row['sample_id']
+    return None

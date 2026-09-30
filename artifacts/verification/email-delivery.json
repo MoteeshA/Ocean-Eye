@@ -1,0 +1,6 @@
+{
+  "checked_at": "2026-09-30T08:18:53.036305+00:00",
+  "result": "SMTP_ACCEPTED",
+  "recipient_count": 1,
+  "note": "One configuration test accepted by Gmail SMTP. Inbox receipt is not independently confirmed."
+}

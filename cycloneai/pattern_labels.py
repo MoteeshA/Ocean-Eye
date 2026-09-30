@@ -142,7 +142,17 @@ def aggregate_pattern_annotations(annotation_csv: Path, observations_csv: Path, 
         if split not in {"train", "validation"}:
             raise ValueError(f"Sample {row['sample_id']} is not in a supported development partition")
         groups[row["sample_id"]].append(row)
-    posteriors, workers, iterations = dawid_skene(annotations)
+    # Infer consensus independently within each storm. Neither validation votes
+    # nor votes in a held-out CV storm may alter training-storm labels.
+    by_storm: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for annotation in annotations:
+        by_storm[manifest[annotation["sample_id"]]["storm_id"]].append(annotation)
+    posteriors, workers, iterations = {}, {}, 0
+    for storm_id, storm_annotations in by_storm.items():
+        probabilities, reliability, n_iterations = dawid_skene(storm_annotations)
+        posteriors.update(probabilities)
+        workers.update({(storm_id, worker): matrix for worker, matrix in reliability.items()})
+        iterations = max(iterations, n_iterations)
     output: list[dict[str, Any]] = []
     for sample_id in sorted(groups):
         meta = manifest[sample_id]
@@ -156,7 +166,7 @@ def aggregate_pattern_annotations(annotation_csv: Path, observations_csv: Path, 
             "storm_name": meta["storm_name"], "timestamp": meta["timestamp"],
             "split": meta["split"], "n_ratings": len(ratings), "consensus_label": consensus,
             "posterior_confidence": round(top, 8), "posterior_margin": round(top-runner_up, 8),
-            "consensus_method": "dawid_skene_v1", "label_source": "independent human/crowd annotations",
+            "consensus_method": "dawid_skene_storm_isolated_v2", "label_source": "independent human/crowd annotations",
             "quorum_status": "QUORUM_MET" if enough else "NEEDS_MORE_ANNOTATIONS"}
         row.update({f"p_{name.lower()}": round(float(posterior[i]), 8) for i, name in enumerate(PATTERN_CLASSES)})
         output.append(row)
@@ -172,12 +182,13 @@ def aggregate_pattern_annotations(annotation_csv: Path, observations_csv: Path, 
     class_counts: dict[str, int] = {name: sum(r["consensus_label"] == name for r in output) for name in PATTERN_CLASSES}
     train_rows = [r for r in output if r["split"].lower() == "train" and r["consensus_label"] in PATTERN_CLASSES]
     train_class_storms = {name: len({r["storm_id"] for r in train_rows if r["consensus_label"] == name}) for name in PATTERN_CLASSES}
-    all_classes_ready = all(class_counts[name] > 0 and train_class_storms[name] >= 3 for name in PATTERN_CLASSES)
+    train_class_counts = {name: sum(r["consensus_label"] == name for r in train_rows) for name in PATTERN_CLASSES}
+    all_classes_ready = all(train_class_counts[name] >= 20 and train_class_storms[name] >= 3 for name in PATTERN_CLASSES)
     return {"items": output, "annotated_samples": len(output), "annotation_count": len(annotations),
         "quorum_met": sum(r["quorum_status"] == "QUORUM_MET" for r in output),
         "ambiguous_samples": sum(r["consensus_label"] == "AMBIGUOUS" for r in output),
         "class_counts": class_counts, "train_storms_per_class": train_class_storms,
         "model_training_ready": all_classes_ready,
-        "training_readiness_note": "Needs at least three independent training storms in every class; grouped held-out storm validation is still required." if not all_classes_ready else "Training labels cover all classes across at least three development storms. Run the storm-grouped training and validation pipeline.",
+        "training_readiness_note": "Needs at least 20 scenes across three independent training storms in every class; grouped held-out storm validation is still required." if not all_classes_ready else "Training labels cover all classes across at least three development storms. Run the storm-grouped training and validation pipeline.",
         "method": "Dawid–Skene latent consensus; probability columns retain disagreement.",
         "iterations": iterations, "annotators": len(workers)}

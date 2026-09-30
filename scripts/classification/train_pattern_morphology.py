@@ -74,7 +74,7 @@ def _read_consensus(path: Path, manifest: dict[str, dict[str, str]]) -> pd.DataF
             raise ValueError(f"Consensus split/storm identity mismatch for {row['sample_id']}")
         if row["split"].lower() == "test":
             raise ValueError("Former-test rows are withheld")
-        if row["consensus_method"] != "dawid_skene_v1":
+        if row["consensus_method"] != "dawid_skene_storm_isolated_v2":
             raise ValueError("Labels must come from the supported Dawid–Skene aggregation pipeline")
         if int(row["n_ratings"]) < 10:
             raise ValueError(f"Sample {row['sample_id']} does not meet the ten-rater consensus quorum")

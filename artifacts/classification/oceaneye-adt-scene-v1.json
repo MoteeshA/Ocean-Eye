@@ -1,0 +1,813 @@
+{
+  "model_id": "oceaneye-adt-scene-v1",
+  "label_type": "NOAA ADT-HURSAT v9 algorithm labels",
+  "classes": [
+    "CDO",
+    "CURVED_BAND",
+    "EMBEDDED_CENTER",
+    "EYE",
+    "IRREGULAR_CDO",
+    "SHEAR"
+  ],
+  "training_samples": 223,
+  "training_storms": 9,
+  "training_class_counts": {
+    "CDO": 107,
+    "EMBEDDED_CENTER": 32,
+    "EYE": 18,
+    "CURVED_BAND": 48,
+    "SHEAR": 15,
+    "IRREGULAR_CDO": 3
+  },
+  "validation": {
+    "n": 80,
+    "accuracy": 0.4875,
+    "balanced_accuracy": 0.35615079365079366,
+    "macro_f1": 0.32575396825396824,
+    "confusion_matrix": [
+      [
+        22,
+        0,
+        15,
+        6,
+        5,
+        0
+      ],
+      [
+        3,
+        3,
+        0,
+        0,
+        1,
+        5
+      ],
+      [
+        1,
+        0,
+        0,
+        2,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        13,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "class_order": [
+      "CDO",
+      "CURVED_BAND",
+      "EMBEDDED_CENTER",
+      "EYE",
+      "IRREGULAR_CDO",
+      "SHEAR"
+    ],
+    "storm_count": 3
+  },
+  "training_storm_cross_validation": {
+    "n": 223,
+    "accuracy": 0.4663677130044843,
+    "balanced_accuracy": 0.4030503634475597,
+    "macro_f1": 0.3781185259393524,
+    "confusion_matrix": [
+      [
+        51,
+        5,
+        34,
+        12,
+        4,
+        1
+      ],
+      [
+        5,
+        24,
+        0,
+        6,
+        4,
+        9
+      ],
+      [
+        15,
+        1,
+        12,
+        4,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        9,
+        6,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        3,
+        0,
+        0,
+        1,
+        11
+      ]
+    ],
+    "class_order": [
+      "CDO",
+      "CURVED_BAND",
+      "EMBEDDED_CENTER",
+      "EYE",
+      "IRREGULAR_CDO",
+      "SHEAR"
+    ]
+  },
+  "folds": [
+    {
+      "storm": "2007151N14072",
+      "n": 31,
+      "accuracy": 0.6129032258064516,
+      "balanced_accuracy": 0.4766666666666667,
+      "macro_f1": 0.3654970760233918,
+      "confusion_matrix": [
+        [
+          11,
+          0,
+          7,
+          2,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          5,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          3
+        ]
+      ],
+      "class_order": [
+        "CDO",
+        "CURVED_BAND",
+        "EMBEDDED_CENTER",
+        "EYE",
+        "IRREGULAR_CDO",
+        "SHEAR"
+      ]
+    },
+    {
+      "storm": "2008117N11090",
+      "n": 33,
+      "accuracy": 0.48484848484848486,
+      "balanced_accuracy": 0.39327731092436974,
+      "macro_f1": 0.20833333333333334,
+      "confusion_matrix": [
+        [
+          14,
+          0,
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          6
+        ],
+        [
+          5,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "class_order": [
+        "CDO",
+        "CURVED_BAND",
+        "EMBEDDED_CENTER",
+        "EYE",
+        "IRREGULAR_CDO",
+        "SHEAR"
+      ]
+    },
+    {
+      "storm": "2009143N17089",
+      "n": 10,
+      "accuracy": 0.5,
+      "balanced_accuracy": 0.48333333333333334,
+      "macro_f1": 0.2638888888888889,
+      "confusion_matrix": [
+        [
+          1,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "class_order": [
+        "CDO",
+        "CURVED_BAND",
+        "EMBEDDED_CENTER",
+        "EYE",
+        "IRREGULAR_CDO",
+        "SHEAR"
+      ]
+    },
+    {
+      "storm": "2010137N10090",
+      "n": 8,
+      "accuracy": 0.625,
+      "balanced_accuracy": 0.611111111111111,
+      "macro_f1": 0.3,
+      "confusion_matrix": [
+        [
+          1,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "class_order": [
+        "CDO",
+        "CURVED_BAND",
+        "EMBEDDED_CENTER",
+        "EYE",
+        "IRREGULAR_CDO",
+        "SHEAR"
+      ]
+    },
+    {
+      "storm": "2010151N14065",
+      "n": 28,
+      "accuracy": 0.32142857142857145,
+      "balanced_accuracy": 0.2571428571428571,
+      "macro_f1": 0.2023809523809524,
+      "confusion_matrix": [
+        [
+          4,
+          0,
+          7,
+          1,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          3,
+          1,
+          1
+        ],
+        [
+          3,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          5
+        ]
+      ],
+      "class_order": [
+        "CDO",
+        "CURVED_BAND",
+        "EMBEDDED_CENTER",
+        "EYE",
+        "IRREGULAR_CDO",
+        "SHEAR"
+      ]
+    },
+    {
+      "storm": "2013339N09084",
+      "n": 27,
+      "accuracy": 0.2222222222222222,
+      "balanced_accuracy": 0.5,
+      "macro_f1": 0.23838383838383836,
+      "confusion_matrix": [
+        [
+          0,
+          0,
+          6,
+          4,
+          2,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          2,
+          2,
+          2
+        ],
+        [
+          0,
+          0,
+          1,
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          2
+        ]
+      ],
+      "class_order": [
+        "CDO",
+        "CURVED_BAND",
+        "EMBEDDED_CENTER",
+        "EYE",
+        "IRREGULAR_CDO",
+        "SHEAR"
+      ]
+    },
+    {
+      "storm": "2015157N13069",
+      "n": 32,
+      "accuracy": 0.46875,
+      "balanced_accuracy": 0.20217391304347826,
+      "macro_f1": 0.15019379844961242,
+      "confusion_matrix": [
+        [
+          14,
+          1,
+          2,
+          5,
+          0,
+          1
+        ],
+        [
+          2,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "class_order": [
+        "CDO",
+        "CURVED_BAND",
+        "EMBEDDED_CENTER",
+        "EYE",
+        "IRREGULAR_CDO",
+        "SHEAR"
+      ]
+    },
+    {
+      "storm": "2015207N22091",
+      "n": 22,
+      "accuracy": 0.6818181818181818,
+      "balanced_accuracy": 0.3125,
+      "macro_f1": 0.1388888888888889,
+      "confusion_matrix": [
+        [
+          0,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          15,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          3,
+          0,
+          0,
+          1,
+          0
+        ]
+      ],
+      "class_order": [
+        "CDO",
+        "CURVED_BAND",
+        "EMBEDDED_CENTER",
+        "EYE",
+        "IRREGULAR_CDO",
+        "SHEAR"
+      ]
+    },
+    {
+      "storm": "2015301N11065",
+      "n": 32,
+      "accuracy": 0.4375,
+      "balanced_accuracy": 0.47289377289377293,
+      "macro_f1": 0.2236842105263158,
+      "confusion_matrix": [
+        [
+          6,
+          2,
+          5,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          6,
+          5,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "class_order": [
+        "CDO",
+        "CURVED_BAND",
+        "EMBEDDED_CENTER",
+        "EYE",
+        "IRREGULAR_CDO",
+        "SHEAR"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "storm_id": "2007151N14072",
+      "url": "https://storage.googleapis.com/noaa-ncei-ipg/datasets/hursat/adt/history-files/2007151N14072.nc",
+      "sha256": "4992d5ffa66e1fbc8d53a6470c591bfe79b491070f21da26dc1f49ff07ac28f9"
+    },
+    {
+      "storm_id": "2007314N10093",
+      "url": "https://storage.googleapis.com/noaa-ncei-ipg/datasets/hursat/adt/history-files/2007314N10093.nc",
+      "sha256": "ddc491e20154e6bba61d54c31bd8455f7b21256a5326e8c1b9a50eada1a719b6"
+    },
+    {
+      "storm_id": "2008117N11090",
+      "url": "https://storage.googleapis.com/noaa-ncei-ipg/datasets/hursat/adt/history-files/2008117N11090.nc",
+      "sha256": "d8838b1cafa6f7c01bdfbdaa4b6dcd58ea2db2445e9366fa66ea90eb2e211f4b"
+    },
+    {
+      "storm_id": "2009143N17089",
+      "url": "https://storage.googleapis.com/noaa-ncei-ipg/datasets/hursat/adt/history-files/2009143N17089.nc",
+      "sha256": "ac3f792f522228d853fa09ed6b91273ee4e4e5659c7412ec49d7d947d52aee69"
+    },
+    {
+      "storm_id": "2010137N10090",
+      "url": "https://storage.googleapis.com/noaa-ncei-ipg/datasets/hursat/adt/history-files/2010137N10090.nc",
+      "sha256": "46e88cce3d699764922c51410af73904a417d64063402add180b397ca3b631a6"
+    },
+    {
+      "storm_id": "2010151N14065",
+      "url": "https://storage.googleapis.com/noaa-ncei-ipg/datasets/hursat/adt/history-files/2010151N14065.nc",
+      "sha256": "3d779f5cb3208da91951427a4d867e58900cdd5f214fcfbbd0089f6103b66b93"
+    },
+    {
+      "storm_id": "2013339N09084",
+      "url": "https://storage.googleapis.com/noaa-ncei-ipg/datasets/hursat/adt/history-files/2013339N09084.nc",
+      "sha256": "dd8cc64bc3a849cc5f7e78973a4d5287c88b3113d6ee136b8fa7dc90545eebc5"
+    },
+    {
+      "storm_id": "2014279N11096",
+      "url": "https://storage.googleapis.com/noaa-ncei-ipg/datasets/hursat/adt/history-files/2014279N11096.nc",
+      "sha256": "dcc8fb6ca596ccce73496e2de59e1ca9cfe7afe70474332e53935ec027f6a242"
+    },
+    {
+      "storm_id": "2015157N13069",
+      "url": "https://storage.googleapis.com/noaa-ncei-ipg/datasets/hursat/adt/history-files/2015157N13069.nc",
+      "sha256": "f6f5720938f93033266f914b03341ba6378e4d159ed28ea848b5629077e3bb3b"
+    },
+    {
+      "storm_id": "2015207N22091",
+      "url": "https://storage.googleapis.com/noaa-ncei-ipg/datasets/hursat/adt/history-files/2015207N22091.nc",
+      "sha256": "5be963e83950e517811e628a26a00646b624e12f2ced4001e94588f214332026"
+    },
+    {
+      "storm_id": "2015301N11065",
+      "url": "https://storage.googleapis.com/noaa-ncei-ipg/datasets/hursat/adt/history-files/2015301N11065.nc",
+      "sha256": "3d2c4e2be3dca3eb76e9338e5a1479cf714249d4e361aedf92e1b6cf510a067e"
+    },
+    {
+      "storm_id": "2015309N14067",
+      "url": "https://storage.googleapis.com/noaa-ncei-ipg/datasets/hursat/adt/history-files/2015309N14067.nc",
+      "sha256": "8f84544cd6857f5ae69c58313b90e7997f4522f0956b0a64f2baa265b2bb6c55"
+    }
+  ],
+  "skipped": {
+    "input_contract": 253,
+    "time_mismatch": 9,
+    "land_or_unsupported_scene": 96
+  },
+  "sha256": "4cacaf1f5d889044270d1a502d71bcb891454113d4101081f6d3b5950799d02b",
+  "limitations": [
+    "Algorithmic labels are not independent expert morphology truth.",
+    "ADT uses HURSAT v07b; project crops can use an earlier HURSAT release. Matched by storm and satellite-source time within 45 minutes.",
+    "Land and unknown scenes excluded. No POST_TROPICAL or NO_STORM classification.",
+    "No validated INSAT or arbitrary upload transfer. Scores are uncalibrated.",
+    "Development/validation storms only; no previously unseen project-wide final test."
+  ]
+}

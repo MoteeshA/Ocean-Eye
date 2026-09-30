@@ -29,6 +29,7 @@ from cycloneai.shadow_lab import (assess_eligibility as shadow_eligibility,
 from cycloneai.models.global_track import forecast as global_track_forecast, MODEL_ID as GLOBAL_TRACK_MODEL_ID
 from cycloneai.models.live_intensity import forecast as live_intensity_forecast
 from cycloneai.impact import district_track_proximity
+from cycloneai import notifications
 from cycloneai.api.intelligence import analyze_numeric_frame, normalize_time, read_netcdf
 from cycloneai.api.pattern_classifier import (classify_hursat_sample, get_morphology_model_status,
                                                list_hursat_samples)
@@ -62,6 +63,8 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
                 feed = await asyncio.to_thread(IMDPublicBulletinProvider(nrt_cache).latest)
                 result = await asyncio.to_thread(process_official_feed,
                     nrt_cache / "shadow_validation.sqlite3", project_root, feed)
+                await asyncio.to_thread(notifications.enqueue_official_updates, nrt_cache / "notifications.sqlite3", feed)
+                await asyncio.to_thread(notifications.deliver_pending, nrt_cache / "notifications.sqlite3")
                 collector_state.update(last_poll_at=iso(utc_now()), last_status=feed.get("status", "UNKNOWN"),
                                        last_error=None, last_issuance_count=len(result.get("global_track_issuance", [])))
             except asyncio.CancelledError:
@@ -105,9 +108,23 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
         except (ValueError, TypeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    @app.get("/api/readiness")
+    def model_readiness():
+        from cycloneai.readiness import readiness
+        return readiness(project_root)
+
     @app.get("/api/health")
     def health():
         return {"status": "ok", "service": "Ocean-Eye Historical Replay", "mode": "historical_research_demo", "operational": False}
+
+    @app.get("/api/classification/adt/status")
+    def adt_status():
+        from cycloneai.adt_scene import model_status
+        return model_status(project_root)
+
+    @app.get("/api/notifications/status")
+    def notification_status():
+        return {**notifications.status(nrt_cache / "notifications.sqlite3"), "collector": collector_state}
 
     @app.get("/api/storms")
     def storms(): return get_service().list_storms()
@@ -470,6 +487,22 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
                 elif observation_time:
                     stamp = normalize_time(observation_time)
                 analysis = analyze_numeric_frame(field, lat, lon, stamp, file.filename or "upload.nc", f"NetCDF · {data_name}")
+                from cycloneai.api.pattern_classifier import match_verified_upload
+                matched = match_verified_upload(project_root, raw_path)
+                if matched:
+                    analysis["verified_sample_id"] = matched
+                    try:
+                        result = classify_hursat_sample(project_root, matched)
+                    except (ValueError, FileNotFoundError) as exc:
+                        # Numerical analysis remains useful when a verified file
+                        # does not satisfy the classifier's stricter crop contract.
+                        analysis["pipeline"]["pattern"] = {"status": "UNAVAILABLE", "reason": str(exc)}
+                    else:
+                        analysis["pattern_model"] = result["prediction"]
+                        analysis["adt_scene"] = result["adt_scene"]
+                        analysis["morphology"] = result["morphology"]
+                        analysis["pipeline"]["pattern"] = result["prediction"]
+                        analysis["source"] = result["source"]
                 # Transparent calibrated-temperature quicklook; coordinates are
                 # returned separately and the display never changes source data.
                 values = np.clip((field - 180.0) / 160.0, 0, 1)
@@ -608,7 +641,9 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
 
     @app.post("/api/intelligence/intensity-forecast")
     def intelligence_intensity_forecast(request: TrackForecastRequest):
-        try: return live_intensity_forecast(request.fixes, project_root)
+        try:
+            from cycloneai.models.imd_intensity import forecast as compatible_forecast
+            return compatible_forecast(request.fixes, project_root)
         except (ValueError, OSError, KeyError) as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.get("/api/nrt/sst/latest")
@@ -690,6 +725,15 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
     dist_dir = project_root / "frontend" / "dist"
     if dist_dir.exists():
         from fastapi.staticfiles import StaticFiles
+        @app.middleware("http")
+        async def refresh_frontend_entry(request, call_next):
+            response = await call_next(request)
+            if response.headers.get("content-type", "").startswith("text/html"):
+                # The entry document references content-hashed chunks which
+                # change on rebuild; never retain an obsolete entry document.
+                response.headers["Cache-Control"] = "no-store"
+            return response
+
         app.mount("/", StaticFiles(directory=str(dist_dir), html=True), name="frontend")
 
     return app

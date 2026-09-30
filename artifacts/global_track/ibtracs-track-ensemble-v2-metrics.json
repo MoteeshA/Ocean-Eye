@@ -1,0 +1,157 @@
+{
+  "model_id": "cyclora-global-track-ml",
+  "model_version": "ibtracs-track-ensemble-v2",
+  "horizons_hours": [
+    6,
+    12,
+    24,
+    48,
+    72
+  ],
+  "training_source": "NOAA/NCEI IBTrACS v04r01 local catalog, exact six-hour fixes",
+  "training_method": "3 whole-storm bootstrap histogram-gradient-boosting regressors per lead",
+  "split": "Whole storm by first observation year: train <=2015, calibration 2016\u20132019, evaluation >=2020",
+  "evaluation_is_blind_final_test": false,
+  "limitations": [
+    "Previous model versions used this catalog. Temporal evaluation is independent of this fit, not a previously unseen project-wide final test.",
+    "Track history only; current satellite, SST and atmospheric fields are not inputs.",
+    "Targets require surviving reported track positions at each lead; scores are conditional on target availability.",
+    "No prospective live skill or live probability coverage established. Ensemble spread is not a probability.",
+    "Long-lead tracks can be less accurate than official meteorological guidance."
+  ],
+  "evaluation": {
+    "6": {
+      "storm_count": 560,
+      "sequence_count": 14525,
+      "mean_storm_error_km": 36.525181704243145,
+      "cv_mean_storm_error_km": 37.57743801821624,
+      "median_error_km": 27.538208597794924,
+      "storm_coverage": 0.775,
+      "basin_mean_error_km": {
+        "SP": 46.26293602380003,
+        "SI": 37.256884365832455,
+        "EP": 21.42769510099976,
+        "WP": 40.95804660998884,
+        "NI": 36.41562145205072,
+        "NA": 34.083348883966245
+      }
+    },
+    "12": {
+      "storm_count": 553,
+      "sequence_count": 13966,
+      "mean_storm_error_km": 80.63729451551015,
+      "cv_mean_storm_error_km": 85.32150324097488,
+      "median_error_km": 62.67883119036887,
+      "storm_coverage": 0.8119349005424955,
+      "basin_mean_error_km": {
+        "SP": 95.1070696615728,
+        "SI": 79.20729049050163,
+        "EP": 50.676363281761844,
+        "WP": 88.16432930496461,
+        "NI": 72.17939623031491,
+        "NA": 82.89837960320176
+      }
+    },
+    "24": {
+      "storm_count": 535,
+      "sequence_count": 12870,
+      "mean_storm_error_km": 184.72963977090808,
+      "cv_mean_storm_error_km": 202.45224325356276,
+      "median_error_km": 148.95638945505118,
+      "storm_coverage": 0.7906542056074767,
+      "basin_mean_error_km": {
+        "SP": 206.47511142549652,
+        "SI": 178.33953198252323,
+        "EP": 123.77394246166644,
+        "WP": 203.48041922311035,
+        "NI": 148.90788380901117,
+        "NA": 204.83063863227363
+      }
+    },
+    "48": {
+      "storm_count": 500,
+      "sequence_count": 10779,
+      "mean_storm_error_km": 427.0167040980123,
+      "cv_mean_storm_error_km": 496.18146400762583,
+      "median_error_km": 352.5439146580195,
+      "storm_coverage": 0.796,
+      "basin_mean_error_km": {
+        "SP": 473.53668813504896,
+        "SI": 404.16193824834625,
+        "WP": 467.4941353638155,
+        "NI": 313.85922268541503,
+        "NA": 463.3611012051149,
+        "EP": 296.915559271285
+      }
+    },
+    "72": {
+      "storm_count": 436,
+      "sequence_count": 8862,
+      "mean_storm_error_km": 657.6328182701009,
+      "cv_mean_storm_error_km": 811.5036090741645,
+      "median_error_km": 562.0672965648299,
+      "storm_coverage": 0.7844036697247706,
+      "basin_mean_error_km": {
+        "SP": 753.7286991601604,
+        "SI": 634.7845628888532,
+        "WP": 730.5746033669446,
+        "NI": 461.3543621649817,
+        "NA": 703.2087413176182,
+        "EP": 474.2460436814422
+      }
+    }
+  },
+  "calibration": {
+    "6": {
+      "storm_count": 425,
+      "storm_max_p80_km": 133.89176711682595,
+      "nominal_coverage": 0.8
+    },
+    "12": {
+      "storm_count": 418,
+      "storm_max_p80_km": 277.06147571750637,
+      "nominal_coverage": 0.8
+    },
+    "24": {
+      "storm_count": 404,
+      "storm_max_p80_km": 547.2248209121597,
+      "nominal_coverage": 0.8
+    },
+    "48": {
+      "storm_count": 374,
+      "storm_max_p80_km": 1136.5133554923796,
+      "nominal_coverage": 0.8
+    },
+    "72": {
+      "storm_count": 339,
+      "storm_max_p80_km": 1662.4441563579155,
+      "nominal_coverage": 0.8
+    }
+  },
+  "training_counts": {
+    "6": {
+      "storms": 3722,
+      "sequences": 105455
+    },
+    "12": {
+      "storms": 3687,
+      "sequences": 101733
+    },
+    "24": {
+      "storms": 3604,
+      "sequences": 94394
+    },
+    "48": {
+      "storms": 3364,
+      "sequences": 80337
+    },
+    "72": {
+      "storms": 3067,
+      "sequences": 67328
+    }
+  },
+  "training_storm_count": 3722,
+  "training_sequence_count": 105455,
+  "heldout_storm_count": 560,
+  "artifact_sha256": "b2c7931b90a05862463f97029034a3423c3031ba1c7d3bfd11705b1089a28f71"
+}

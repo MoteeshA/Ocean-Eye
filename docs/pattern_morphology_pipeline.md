@@ -1,6 +1,6 @@
 # Multiclass morphology classifier: label and training workflow
 
-Ocean-Eye now has an end-to-end **label ingestion, crowd-consensus, storm-grouped training, validation, and HURSAT inference path** for six image-pattern classes: `EYE`, `EMBEDDED_CENTER`, `CDO`, `CURVED_BAND`, `SHEAR`, `POST_TROPICAL`, and `NO_STORM`.
+Ocean-Eye now has an end-to-end **label ingestion, crowd-consensus, storm-grouped training, validation, and HURSAT inference path** for seven image-pattern classes: `EYE`, `EMBEDDED_CENTER`, `CDO`, `CURVED_BAND`, `SHEAR`, `POST_TROPICAL`, and `NO_STORM`.
 
 ## Source boundary
 
@@ -22,7 +22,7 @@ Use the image and its contemporaneous center context only. Do not infer a patter
 
 These are a versioned project annotation guide, not an official Dvorak intensity analysis. If two classes remain plausible, record the best-supported choice consistently across raters; the consensus posterior and quorum rules retain uncertainty. Have a meteorologist review this guide before launching a large annotation campaign.
 
-The available NOAA Cyclone Center paper documents expert-designed crowd labels and an expectation-maximization consensus method; it suggests about ten classifications per image. The public Cyclone Center archive does not provide a downloadable project-label export. The NOAA ADT-HURSAT record exposes an algorithmic `Scene` field, but its files are not public-access from the project workflow (the NCEI record says non-public and the linked Google bucket requires an account). Neither source is silently substituted for human image labels.
+The available NOAA Cyclone Center paper documents expert-designed crowd labels and an expectation-maximization consensus method; it suggests about ten classifications per image. The public Cyclone Center archive does not provide a downloadable project-label export. The public NOAA ADT-HURSAT Google archive does expose downloadable algorithmic `Scene` labels. A separate six-class model is now trained from these labels; its balanced validation accuracy is 35.6% over 80 scenes from three storms, so it is displayed as low skill and is not a substitute for independent seven-class human labels. Neither source is silently substituted for human image labels.
 
 ## Import labels
 
@@ -34,7 +34,7 @@ sample_id,annotator_id,label
 2007151N14072_20070531T0600Z,expert_02,EMBEDDED_CENTER
 ```
 
-Allowed labels are the six uppercase classes listed above. `annotator_id` should be a stable pseudonym, not an email address. Duplicate votes by one annotator for one frame, unknown sample IDs, and any row from the compromised former-test partition are rejected.
+Allowed labels are the seven uppercase classes listed above. `annotator_id` should be a stable pseudonym, not an email address. Duplicate votes by one annotator for one frame, unknown sample IDs, and any row from the compromised former-test partition are rejected.
 
 Run aggregation:
 
@@ -64,3 +64,7 @@ The API exposes `/api/classification/morphology/status` and adds a seven-class r
 - Collect expert-annotated INSAT-3DS scenes and evaluate separately before enabling any NRT/INSAT inference.
 
 The workflow is complete; a trained, independently validated seven-class model is not currently available because its required ground-truth labels are not in the project or in a public export.
+
+## 2026-09-30 update
+
+Consensus is fitted separately for each storm to prevent validation annotations from influencing training consensus. The trainer requires `dawid_skene_storm_isolated_v2` labels and at least 20 training scenes across three storms per class. Exact-byte matching enables supported archive uploads; generic INSAT/image uploads are not assigned unsupported model classifications. See [current implementation evidence](GAP_CLOSURE_2026-09-30.md).

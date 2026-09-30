@@ -1,3 +1,5 @@
+> Current update: [2026-09-30 implementation and checks](GAP_CLOSURE_2026-09-30.md). Earlier figures below describe prior versions.
+
 # Ocean-Eye roadmap readiness
 
 **Checked:** 2026-09-30 against the repository, current model artifacts and test suite.

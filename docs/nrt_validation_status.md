@@ -1,3 +1,5 @@
+> Current update: [2026-09-30 implementation and checks](GAP_CLOSURE_2026-09-30.md). Earlier figures below describe prior versions.
+
 # Near-real-time validation status
 
 ## Current browser/API smoke check — 2026-09-29 17:26 UTC

@@ -29,8 +29,8 @@ def sample_fixes():
 class GlobalTrackForecastTests(unittest.TestCase):
     def test_track_forecast_includes_ai_and_constant_velocity_paths(self):
         result = forecast(sample_fixes(), ROOT)
-        self.assertEqual([point["horizon_hours"] for point in result["horizons"]], [6, 12, 24])
-        self.assertEqual([point["horizon_hours"] for point in result["constant_velocity_horizons"]], [6, 12, 24])
+        self.assertEqual([point["horizon_hours"] for point in result["horizons"]], [6, 12, 24, 48, 72])
+        self.assertEqual([point["horizon_hours"] for point in result["constant_velocity_horizons"]], [6, 12, 24, 48, 72])
         self.assertEqual(result["input_fix_count"], 4)
         for point in result["horizons"] + result["constant_velocity_horizons"]:
             self.assertTrue(-90 <= point["predicted_latitude"] <= 90)
@@ -38,7 +38,7 @@ class GlobalTrackForecastTests(unittest.TestCase):
 
     def test_historical_model_comparison_has_holdout_scores(self):
         result = forecast(sample_fixes(), ROOT)
-        self.assertEqual([row["horizon_hours"] for row in result["model_comparison"]], [6, 12, 24])
+        self.assertEqual([row["horizon_hours"] for row in result["model_comparison"]], [6, 12, 24, 48, 72])
         for row in result["model_comparison"]:
             self.assertIsNotNone(row["retrospective_mean_error_km"])
             self.assertIsNotNone(row["constant_velocity_retrospective_mean_error_km"])
@@ -58,8 +58,8 @@ class GlobalTrackForecastTests(unittest.TestCase):
             response = client.post("/api/intelligence/track-forecast", json={"fixes": sample_fixes()})
         self.assertEqual(response.status_code, 200, response.text)
         body = response.json()
-        self.assertEqual(len(body["constant_velocity_horizons"]), 3)
-        self.assertEqual(len(body["model_comparison"]), 3)
+        self.assertEqual(len(body["constant_velocity_horizons"]), 5)
+        self.assertEqual(len(body["model_comparison"]), 5)
         self.assertIn("district_exposure", body)
 
     def test_eligible_global_forecast_is_append_only_and_verifiable(self):
@@ -91,12 +91,12 @@ class GlobalTrackForecastTests(unittest.TestCase):
             self.assertEqual(first["forecast_id"], second["forecast_id"])
             saved = [row for row in list_forecasts(db_path) if row["model_id"] == "cyclora-global-track-ml"]
             self.assertEqual(len(saved), 1)
-            self.assertEqual(len(saved[0]["horizons"]), 6)  # three forecasts, each with two named baselines
+            self.assertEqual(len(saved[0]["horizons"]), 10)  # five forecasts, each with two named baselines
             self.assertEqual(len(saved[0]["provenance"]), 4)
             self.assertEqual(saved[0]["input_snapshot_json"]["intensity_model_version"], "ibtracs-newdelhi-3min-hgb-v1")
-            self.assertTrue(all(row["predicted_wind_kt"] is not None for row in saved[0]["horizons"]))
+            self.assertTrue(all(row["predicted_wind_kt"] is not None for row in saved[0]["horizons"] if row["horizon_hours"] <= 24))
             self.assertTrue(all("prospective wind verification pending" in row["wind_status"].lower()
-                                for row in saved[0]["horizons"]))
+                                for row in saved[0]["horizons"] if row["horizon_hours"] <= 24))
 
             verify_time = anchor_time + timedelta(hours=6, minutes=10)
             verify_fix = {"observation_time": (anchor_time + timedelta(hours=6)).isoformat().replace("+00:00", "Z"),
@@ -160,8 +160,8 @@ class GlobalTrackForecastTests(unittest.TestCase):
             self.assertEqual(len(body["ai_track_forecasts"]), 1)
             issued = body["ai_track_forecasts"][0]
             self.assertEqual(issued["model_id"], "cyclora-global-track-ml")
-            self.assertEqual([point["horizon_hours"] for point in issued["horizons"]], [6, 12, 24])
-            self.assertEqual(len(issued["constant_velocity_horizons"]), 3)
+            self.assertEqual([point["horizon_hours"] for point in issued["horizons"]], [6, 12, 24, 48, 72])
+            self.assertEqual(len(issued["constant_velocity_horizons"]), 5)
             self.assertEqual(issued["readiness"], "PROSPECTIVE SHADOW VALIDATION · NOT OPERATIONAL")
             self.assertEqual(issued["intensity"]["model_version"], "ibtracs-newdelhi-3min-hgb-v1")
             self.assertEqual([point["horizon_hours"] for point in issued["intensity"]["horizons"]], [6, 12, 24])

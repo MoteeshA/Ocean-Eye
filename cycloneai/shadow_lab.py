@@ -162,7 +162,7 @@ def initialize(db_path: str | Path, project_root: str | Path) -> None:
                 "horizons_hours": metrics.get("horizons_hours"),
                 "feature_schema_version": GLOBAL_TRACK_SCHEMA_VERSION,
                 "artifact_sha256": metrics.get("artifact_sha256"),
-                "historical_holdout_metrics": metrics.get("heldout_metrics_by_storm", {}),
+                "historical_holdout_metrics": metrics.get("evaluation", metrics.get("heldout_metrics_by_storm", {})),
                 "readiness_state": "SHADOW_VALIDATION",
                 "readiness_note": "Prospective global-track research issuance; not operational guidance.",
             }

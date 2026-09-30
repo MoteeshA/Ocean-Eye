@@ -1,3 +1,5 @@
+> Current update: [2026-09-30 implementation and checks](GAP_CLOSURE_2026-09-30.md). Earlier figures below describe prior versions.
+
 # Global IBTrACS track model
 
 `cyclora-global-track-ml` (`ibtracs-global-track-v1`) is a trained multi-output histogram gradient-boosting model for cyclone center positions at +6, +12, and +24 hours. It learns east/north displacement from the latest center, three prior approximately six-hourly fixes, latitude, wind, and pressure when reported. Its historical source is NOAA/NCEI IBTrACS v04r01, 1980–2025. It does not use satellite imagery or GFS fields.

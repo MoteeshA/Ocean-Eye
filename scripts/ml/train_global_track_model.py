@@ -15,7 +15,10 @@ import numpy as np
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.multioutput import MultiOutputRegressor
 
-from cycloneai.models.global_track import ARTIFACT, HORIZONS, METRICS, _features, _great_circle_km
+from cycloneai.models.global_track import _features, _great_circle_km
+ARTIFACT = Path("models/global_track/ibtracs-global-track-v1.joblib")
+METRICS = Path("artifacts/global_track/ibtracs-global-track-v1-metrics.json")
+HORIZONS = (6, 12, 24)
 
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = ROOT / "data/catalog/ibtracs_v04r01.sqlite"
