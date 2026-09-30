@@ -1,26 +1,26 @@
-# CycloraAI
+# Ocean-Eye
 
 **A research system for historical tropical-cyclone replay, multi-source satellite analysis, and carefully evaluated forecast experiments in the North Indian Ocean.**
 
-CycloraAI combines a reproducible historical dataset pipeline, baseline and neural forecasting studies, interactive Earth/map views, and a separate experimental near-real-time (NRT) observation monitor. It uses machine learning in research experiments, but the selected historical forecast display is built around transparent physical/statistical baselines. The project does **not** provide operational forecasts, warnings, or validated live AI predictions.
+Ocean-Eye combines a reproducible historical dataset pipeline, baseline and neural forecasting studies, interactive Earth/map views, and a separate experimental near-real-time (NRT) observation monitor. It uses machine learning in research experiments, but the selected historical forecast display is built around transparent physical/statistical baselines. The project does **not** provide operational forecasts, warnings, or validated live AI predictions.
 
 > **Data-time boundary:** Screenshots on this page are illustrative application captures made on 28 September 2026, not current weather conditions. Historical replay, provider observations, and research forecasts are separate domains. Read each panel's source and time labels before interpreting a value.
 
 <p align="center">
-  <img src="docs/presentation/screenshots/01-earth-explorer.png" alt="CycloraAI Earth Explorer with historical cyclone markers" width="90%">
+  <img src="docs/presentation/screenshots/01-earth-explorer.png" alt="Ocean-Eye Earth Explorer with historical cyclone markers" width="90%">
 </p>
 
 <p align="center"><em>Earth Explorer: historical archive markers and paths are historical records. The globe and stylized cyclone clouds are visual context, not live satellite observations.</em></p>
 
 <p align="center">
-  <img src="docs/presentation/screenshots/04-near-real-time.png" alt="CycloraAI near-real-time monitor showing a satellite layer and a stale last-known fix" width="90%">
+  <img src="docs/presentation/screenshots/04-near-real-time.png" alt="Ocean-Eye near-real-time monitor showing a satellite layer and a stale last-known fix" width="90%">
 </p>
 
 <p align="center"><em>NRT is a distinct observational view. Imagery, official bulletins, and model guidance keep their own source and freshness labels; NRT inputs are not passed into the historical forecasting models.</em></p>
 
 ## What uses AI/ML?
 
-Yes. CycloraAI contains trained GRU/CNN multimodal forecasting experiments, a residual-forecast experiment, and a small satellite-image eye-signal proxy classifier. The evaluations found that the neural forecast models did **not** consistently outperform simpler baselines. The classifier predicts a proxy derived from ARCHER metadata, not independently verified physical eye presence. These research models are not presented as live cyclone detection or operational prediction.
+Yes. Ocean-Eye contains trained GRU/CNN multimodal forecasting experiments, a residual-forecast experiment, and a small satellite-image eye-signal proxy classifier. The evaluations found that the neural forecast models did **not** consistently outperform simpler baselines. The classifier predicts a proxy derived from ARCHER metadata, not independently verified physical eye presence. These research models are not presented as live cyclone detection or operational prediction.
 
 ## Model results
 
@@ -50,11 +50,11 @@ The frozen image-statistics logistic model reached balanced accuracy 0.683 over 
 - **NRT observation monitor:** official IMD/RSMC bulletins and fixes, NASA GIBS rendered visual imagery, NOAA OISST, NOAA GFS model guidance, and a separate MOSDAC INSAT-3DS TIR1 brightness-temperature layer when configured and available.
 - **Global track AI:** a versioned histogram-gradient-boosting model trained on approximately 183,000 six-hourly sequences from 3,616 IBTrACS storms, with 928 whole storms held out. It can generate +6 / +12 / +24 hour center-position predictions from four recent official fixes. The line is separate from official guidance; retrospective evaluation is available, but live NRT skill is not established and the output is not operational warning guidance. See [global track model](docs/global_track_model.md).
 - **North Indian Ocean Cyclone Pulse:** a compact view of validated fresh IMD/RSMC fixes, separately labeled stale last-known observations, source freshness, and retrieval times. It reuses the existing NRT feed and refresh interval; experimental satellite candidates, forecasts, historical records, and GFS are excluded from the active-system count. See [Cyclone Pulse scope](docs/cyclone_pulse.md).
-- **Mission Control:** a read-only overview assembled from existing NRT, provider, archive, and explanation-service state. Its workspace links open the existing detailed views; it does not create another provider polling path. CycloraAI's NRT forecast remains withheld.
+- **Mission Control:** a read-only overview assembled from existing NRT, provider, archive, and explanation-service state. Its workspace links open the existing detailed views; it does not create another provider polling path. Ocean-Eye's NRT forecast remains withheld.
 - **Command palette:** use **Cmd+K** on macOS or **Ctrl+K** elsewhere to navigate to workspaces and run selected-context actions. Explain, share, historical similarity, and official-advisory commands only appear when a compatible selection is available.
 - **3D visualization:** historical and NRT relative-IR structures are display-derived. They are not physical cloud-top height retrievals. The globe's stylized CGI storms are illustrative and must not be confused with measured imagery.
 - **Scientific provenance:** freshness, analysis/valid/observation times, provider, missingness, quality flags, and source-vs-display distinctions are kept explicit.
-- **Evidence-bounded explanations:** an optional server-side AI summary can explain selected historical observations, research output, validated official fixes, or a separate official forecast point. If an AI provider is not configured or temporarily unavailable, the deterministic result is presented as an **Evidence Summary**, with the AI service state shown separately. It does not generate warnings or live CycloraAI forecasts; see [AI explanation safeguards](docs/ai_explanation.md).
+- **Evidence-bounded explanations:** an optional server-side AI summary can explain selected historical observations, research output, validated official fixes, or a separate official forecast point. If an AI provider is not configured or temporarily unavailable, the deterministic result is presented as an **Evidence Summary**, with the AI service state shown separately. It does not generate warnings or live Ocean-Eye forecasts; see [AI explanation safeguards](docs/ai_explanation.md).
 - **Local forecast chat:** every explanation panel includes a short evidence-bounded conversation about the selected observation or forecast. It uses the local Ollama `qwen2.5:1.5b` model by default, sends no chat content to a cloud service, labels local-model and deterministic responses separately, and falls back to a source-derived answer if Ollama is unavailable. See [local forecast chat](docs/local_forecast_chat.md).
 
 ### Keep the three time domains separate
@@ -65,13 +65,13 @@ The frozen image-statistics logistic model reached balanced accuracy 0.683 over 
 | Near-real-time monitor and Cyclone Pulse | Source-attributed satellite context, validated IMD/RSMC fixes, source freshness, and separately labeled official guidance | That a cached/stale point is current, that imagery alone confirms a cyclone, or that GFS is an observation |
 | Research forecast and historical similarity | Experimental model comparisons and archived states selected by a documented metric | Validated live AI guidance, future evolution of a matched storm, or a warning |
 
-For the SIH live-demo walkthrough, training explanation, architecture, pitches, judge Q&A, fallback plan, and verified project numbers, see the [CycloraAI SIH Presentation & Demo Guide](docs/presentation/CycloraAI_SIH_Presentation_and_Demo_Guide.pdf) and its [editable Word version](docs/presentation/CycloraAI_SIH_Presentation_and_Demo_Guide.docx). For release scope and acceptance evidence, see [release acceptance](docs/release_acceptance.md).
+For the SIH live-demo walkthrough, training explanation, architecture, pitches, judge Q&A, fallback plan, and verified project numbers, see the [Ocean-Eye SIH Presentation & Demo Guide](docs/presentation/Ocean-Eye_SIH_Presentation_and_Demo_Guide.pdf) and its [editable Word version](docs/presentation/Ocean-Eye_SIH_Presentation_and_Demo_Guide.docx). For release scope and acceptance evidence, see [release acceptance](docs/release_acceptance.md).
 
 ## Data and scientific scope
 
 The historical archive is built from NOAA/NCEI best tracks (IBTrACS), NOAA HURSAT-B1 v06, NOAA OISST v2.1 AVHRR, and NOAA/PSL NCEP/NCAR Reanalysis 1. The current study includes 15 storms from 2007–2015 over the Bay of Bengal and Arabian Sea. Whole storms define train/development/confirmation groups (9/3/3); the 3 confirmation storms are not enough for broad generalization claims.
 
-The NRT monitor is **not the historical multimodal training pipeline running live**. NASA GIBS imagery is rendered visual context. GFS values are model guidance, not observations. MOSDAC INSAT-3DS TIR1 is a separate calibrated brightness-temperature product for monitoring; it does not feed the historical multimodal model. A separate global IBTrACS track model can issue a gated +6/+12/+24 research path when four eligible official fixes are available; a constant-velocity baseline is shown alongside it. Prospective live skill is not established, and these outputs are not operational warnings. Official IMD/RSMC fixes or forecast guidance remain provider products and are not generated by CycloraAI.
+The NRT monitor is **not the historical multimodal training pipeline running live**. NASA GIBS imagery is rendered visual context. GFS values are model guidance, not observations. MOSDAC INSAT-3DS TIR1 is a separate calibrated brightness-temperature product for monitoring; it does not feed the historical multimodal model. A separate global IBTrACS track model can issue a gated +6/+12/+24 research path when four eligible official fixes are available; a constant-velocity baseline is shown alongside it. Prospective live skill is not established, and these outputs are not operational warnings. Official IMD/RSMC fixes or forecast guidance remain provider products and are not generated by Ocean-Eye.
 
 Historical 3D IR uses measured HURSAT brightness-temperature fields with a relative convection/IR display index. The relief is not a retrieved physical cloud height, and it does not identify an eye or eyewall. See [visualization definitions](docs/visualization_science.md), [NRT pipeline](docs/nrt_live_pipeline.md), and [NRT validation status](docs/nrt_validation_status.md).
 
@@ -82,8 +82,8 @@ Historical 3D IR uses measured HURSAT brightness-temperature fields with a relat
 Python 3.9+ is recommended. The public historical data pipeline does not require a MOSDAC account. NOAA source files are downloaded locally and are intentionally not committed to GitHub.
 
 ```bash
-git clone https://github.com/MoteeshA/Cyclora.git
-cd Cyclora
+git clone https://github.com/MoteeshA/Ocean-Eye.git
+cd Ocean-Eye
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip

@@ -47,7 +47,7 @@ async function enterFocus(user:ReturnType<typeof userEvent.setup>,name='HUDHUD')
  await screen.findByText(/HISTORICAL FORECAST/);
 }
 
-describe('CycloraAI replay interactions',()=>{
+describe('Ocean-Eye replay interactions',()=>{
  it('switches to an isolated NRT view without invoking historical forecast routes',async()=>{
   const user=userEvent.setup();render(<App/>);await screen.findByText('Earth Explorer');
   await user.click(screen.getByRole('button',{name:/NEAR-REAL-TIME/}));

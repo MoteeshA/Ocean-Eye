@@ -1,9 +1,9 @@
-# CycloraAI upgrade plan based on the current repository
+# Ocean-Eye upgrade plan based on the current repository
 
 **Prepared:** 2026-09-29
 **Companion audits:** [CURRENT_ARCHITECTURE.md](CURRENT_ARCHITECTURE.md), [MODEL_CAPABILITY_AUDIT.md](MODEL_CAPABILITY_AUDIT.md), [MODEL_EVALUATION.md](MODEL_EVALUATION.md)
 
-This plan translates the pasted upgrade request into repository-sized work. It preserves existing functionality and keeps official products, historical research, NRT observations and CycloraAI research output separate. Passing a UI acceptance item does not mean a model is validated.
+This plan translates the pasted upgrade request into repository-sized work. It preserves existing functionality and keeps official products, historical research, NRT observations and Ocean-Eye research output separate. Passing a UI acceptance item does not mean a model is validated.
 
 ## Non-negotiable evidence gates
 
@@ -29,7 +29,7 @@ This plan translates the pasted upgrade request into repository-sized work. It p
 | 8. Multimodal compatibility research | Study a versioned NRT-compatible feature schema; compare current historical inputs with MOSDAC/GIBS, OISST and GFS semantics | `features.py`, `phase3.py`, `nrt.py`, model manifests | Instrument, cadence, units, retrieval time, missingness and forecast-vs-observation semantics must be compatible. Do not silently map GFS to reanalysis or rendered GIBS pixels to HURSAT tensors |
 | 9. Probabilistic forecast research | Train/compare a defined probabilistic or residual distribution and evaluate calibration/coverage by whole storm | `phase3.py`, evaluation scripts and artifacts | Independent/grouped coverage and sharpness evidence; current OOF 80th percentile ranges are descriptive and cannot become NRT confidence cones |
 | 10. New shadow version (only after phases 7–9) | Versioned artifact, frozen feature contract, source/retrieval provenance, issue gate, baseline snapshots and immutable forecast/verification rows | `shadow_lab.py`, SQLite schema, `/api/shadow/*` | New model ID/version; prospective evaluation starts separately. Never mutate existing v1 shadow records |
-| 11. NRT integration expansion | Expose supported horizons and later verification in API, map, right panel and evidence dashboard | `app.py`, `shadow_lab.py`, `NearRealTimeView.tsx`, `ExperimentalForecastLab.tsx` | API is backend-originated; no browser-generated AI track; official and CycloraAI lines have distinct sources/styles/status |
+| 11. NRT integration expansion | Expose supported horizons and later verification in API, map, right panel and evidence dashboard | `app.py`, `shadow_lab.py`, `NearRealTimeView.tsx`, `ExperimentalForecastLab.tsx` | API is backend-originated; no browser-generated AI track; official and Ocean-Eye lines have distinct sources/styles/status |
 | 12. Documentation/release review | README, model-selection, training, NRT, uncertainty, validation and limitations documents reflect measured behavior | `README.md`, `docs/` | Every number has a reproducible artifact; unknown remains explicitly unavailable |
 
 ## Model-selection decision

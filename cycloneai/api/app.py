@@ -41,7 +41,7 @@ class TrackForecastRequest(BaseModel):
 
 def create_app(root: str | Path | None = None, service: ReplayService | None = None) -> FastAPI:
     project_root = Path(root) if root else Path(__file__).resolve().parents[2]
-    app = FastAPI(title="CycloraAI Historical Replay API", version="4.0.0",
+    app = FastAPI(title="Ocean-Eye Historical Replay API", version="4.0.0",
                   description="Historical research/demo API. Not an operational warning system.")
     app.state.service = service
     nrt_cache = project_root / "data" / "nrt_cache"
@@ -63,7 +63,7 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "service": "CycloraAI Historical Replay", "mode": "historical_research_demo", "operational": False}
+        return {"status": "ok", "service": "Ocean-Eye Historical Replay", "mode": "historical_research_demo", "operational": False}
 
     @app.get("/api/storms")
     def storms(): return get_service().list_storms()

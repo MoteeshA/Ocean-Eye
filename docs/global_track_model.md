@@ -22,7 +22,7 @@ For the held-out North Indian basin subset, the model scored 31.55 / 66.43 / 144
 
 NRT inference does not turn this model into an operational warning product. Live NRT skill has not yet been established. The global track artifact does not predict intensity, landfall, calibrated probabilities, or +48/+72-hour positions. A separate track-history intensity model may be returned by the NRT route when eligible, but its historical validation is limited to three storms and live skill is not established. The official IMD/RSMC forecast remains separately sourced.
 
-When this model forecast is available, the response also includes a constant-velocity path from the last observed motion and the historic storm-held-out mean-error comparison for both methods at each supported lead. The NRT map distinguishes the AI path (amber) from the baseline (violet). These values describe the retrospective holdout and do not determine which path will be more accurate for the active storm; Cyclora does not blend them into a consensus forecast.
+When this model forecast is available, the response also includes a constant-velocity path from the last observed motion and the historic storm-held-out mean-error comparison for both methods at each supported lead. The NRT map distinguishes the AI path (amber) from the baseline (violet). These values describe the retrospective holdout and do not determine which path will be more accurate for the active storm; Ocean-Eye does not blend them into a consensus forecast.
 
 Rebuild the artifact and metrics with:
 

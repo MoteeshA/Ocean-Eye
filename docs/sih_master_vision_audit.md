@@ -1,8 +1,8 @@
-# CycloraAI SIH Master Vision — Current-State Audit
+# Ocean-Eye SIH Master Vision — Current-State Audit
 
 **Audit date:** 2026-09-28
 **Repository:** `/Users/amoteesh/Desktop/SIH`
-**Baseline:** `37129bc` (`Document CycloraAI release acceptance`)
+**Baseline:** `37129bc` (`Document Ocean-Eye release acceptance`)
 
 This audit records what is already implemented before the Master Vision additions. It is a scope guard; it does not certify operational weather use.
 
@@ -44,7 +44,7 @@ This audit records what is already implemented before the Master Vision addition
 - Historical models are research outputs; neither the neural models nor the historical forecast methods are validated operational NRT forecasts.
 - Official IMD/RSMC observations and their separately labelled official forecast guidance remain provider products.
 - Satellite imagery, numerical environmental guidance, experimental candidate detections, stale cached fixes and historical observations retain separate provenance/time semantics.
-- CycloraAI's own NRT forecast is withheld. Similarity is not forecasting. Three-dimensional IR relief is display-derived, not measured cloud-top height. AI explanation is language over supplied evidence, not meteorological evidence.
+- Ocean-Eye's own NRT forecast is withheld. Similarity is not forecasting. Three-dimensional IR relief is display-derived, not measured cloud-top height. AI explanation is language over supplied evidence, not meteorological evidence.
 - No fake live fixes, warning levels, impact claims, probabilities, packet counters or fabricated source status may be introduced.
 
 ## 5. Missing or incomplete Master Vision items at baseline

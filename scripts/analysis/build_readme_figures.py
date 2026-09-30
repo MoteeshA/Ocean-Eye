@@ -1,4 +1,4 @@
-"""Build README charts from the checked-in CycloraAI evaluation CSVs."""
+"""Build README charts from the checked-in Ocean-Eye evaluation CSVs."""
 from __future__ import annotations
 
 import csv

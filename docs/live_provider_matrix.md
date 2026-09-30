@@ -1,4 +1,4 @@
-# CycloraAI Live Provider Audit and Selection
+# Ocean-Eye Live Provider Audit and Selection
 
 **Audit date:** 2026-09-28  
 **Scope:** Phase 8A source audit and Phase 8B first-provider decision. This is a research monitor, not an operational warning service.
@@ -9,11 +9,11 @@
 
 NHC access itself is account-free. NWS's public-domain policy permits lawful reuse and display of NWS information unless an item is specifically marked otherwise; it requires source attribution, forbids claims of NOAA/NWS ownership or endorsement, and forbids altered data being presented as official. The policy does not specify a cache-retention schedule; bounded local caching would be technically feasible, but should be rechecked against any product-specific notice before integration. Access/terms are not the failing gate; operational reliability is.
 
-This is a successful Phase 8A outcome. The official NHC advisory webpages remain useful for a human to consult, but CycloraAI does not ingest the experimental JSON/GIS products as operational fixes. BoM CXML is a reasonable next audit lead, not a cleared integration source. No provider is selected for Phase 8B until an authority offers a supported, nonexperimental machine-readable retrieval path and its access and reuse terms are verified.
+This is a successful Phase 8A outcome. The official NHC advisory webpages remain useful for a human to consult, but Ocean-Eye does not ingest the experimental JSON/GIS products as operational fixes. BoM CXML is a reasonable next audit lead, not a cleared integration source. No provider is selected for Phase 8B until an authority offers a supported, nonexperimental machine-readable retrieval path and its access and reuse terms are verified.
 
 The NHC JSON format reference specifies UTC ISO-8601 times, intensity in knots, pressure in millibars, movement direction in degrees clockwise from true north, and movement speed in miles per hour. Its classification codes include provider-native terms such as `TD`, `TS`, `HU`, `PTC`, and `PC`; it does not provide an averaging-period field in the JSON contract. These semantics would need to remain distinct if NHC is reconsidered. ([NHC JSON reference](https://www.nhc.noaa.gov/productexamples/NHC_Tropical_Cyclone_Status_JSON_File_Reference.pdf))
 
-The U.S. National Weather Service states its web information is public domain unless otherwise marked and permits lawful reuse without charge, with conditions: do not claim the information as your own, imply NOAA/NWS endorsement, or alter content and present it as official. CycloraAI identifies NOAA/NHC as the source, links to unmodified official advisories, preserves times, and does not use NOAA marks as its own branding. Public access is account-free. NOAA/NWS makes no guarantee of timely Internet delivery and asks users to poll at a cadence appropriate to product updates and respect service resources; provider errors never become a no-cyclone conclusion. ([NWS use policy and service guidance](https://www.weather.gov/disclaimer))
+The U.S. National Weather Service states its web information is public domain unless otherwise marked and permits lawful reuse without charge, with conditions: do not claim the information as your own, imply NOAA/NWS endorsement, or alter content and present it as official. Ocean-Eye identifies NOAA/NHC as the source, links to unmodified official advisories, preserves times, and does not use NOAA marks as its own branding. Public access is account-free. NOAA/NWS makes no guarantee of timely Internet delivery and asks users to poll at a cadence appropriate to product updates and respect service resources; provider errors never become a no-cyclone conclusion. ([NWS use policy and service guidance](https://www.weather.gov/disclaimer))
 
 ## Provider capability matrix
 
@@ -35,7 +35,7 @@ Phase 8B was **not started**. NHC source reliability failed the required gate be
 
 Recommended future shape: `Tropical-cyclone authority adapter → provider-native validated record → shared NRT registry → region/system selection → existing marker/inspector`. Keep the current IMD adapter isolated. A future common record should contain only shared concepts and retain provider-native classification, wind convention, provider ID, source URL, and source timestamps. Observed-at, issued-at, retrieved-at, and forecast-valid-at must remain distinct. Wind values retain original units and averaging period; classification remains provider-native. Missing forecast points must stay absent; never interpolate them. Each provider needs independent polling/cache, last-known/stale status, successful no-active state, and unavailable/error state so one authority's failure cannot erase another source or imply no activity. Source caches belong only under `data/nrt_cache/`.
 
-Operational observation coverage remains **North Indian Ocean (IMD/RSMC New Delhi)** only. This phase adds no global coverage, NHC live observations, NRT CycloraAI forecast, or new historical-model compatibility. Re-audit NHC if its status feed becomes formally supported for operational use or an authoritative nonexperimental endpoint becomes available.
+Operational observation coverage remains **North Indian Ocean (IMD/RSMC New Delhi)** only. This phase adds no global coverage, NHC live observations, NRT Ocean-Eye forecast, or new historical-model compatibility. Re-audit NHC if its status feed becomes formally supported for operational use or an authoritative nonexperimental endpoint becomes available.
 
 ## Official references
 

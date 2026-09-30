@@ -83,12 +83,12 @@ describe('future validated current-storm marker interface',()=>{
   expect(screen.getByText('DEPRESSION · CURRENT')).toBeInTheDocument();
   expect(screen.queryByRole('button',{name:'Close Cyclone Pulse'})).not.toBeInTheDocument();
  });
- it('labels parsed public track guidance separately from CycloraAI prediction',async()=>{
+ it('labels parsed public track guidance separately from Ocean-Eye prediction',async()=>{
   const forecast=[{valid_time:'2026-09-25T06:00:00Z',latitude:20.8,longitude:82.8,classification:'DEPRESSION',category:'TROPICAL_DEPRESSION',max_wind:{minimum:45,maximum:55,gust:65,unit:'km/h',averaging_period:'3-minute sustained (IMD convention)'},source:'IMD / RSMC New Delhi',source_url:'https://example.invalid/bulletin',bulletin_time:'2026-09-24T21:00:00Z'}];
   const storm={...base,official_forecast:forecast};
   vi.stubGlobal('fetch',vi.fn(async()=>({ok:false,status:503,statusText:'Unavailable',json:async()=>({detail:'offline'}),text:async()=>'offline'})));
   render(<NearRealTimeView onHistorical={()=>{}} onGlobe={()=>{}} currentStorms={[storm]} focusedCurrentStormId={storm.id} currentFixStatus="AVAILABLE"/>);
-  expect(screen.getByText('OFFICIAL RSMC FORECAST · NOT CYCLORAAI')).toBeInTheDocument();
+  expect(screen.getByText('OFFICIAL RSMC FORECAST · NOT OCEAN-EYE')).toBeInTheDocument();
   expect(screen.getByLabelText('Track data legend')).toHaveTextContent('OFFICIAL RSMC FORECAST');
   expect(screen.getAllByText(/DEPRESSION/).length).toBeGreaterThanOrEqual(2);
   expect(screen.getAllByText(/NEAR-REAL-TIME/).length).toBeGreaterThan(0);

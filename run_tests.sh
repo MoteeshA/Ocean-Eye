@@ -2,7 +2,7 @@
 set -e
 
 echo "========================================================"
-echo " CycloraAI / SIH26070 — Test Reproducibility Verification"
+echo " Ocean-Eye / SIH26070 — Test Reproducibility Verification"
 echo "========================================================"
 
 echo "[1/2] Running Python Backend Test Suite (Pytest)..."

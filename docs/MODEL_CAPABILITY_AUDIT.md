@@ -1,4 +1,4 @@
-# CycloraAI model capability audit
+# Ocean-Eye model capability audit
 
 **Audit date:** 2026-09-30
 **Repository state:** local `main` checkout; see current intensity-model evidence in `docs/IMD_INTENSITY_MODEL.md`.
@@ -6,7 +6,7 @@
 
 ## Findings at a glance
 
-Cyclora currently has several kinds of research models, not one universal operational AI:
+Ocean-Eye currently has several kinds of research models, not one universal operational AI:
 
 1. **Neural historical experiments:** PyTorch GRU/CNN fusion variants in `cycloneai/models/forecast.py`, with saved seeded checkpoints. They estimate future track displacement and wind at +6, +12 and +24 hours from historical four-time-step samples. They are evaluated on three confirmation storms and did not establish a consistent advantage over simple references.
 2. **Retrospective classical comparisons:** storm-grouped Ridge candidates in `scripts/ml/run_storm_loso.py`, including a position-history-only Ridge and feature ablations. These retrospective LOSO results are exploratory because previous project development exposed all split groups.

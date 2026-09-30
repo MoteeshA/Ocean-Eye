@@ -1,4 +1,4 @@
-# CycloraAI model selection decision
+# Ocean-Eye model selection decision
 
 **Decision date:** 2026-09-29
 

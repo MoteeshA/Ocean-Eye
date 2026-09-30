@@ -12,7 +12,7 @@ from cycloneai.api.forecast_chat import ForecastChatRequest, chat, chat_provider
 CONTEXT = {
     "domain": "historical_research",
     "storm_name": "MEGH",
-    "source": {"label": "CycloraAI historical research"},
+    "source": {"label": "Ocean-Eye historical research"},
     "observation": {
         "time": "2015-11-08T06:00:00Z",
         "latitude": 12.7,

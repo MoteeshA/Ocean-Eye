@@ -64,7 +64,7 @@ RESEARCH (not product inputs)
 Multimodal ablation · residual forecasting · ARCHER eye-proxy classification
 ```
 
-NASA GIBS, current OISST and GFS are not historical-model training sources. GIBS is rendered imagery; it cannot supply calibrated numerical IR. Calibrated INSAT TIR1 brightness temperatures support a relative 3D display, not physical cloud-top height. GFS is model guidance. The operational CycloraAI NRT forecast remains withheld; the Experimental Forecast Lab is separate from operational guidance, accepts only eligible verified official fixes, and shows no points or metrics when none exist. Current fixes come only from validated official IMD/RSMC public bulletins; stale/unavailable states are explicit. The Phase 5B artifact remains outside the main analysis UI.
+NASA GIBS, current OISST and GFS are not historical-model training sources. GIBS is rendered imagery; it cannot supply calibrated numerical IR. Calibrated INSAT TIR1 brightness temperatures support a relative 3D display, not physical cloud-top height. GFS is model guidance. The operational Ocean-Eye NRT forecast remains withheld; the Experimental Forecast Lab is separate from operational guidance, accepts only eligible verified official fixes, and shows no points or metrics when none exist. Current fixes come only from validated official IMD/RSMC public bulletins; stale/unavailable states are explicit. The Phase 5B artifact remains outside the main analysis UI.
 
 ## Offline and network behavior
 

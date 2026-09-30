@@ -121,17 +121,17 @@ def deterministic_explanation(context: ExplanationContext) -> ExplanationResult:
         summary = f"{name} is shown at one archived observation from {context.source.label}. The selected time and reported measurements are listed in the evidence panel."
         limitations = ["This is historical information, not a current cyclone alert."]
     elif context.domain == "historical_research":
-        summary = f"This is a CycloraAI historical research replay for {name}. Any research forecast is tied to the archived anchor shown in the evidence panel."
+        summary = f"This is a Ocean-Eye historical research replay for {name}. Any research forecast is tied to the archived anchor shown in the evidence panel."
         limitations = ["Historical research output is not an official forecast."]
     elif context.domain == "nrt_research_forecast":
-        summary = f"This is a CycloraAI near-real-time research forecast for {name}, based on the official input sequence shown in the evidence panel."
+        summary = f"This is a Ocean-Eye near-real-time research forecast for {name}, based on the official input sequence shown in the evidence panel."
         limitations = ["Prospective live skill is not established; use official guidance for decisions."]
     elif context.domain == "official_stale":
-        summary = f"This is the last-known official observation available to CycloraAI for {name}, and it is stale. Do not treat it as the system's current position."
+        summary = f"This is the last-known official observation available to Ocean-Eye for {name}, and it is stale. Do not treat it as the system's current position."
         limitations = ["Check the latest official advisory for current information and safety instructions."]
     elif context.domain == "official_forecast_context":
         summary = f"This is forecast guidance issued by {context.source.label} for {name}. Its valid time is separate from the observation time."
-        limitations = ["This is official guidance, not a CycloraAI forecast."]
+        limitations = ["This is official guidance, not a Ocean-Eye forecast."]
     else:
         summary = f"This is the latest validated official observation available in the selected response for {name}, from {context.source.label}."
         limitations = ["For warnings and safety decisions, follow official authorities."]

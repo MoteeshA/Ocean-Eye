@@ -30,7 +30,7 @@ Do not issue outputs for stale or incomplete inputs. A missing forecast is the c
 | Probability / calibrated uncertainty | Not supported |
 | Operational warning | Never; IMD/RSMC remains the official source |
 
-Official current fix, observed history, official RSMC forecast, CycloraAI track model, and CycloraAI intensity model must have distinct labels/styles. The research path starts at the exact source fix used for initialization. The UI must show model version, initialization/source time, input-gate/data quality and research/not-official-guidance note when an issued forecast exists.
+Official current fix, observed history, official RSMC forecast, Ocean-Eye track model, and Ocean-Eye intensity model must have distinct labels/styles. The research path starts at the exact source fix used for initialization. The UI must show model version, initialization/source time, input-gate/data quality and research/not-official-guidance note when an issued forecast exists.
 
 ## Verification loop
 

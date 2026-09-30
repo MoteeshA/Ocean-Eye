@@ -1,6 +1,6 @@
 """Build a separate, queryable historical catalog from NOAA/NCEI IBTrACS CSV.
 
-The validated CycloraAI research dataset is never read or modified here.
+The validated Ocean-Eye research dataset is never read or modified here.
 """
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a narrated CycloraAI product demo from checked-in project visuals.
+"""Render a narrated Ocean-Eye product demo from checked-in project visuals.
 
 Uses macOS `say` (Aman, Indian English) for local narration and ffmpeg for MP4.
 The frames use slow Ken Burns camera moves and crossfades; no scientific image
@@ -30,7 +30,7 @@ SCENES = [
         "kicker": "CYLORAAI  /  NORTH INDIAN OCEAN",
         "title": "Observe. Analyze. Forecast.",
         "sub": "A research workspace for historical cyclones and current observations.",
-        "voice": "Welcome to CycloraAI, a research system for exploring tropical cyclones in the North Indian Ocean.",
+        "voice": "Welcome to Ocean-Eye, a research system for exploring tropical cyclones in the North Indian Ocean.",
     },
     {
         "image": "frontend/public/assets/cyclone-reference-atlas.webp",
@@ -78,7 +78,7 @@ SCENES = [
         "kicker": "NEAR-REAL-TIME  /  OBSERVATIONS, NOT A LIVE AI FORECAST",
         "title": "Keep sources and times distinct",
         "sub": "Official bulletins  •  satellite imagery  •  SST  •  model guidance",
-        "voice": "Near-real-time monitoring is a separate provider pipeline. Official bulletins, satellite imagery and model guidance retain their own source and timestamps. CycloraAI does not currently provide a validated live forecast.",
+        "voice": "Near-real-time monitoring is a separate provider pipeline. Official bulletins, satellite imagery and model guidance retain their own source and timestamps. Ocean-Eye does not currently provide a validated live forecast.",
     },
     {
         "image": "docs/figures/cycloraai-earth-explorer.png",
@@ -86,7 +86,7 @@ SCENES = [
         "kicker": "CYLORAAI  /  RESEARCH DEMO",
         "title": "Explore the evidence",
         "sub": "Historical replay and experimental monitoring, with limitations in view.",
-        "voice": "CycloraAI is a research and visualization project. Explore the data, inspect the evidence, and treat every forecast result within its stated limits.",
+        "voice": "Ocean-Eye is a research and visualization project. Explore the data, inspect the evidence, and treat every forecast result within its stated limits.",
     },
 ]
 

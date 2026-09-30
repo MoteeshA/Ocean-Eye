@@ -1,14 +1,14 @@
-# CycloraAI current architecture audit
+# Ocean-Eye current architecture audit
 
 **Audit date:** 2026-09-29
-**Repository:** `https://github.com/MoteeshA/Cyclora.git`
+**Repository:** `https://github.com/MoteeshA/Ocean-Eye.git`
 **Scope:** inspection of the existing checkout and documented experiments; this file does not promote any model or represent an operational readiness assessment.
 
 For the detailed model/input/evaluation audit, see [MODEL_CAPABILITY_AUDIT.md](MODEL_CAPABILITY_AUDIT.md), [MODEL_EVALUATION.md](MODEL_EVALUATION.md), [TRACK_FORECASTING.md](TRACK_FORECASTING.md), and [NRT_AI_FORECAST.md](NRT_AI_FORECAST.md).
 
 ## Executive summary
 
-CycloraAI is an existing research application with two distinct workflows: historical replay and a near-real-time (NRT) observation monitor. The historical path includes a source-preserving dataset pipeline, simple forecasting baselines, trained neural forecasting experiments, residual-model studies, historical replay APIs, saved evaluation evidence, and a Three.js/MapLibre frontend. The NRT path independently fetches current provider products, parses official IMD/RSMC reports, screens numerical INSAT imagery for experimental candidates, and records two position-only research models in a prospective shadow-validation ledger.
+Ocean-Eye is an existing research application with two distinct workflows: historical replay and a near-real-time (NRT) observation monitor. The historical path includes a source-preserving dataset pipeline, simple forecasting baselines, trained neural forecasting experiments, residual-model studies, historical replay APIs, saved evaluation evidence, and a Three.js/MapLibre frontend. The NRT path independently fetches current provider products, parses official IMD/RSMC reports, screens numerical INSAT imagery for experimental candidates, and records two position-only research models in a prospective shadow-validation ledger.
 
 The repository does **not** currently contain a validated production cyclone forecaster. Historical models have not established enough generalization skill for operational use. The NRT Ridge shadow candidate and separate global IBTrACS track model have strict four-fix gates and support +6/+12/+24 positions; global-model forecasts are now stored and can be verified against later official fixes. Prospective NRT evidence is not yet large enough for a reliable live-skill conclusion. There is no calibrated live uncertainty cone or independent current-center AI detector. These are data/model readiness gaps, not merely missing frontend controls.
 

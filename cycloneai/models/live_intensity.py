@@ -116,7 +116,7 @@ def train_and_export(project_root: str | Path) -> dict[str, Any]:
 
     artifact = {"model_id": MODEL_ID, "model_version": MODEL_VERSION,
                 "feature_names": FEATURE_NAMES, "alpha": ALPHA,
-                "training_source": "Cyclora processed storm best-track train partition",
+                "training_source": "Ocean-Eye processed storm best-track train partition",
                 "training_storm_count": int(train.sequences.storm_id.nunique()),
                 "training_sequence_count": int(len(train)), "horizons": models,
                 "validation": results,

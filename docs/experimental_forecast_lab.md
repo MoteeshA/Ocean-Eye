@@ -1,6 +1,6 @@
 # AI Forecast & Verification and Prospective Shadow Validation
 
-**Product boundary:** IMD/RSMC remains the official cyclone observation and forecast source. CycloraAI operational forecast status remains **WITHHELD**. Every CycloraAI result described here is **EXPERIMENTAL / RESEARCH — NOT OPERATIONAL GUIDANCE** and is not for warning or safety decisions.
+**Product boundary:** IMD/RSMC remains the official cyclone observation and forecast source. Ocean-Eye operational forecast status remains **WITHHELD**. Every Ocean-Eye result described here is **EXPERIMENTAL / RESEARCH — NOT OPERATIONAL GUIDANCE** and is not for warning or safety decisions.
 
 ## Current trained inference models
 
@@ -53,7 +53,7 @@ The issue timestamp is when the service actually invokes the model, not a backda
 
 SQLite lives at `data/nrt_cache/shadow_validation.sqlite3`, outside the historical dataset. Tables separate `model_registry`, `forecasts`, `forecast_horizons`, `input_provenance`, `baseline_outputs` and `verifications`. Database triggers prevent updating or deleting frozen forecast values, provenance, baselines and verification rows. Only a horizon's verification state and a forecast's derived overall lifecycle status can advance. Browser code has read-only endpoints; no endpoint can rewrite values.
 
-Each forecast stores its feature/schema and model versions, official system/provider identity, issue time, source observation time, canonical input snapshot JSON and SHA-256, derived features, retrieval timestamps and source checksums. For each issue, CycloraAI, constant velocity (least-squares motion over the same four official fixes) and position persistence are recorded simultaneously. A unique constraint prevents duplicate issue for `(provider, system, source observation time, model version)`; restarting the API reopens the same persistent store.
+Each forecast stores its feature/schema and model versions, official system/provider identity, issue time, source observation time, canonical input snapshot JSON and SHA-256, derived features, retrieval timestamps and source checksums. For each issue, Ocean-Eye, constant velocity (least-squares motion over the same four official fixes) and position persistence are recorded simultaneously. A unique constraint prevents duplicate issue for `(provider, system, source observation time, model version)`; restarting the API reopens the same persistent store.
 
 ## Verification and metrics policy
 
@@ -73,7 +73,7 @@ Read-only APIs:
 - `GET /api/shadow/forecasts`
 - `GET /api/shadow/metrics`
 
-The refresh path is the only production issuance/verification trigger. It reuses the existing 15-minute official feed refresh; no new polling loop is added. Restart safety is provided by SQLite. The official current feed continues to drive official map overlays, and CycloraAI output cannot be mistaken for the RSMC forecast.
+The refresh path is the only production issuance/verification trigger. It reuses the existing 15-minute official feed refresh; no new polling loop is added. Restart safety is provided by SQLite. The official current feed continues to drive official map overlays, and Ocean-Eye output cannot be mistaken for the RSMC forecast.
 
 ## Limitations and continuation criteria
 

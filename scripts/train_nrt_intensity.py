@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fit Cyclora's research NRT intensity baseline using train partition only."""
+"""Fit Ocean-Eye's research NRT intensity baseline using train partition only."""
 from pathlib import Path
 import sys
 

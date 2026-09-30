@@ -1,11 +1,11 @@
-# CycloraAI Release Acceptance
+# Ocean-Eye Release Acceptance
 
 **Review date:** 30 September 2026
 **Scope:** current SIH research/demo build; this is not operational meteorological certification.
 
 ## Result
 
-CycloraAI is ready for a live research demonstration with the boundaries below. The historical replay, archive, NRT observation monitor, and the new navigation/overview surfaces build and pass the recorded automated checks. The documented frontend remains a research/demo product; it does not issue operational CycloraAI forecasts or warnings.
+Ocean-Eye is ready for a live research demonstration with the boundaries below. The historical replay, archive, NRT observation monitor, and the new navigation/overview surfaces build and pass the recorded automated checks. The documented frontend remains a research/demo product; it does not issue operational Ocean-Eye forecasts or warnings.
 
 ## Changes completed in this pass
 
@@ -14,7 +14,7 @@ CycloraAI is ready for a live research demonstration with the boundaries below. 
 - Updated the optional AI explanation state to distinguish a missing key from a temporary provider failure. The deterministic fallback is presented as an Evidence Summary, and retry is shown only when the configured provider can be retried.
 - Fixed an NRT map remount loop caused by allocating a new candidate list on each panel render. A browser check now loads the basemap and satellite layer with a stale/last-known fix visibly distinguished.
 - Added a timeout fallback for a basemap service failure. After 12 seconds without a usable map, the user sees a retry action and a note that validated source information remains in the side panels.
-- Corrected the visible CycloraAI wordmark spelling on the main, globe, and NRT headers.
+- Corrected the visible Ocean-Eye wordmark spelling on the main, globe, and NRT headers.
 - Captured new application screenshots for the guide and README.
 - Added the local Ollama forecast chat with a deterministic evidence fallback and strict structured context. Missing optional measurements are removed from the local-model payload so they are not verbalized as observations.
 - Revalidated Satellite Lab uploads, cached calibrated INSAT analysis, +6/+12/+24 track and intensity inference, and private preview delivery against the running API.
@@ -49,7 +49,7 @@ CycloraAI is ready for a live research demonstration with the boundaries below. 
 
 - The historical archive is global IBTrACS; the training study is a separate 15-storm North Indian Ocean cohort from 2007–2015, with 848 aligned observations and 758 complete four-frame sequences.
 - The forecast confirmation includes three storms. A former holdout was previously accessed; there is no independent blinded final test. Neural models did not reliably outperform the selected simple baselines.
-- Historical replay and its experimental forecasts are not operational guidance. CycloraAI's live forecast remains **WITHHELD**.
+- Historical replay and its experimental forecasts are not operational guidance. Ocean-Eye's live forecast remains **WITHHELD**.
 - Current cyclone positions and official forecasts belong to IMD/RSMC. A stale point is last-known context, not current. Provider failure does not establish that no cyclone is active.
 - Satellite frames, SST analysis, GFS model guidance, bulletin observations, and cache/retrieval times remain separate products with source labels.
 - Similarity is descriptive archive context, not prediction. AI explanation and local Ollama chat only summarize supplied evidence; deterministic Evidence Summary works when a provider is unavailable. Neither is a warning.
@@ -64,11 +64,11 @@ Historical replay needs the local API. Detailed map tiles need an internet conne
 
 ## Screenshots and presentation package
 
-Final app screenshots are stored under `docs/presentation/screenshots/`. They are application captures made during the 28 September 2026 review; timestamps in the NRT image describe the cached source data shown in that capture and are not a current-weather claim. The editable guide and PDF are `docs/presentation/CycloraAI_SIH_Presentation_and_Demo_Guide.docx` and `.pdf`; the architecture visual is alongside them. No demo video was created or included.
+Final app screenshots are stored under `docs/presentation/screenshots/`. They are application captures made during the 28 September 2026 review; timestamps in the NRT image describe the cached source data shown in that capture and are not a current-weather claim. The editable guide and PDF are `docs/presentation/Ocean-Eye_SIH_Presentation_and_Demo_Guide.docx` and `.pdf`; the architecture visual is alongside them. No demo video was created or included.
 
 ## Remaining future work
 
-- Prospective, independent validation on additional cyclones before any live CycloraAI forecast is enabled.
+- Prospective, independent validation on additional cyclones before any live Ocean-Eye forecast is enabled.
 - Better validated and broader storm cohorts, with a new untouched confirmation set.
 - Additional authoritative live basins and warning feeds only after data, latency, and licensing review.
 - Deployment reliability, expert review, and alert governance before any operational use.

@@ -1,6 +1,6 @@
 # Local forecast chat
 
-CycloraAI includes an evidence-bounded chat inside each **Explain this cyclone** panel. The backend sends the selected panel's structured observation or forecast evidence, the current question and at most eight recent chat turns to a local Ollama server. It does not give the model access to the filesystem, provider credentials, tools, arbitrary URLs or the wider NRT cache.
+Ocean-Eye includes an evidence-bounded chat inside each **Explain this cyclone** panel. The backend sends the selected panel's structured observation or forecast evidence, the current question and at most eight recent chat turns to a local Ollama server. It does not give the model access to the filesystem, provider credentials, tools, arbitrary URLs or the wider NRT cache.
 
 ## Local setup
 

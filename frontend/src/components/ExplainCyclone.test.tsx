@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ExplainCyclone, { type ExplanationContext } from './ExplainCyclone';
 
-const context:ExplanationContext={domain:'historical_research',storm_name:'MEGH',source:{label:'CycloraAI research'},observation:{time:'2015-11-08T06:00:00Z',latitude:12.7,longitude:54.9,wind_text:'95 kt',pressure_hpa:964},research_model:'track model',research_forecast:[{label:'+6h',prediction:{valid_time:'2015-11-08T12:00:00Z',latitude:12.66,longitude:53.73,wind_text:'99 kt'}}]};
+const context:ExplanationContext={domain:'historical_research',storm_name:'MEGH',source:{label:'Ocean-Eye research'},observation:{time:'2015-11-08T06:00:00Z',latitude:12.7,longitude:54.9,wind_text:'95 kt',pressure_hpa:964},research_model:'track model',research_forecast:[{label:'+6h',prediction:{valid_time:'2015-11-08T12:00:00Z',latitude:12.66,longitude:53.73,wind_text:'99 kt'}}]};
 const json=(body:unknown)=>Promise.resolve(new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}}));
 
 afterEach(()=>{cleanup();vi.unstubAllGlobals()});

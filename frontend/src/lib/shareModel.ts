@@ -23,10 +23,10 @@ export function forecastShareModel(storm:ValidatedCurrentStorm,point:OfficialFor
 }
 
 export function researchShareModel(input:{id:string;name:string;anchorTime:string;latitude:number;longitude:number;windKt:number|null;pressureHpa:number|null},base?:string):ShareModel{
-  return {domain:'HISTORICAL_RESEARCH',statusLabel:'CYCLORAAI RESEARCH REPLAY',stormName:input.name,timeLabel:'Historical research anchor',time:input.anchorTime,position:{latitude:input.latitude,longitude:input.longitude},windText:available(input.windKt,'kt'),pressureText:available(input.pressureHpa,'hPa'),sourceLabel:'CycloraAI historical research dataset · IBTrACS/HURSAT/OISST/NCEP',sourceUrl:null,canonicalUrl:canonicalUrl({research:input.id,time:input.anchorTime},base),disclaimer:'Historical research output — not an official forecast.',stale:false};
+  return {domain:'HISTORICAL_RESEARCH',statusLabel:'OCEAN-EYE RESEARCH REPLAY',stormName:input.name,timeLabel:'Historical research anchor',time:input.anchorTime,position:{latitude:input.latitude,longitude:input.longitude},windText:available(input.windKt,'kt'),pressureText:available(input.pressureHpa,'hPa'),sourceLabel:'Ocean-Eye historical research dataset · IBTrACS/HURSAT/OISST/NCEP',sourceUrl:null,canonicalUrl:canonicalUrl({research:input.id,time:input.anchorTime},base),disclaimer:'Historical research output — not an official forecast.',stale:false};
 }
 
 export function shareSummary(model:ShareModel,includeUrl=true):string{
   const location=model.position?`Position ${Math.abs(model.position.latitude).toFixed(2)}°${model.position.latitude<0?'S':'N'}, ${Math.abs(model.position.longitude).toFixed(2)}°${model.position.longitude<0?'W':'E'}. `:'';
-  return `CycloraAI — ${model.stormName}. ${model.statusLabel}. ${model.timeLabel}: ${model.time??'Not available'}. ${location}Wind: ${model.windText}. Pressure: ${model.pressureText}. Source: ${model.sourceLabel}${model.sourceUrl?` (${model.sourceUrl})`:''}. ${model.disclaimer}${includeUrl?` ${model.canonicalUrl}`:''}`;
+  return `Ocean-Eye — ${model.stormName}. ${model.statusLabel}. ${model.timeLabel}: ${model.time??'Not available'}. ${location}Wind: ${model.windText}. Pressure: ${model.pressureText}. Source: ${model.sourceLabel}${model.sourceUrl?` (${model.sourceUrl})`:''}. ${model.disclaimer}${includeUrl?` ${model.canonicalUrl}`:''}`;
 }

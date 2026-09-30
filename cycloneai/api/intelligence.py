@@ -1,4 +1,4 @@
-"""Satellite-upload analysis helpers for the Cyclora research workspace.
+"""Satellite-upload analysis helpers for the Ocean-Eye research workspace.
 
 Uploaded images are never treated as calibrated IR. Numerical NetCDF and
 native INSAT products retain units, geolocation and source time where present.

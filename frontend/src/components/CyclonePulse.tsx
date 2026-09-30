@@ -21,7 +21,7 @@ export default function CyclonePulse({ model, onSelectSystem, compact = false }:
       <span className={`pulse-status pulse-${model.providerState}`} role="status" aria-live="polite"><i aria-hidden="true"/>{stateLabel[model.providerState]}</span>
     </header>
     {model.providerState === 'checking' && <p className="pulse-message" role="status">Checking official NRT source…</p>}
-    {model.providerState === 'unavailable' && <p className="pulse-message">Official NRT source temporarily unavailable. CycloraAI cannot establish a current system count.</p>}
+    {model.providerState === 'unavailable' && <p className="pulse-message">Official NRT source temporarily unavailable. Ocean-Eye cannot establish a current system count.</p>}
     {model.providerState === 'no_active' && <p className="pulse-message">No validated active systems reported by the monitored official source.</p>}
     {(model.providerState === 'current' || model.providerState === 'cached') && <div className="pulse-count"><b>{count}</b><span>Validated active system{count === 1 ? '' : 's'}</span></div>}
     {model.providerState === 'stale' && model.staleSystems.length === 0 && <p className="pulse-message">Official source is stale. No fresh validated active count is available.</p>}

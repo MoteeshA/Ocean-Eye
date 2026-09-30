@@ -2,7 +2,7 @@
 
 ## Scope and separation
 
-This is an **archived observed-track browser** built from NOAA/NCEI IBTrACS. It is separate from the 15-storm North Indian Ocean CycloraAI research dataset and from the IMD/MOSDAC near-real-time provider pipeline. A catalog storm receives no CycloraAI research forecast. Recent rows in this archive do not establish current cyclone activity.
+This is an **archived observed-track browser** built from NOAA/NCEI IBTrACS. It is separate from the 15-storm North Indian Ocean Ocean-Eye research dataset and from the IMD/MOSDAC near-real-time provider pipeline. A catalog storm receives no Ocean-Eye research forecast. Recent rows in this archive do not establish current cyclone activity.
 
 ## Source audit (accessed 27 September 2026)
 
@@ -63,7 +63,7 @@ Selecting a catalog storm opens replay at its first recorded IBTrACS fix. Play, 
 
 The default 2D MapLibre and optional 3D Three.js views reveal the observed track progressively. A separate *Show full archived track* toggle exposes the remaining archived path. Visual marker motion between consecutive fixes uses shortest-longitude interpolation across the dateline. The Three.js line is subdivided along the short spherical arc, with a camera focus on the selected storm. The globe can still be rotated and zoomed manually. Reduced-motion settings skip smooth marker movement while retaining all observed fixes and controls. The 2D map and 3D globe render only the selected track, not the full archive.
 
-**CycloraAI Historical Observation Replay reconstructs the archived sequence of IBTrACS observations. Smooth movement between recorded positions is a visualization technique and does not represent additional meteorological observations or a forecast.** Wind and pressure are never interpolated; absent values remain *Not available*. This catalog experience contains no CycloraAI research forecast or NRT state. The 15-storm research replay and its evaluation remain separate.
+**Ocean-Eye Historical Observation Replay reconstructs the archived sequence of IBTrACS observations. Smooth movement between recorded positions is a visualization technique and does not represent additional meteorological observations or a forecast.** Wind and pressure are never interpolated; absent values remain *Not available*. This catalog experience contains no Ocean-Eye research forecast or NRT state. The 15-storm research replay and its evaluation remain separate.
 
 ## Historical cyclone comparison
 

@@ -1,4 +1,4 @@
-# Cyclora roadmap readiness
+# Ocean-Eye roadmap readiness
 
 **Checked:** 2026-09-29 against the repository and the supplied upgrade notes.
 
