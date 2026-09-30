@@ -59,7 +59,7 @@ Validation performance was storm-dependent: SIDR balanced accuracy **0.847** (n=
 
 The first confirmation invocation stopped before scoring because blank optional wind/pressure metadata could not be parsed. No validation predictions or metrics were produced by that preflight attempt. Blank post-hoc metadata handling was fixed, the failure was preserved in `validation_confirmation_preflight_error.json`, and then the single confirmation was completed. The model inputs do not include those metadata fields.
 
-This report distinguishes the best development candidate from a reliable or physical-eye detector. Do not integrate into the main UI in Phase 5B.
+This report distinguishes the best development candidate from a reliable or physical-eye detector. The current product exposes this narrow proxy in historical replay, NRT observation and upload workflows; this is access to the research artifact, not an operational or broad morphology classifier.
 
 ## Limitations and next decision
 
@@ -67,4 +67,4 @@ The target is an algorithm-derived proxy from the same satellite scene; high mod
 
 ## Verification and deliverables
 
-The Phase 5B-specific leakage, partition, preprocessing, and undefined-metric tests are in `tests/test_phase5b_eye_proxy.py`. The saved research artifact is `models/cycloneai_EXPERIMENTAL_ARCHER_PROXY_stats_ir.joblib`; the Historical satellite workspace now exposes it only for manifest-verified HURSAT-B1 IRWIN development/validation crops through `/api/classification/hursat/{sample_id}`. Generic uploads and NRT INSAT frames are explicitly withheld from this model, and former-test samples are blocked. This product wiring does not change the experimental target, threshold or validation claim. `artifacts/pattern_classification/validation_confirmation_started.json` records that the one-shot confirmation ran. No Phase 5A label or observation table was modified.
+The Phase 5B-specific leakage, partition, preprocessing, and undefined-metric tests are in `tests/test_phase5b_eye_proxy.py`. The saved research artifact is `models/cycloneai_EXPERIMENTAL_ARCHER_PROXY_stats_ir.joblib`; shared UI entry points in Historical Replay, NRT and the upload workspace expose it through `/api/classification/hursat/{sample_id}` for manifest-verified HURSAT-B1 IRWIN development/validation crops. Generic uploads and NRT INSAT frames are explicitly withheld from inference because sensor/domain transfer has not been evaluated; the UI instead offers archive-sample inference and clearly labels it as such. Former-test samples remain blocked. This product wiring does not change the experimental target, threshold or validation claim. `artifacts/pattern_classification/validation_confirmation_started.json` records that the one-shot confirmation ran. No Phase 5A label or observation table was modified.

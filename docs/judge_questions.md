@@ -6,7 +6,7 @@ The project aligns satellite, best-track, SST and environmental data for North I
 
 ## Where is the AI?
 
-The intensity baseline is a train-fitted ridge model. Small neural multimodal models and residual corrections were evaluated, but were not reliably better overall. The separate Phase 5B classifier is an experimental model for reproducing an ARCHER-derived proxy and is not part of the storm analysis interface.
+The intensity baseline is a train-fitted ridge model. Small neural multimodal models and residual corrections were evaluated, but were not reliably better overall. The Phase 5B classifier is exposed in the replay inspector, NRT observation inspector and upload workspace as an ARCHER-derived eye-signal proxy. It is not an operational current-storm classifier, and cross-sensor NRT transfer is withheld.
 
 ## Why didn't you use the neural network?
 
@@ -44,9 +44,9 @@ They are similar observed cyclone states selected from development/training stor
 
 The research experiment tests whether IR imagery can reproduce a narrowly defined ARCHER eye-signal proxy. The rule produces ambiguous rows, which are excluded. It is not a complete Dvorak taxonomy and does not use independent physical-eye ground truth.
 
-## Why isn't pattern classification shown on the cyclone screen?
+## Where is pattern classification shown?
 
-Storm-held-out performance varies substantially, and the target itself is an ARCHER-derived proxy. The evidence is not stable enough for a current-storm product label, so the experiment is reported only in Evidence.
+The proxy panel is available in Historical Replay, the NRT observation inspector and the satellite upload workspace. It only runs on manifest-verified HURSAT IR development/validation samples; it withholds NRT INSAT and arbitrary uploads because cross-sensor transfer is unvalidated. Storm-held-out performance varies substantially, and the target is an ARCHER-derived proxy, not a physical-eye diagnosis.
 
 ## Can this work operationally? What is needed for deployment?
 

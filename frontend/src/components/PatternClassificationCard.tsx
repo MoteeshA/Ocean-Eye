@@ -1,0 +1,25 @@
+import { useEffect, useState } from 'react';
+import { Activity } from 'lucide-react';
+import { api, pathPart } from '../lib/api';
+
+type Sample={sample_id:string;storm_id:string;storm_name:string;timestamp:string;split:string};
+type Result={storm_name:string;observation_time:string;development_split:string;prediction:{status:string;class?:string;score?:number;validation?:string;reason?:string;warning?:string};scope:string};
+
+/** Shared entry point for the supported archive proxy in every workflow. */
+export default function PatternClassificationCard({sampleId,source,channel='IRWIN'}:{sampleId?:string|null;source?:string|null;channel?:string}){
+ const [samples,setSamples]=useState<Sample[]>([]),[selectedId,setSelectedId]=useState(''),[result,setResult]=useState<Result|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(false),[listing,setListing]=useState(true);
+ useEffect(()=>{const controller=new AbortController();void api<{items:Sample[]}>('/api/classification/hursat?limit=250',controller.signal).then(data=>{if(controller.signal.aborted)return;setSamples(data.items??[]);setSelectedId(current=>sampleId&&data.items?.some(item=>item.sample_id===sampleId)?sampleId:current||data.items?.[0]?.sample_id||'')}).catch(()=>{if(!controller.signal.aborted)setError('Archive classifier samples could not be loaded.')}).finally(()=>{if(!controller.signal.aborted)setListing(false)});return()=>controller.abort()},[]);
+ useEffect(()=>{if(sampleId&&samples.some(item=>item.sample_id===sampleId))setSelectedId(sampleId)},[sampleId,samples]);
+ const matchingSource=/hursat/i.test(source??'')&&channel==='IRWIN';
+ async function classify(id=selectedId){if(!id)return;setLoading(true);setError('');setResult(null);try{setResult(await api<Result>(`/api/classification/hursat/${pathPart(id)}`))}catch(reason){const message=reason instanceof Error?reason.message:'';setError(message.includes('403')?'Held-out test scene: inference is withheld to protect the frozen evaluation.':message.includes('404')?'This scene is not in the supported classifier manifest.':'Classification unavailable for this archive scene.')}finally{setLoading(false)}}
+ useEffect(()=>{if(matchingSource&&sampleId)void classify(sampleId)},[sampleId,matchingSource,samples]);
+ const prediction=result?.prediction;
+ return <section className="pattern-classification-card" aria-label="Satellite pattern classification">
+  <div className="pattern-classification-head"><Activity size={14}/><b>IR PATTERN · RESEARCH PROXY</b><span>{loading?'RUNNING':prediction?.status??(error?'WITHHELD':'READY')}</span></div>
+  {matchingSource&&sampleId?<p>Current replay frame is from the supported HURSAT IR domain.</p>:<p>{source?`${source} is outside the validated classifier input domain.`:'Select a verified historical HURSAT IR frame to run the supported proxy.'} The archive model below can be run without changing this frame.</p>}
+  <label className="pattern-classification-select">VERIFIED ARCHIVE SAMPLE<select aria-label="HURSAT archive sample" value={selectedId} disabled={listing||!samples.length} onChange={event=>{setSelectedId(event.target.value);setResult(null);setError('')}}><option value="">{listing?'Loading samples…':'No supported samples'}</option>{samples.map(sample=><option key={sample.sample_id} value={sample.sample_id}>{sample.storm_name} · {sample.timestamp} · {sample.split}</option>)}</select></label>
+  <button type="button" className="pattern-classification-run" disabled={!selectedId||loading} onClick={()=>void classify()}>{loading?'CLASSIFYING…':'RUN IR PATTERN MODEL'}</button>
+  {prediction?.class?<div className="pattern-classification-result"><strong>{prediction.class.replaceAll('_',' ')}</strong><span>Uncalibrated proxy score · {((prediction.score??0)*100).toFixed(1)}%</span><small>{result?.storm_name} · {result?.observation_time} · {prediction.validation}</small></div>:error&&<p role="status">{error}</p>}
+  <small className="pattern-classification-limit">ARCHER-derived eye-signal proxy only. Not CDO/shear/band morphology, cyclone intensity, or a validated NRT INSAT classification.</small>
+ </section>;
+}

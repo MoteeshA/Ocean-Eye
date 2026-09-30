@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PatternClassificationCard from './components/PatternClassificationCard';
 import { Activity, AlertTriangle, ArrowDownRight, ArrowUpRight, BookOpen, ChevronDown, ChevronLeft, ChevronRight, CloudSun, Database, Eye, EyeOff, Info, Layers3, Map as MapIcon, Maximize2, Minimize2, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pause, Play, Presentation, Radar, RotateCcw, Satellite as SatelliteIcon, ShieldCheck, SlidersHorizontal, Target, X } from 'lucide-react';
 const StormMap=lazy(()=>import('./components/StormMap'));
 const StructureView=lazy(()=>import('./components/StructureView'));
@@ -274,6 +275,7 @@ export default function App(){
         </details>
       </aside>}
       <details className="inspector-observation"><summary>OBSERVATION DETAILS <ChevronDown size={13}/></summary><p>{satellite?.source??'NOAA HURSAT-B1 v06'} · {channel} · {satellite?formatUtc(satellite.timestamp):timestamp?formatUtc(timestamp):'—'}</p><p>{satellite?.units??'Satellite product units'} · source values and masks preserved</p>{mode==='3d'&&structureSummary&&<p>IR scene: {structureSummary.min.toFixed(1)}–{structureSummary.max.toFixed(1)} K · mean {structureSummary.mean.toFixed(1)} K.</p>}{satError&&<p className="sat-error"><AlertTriangle size={12}/>{channel==='VSCHN'&&!currentVisible?'Visible is inappropriate in estimated night conditions.':`Channel unavailable: ${satError}`}</p>}</details>
+      <PatternClassificationCard sampleId={satellite?.sample_id} source={satellite?.source??null} channel={channel}/>
       </aside>}
 
       <div className="left-view-tools">{mode==='2d'?<div className="view-switch glass-panel"><span className="eyebrow">VIEW</span><button className="active" onClick={()=>switchMode('2d')}><MapIcon size={15}/>2D MAP</button><button onClick={()=>switchMode('3d')}><Layers3 size={15}/>3D STRUCTURE</button></div>:null/* structure controls are presented in the 3D viewport */}
