@@ -11,6 +11,7 @@ from typing import Any
 import math
 
 import numpy as np
+from cycloneai.netcdf_io import NETCDF_LOCK
 
 
 def _find(ds: Any, names: tuple[str, ...]) -> str | None:
@@ -23,7 +24,7 @@ def _find(ds: Any, names: tuple[str, ...]) -> str | None:
 
 def read_netcdf(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, str, str]:
     import xarray as xr
-    with xr.open_dataset(path, decode_cf=True, mask_and_scale=True) as ds:
+    with NETCDF_LOCK, xr.open_dataset(path, decode_cf=True, mask_and_scale=True) as ds:
         data_name = _find(ds, ("IRWIN", "brightness_temperature", "brightness_temp", "bt", "tir1", "IMG_TIR1"))
         lat_name = _find(ds, ("lat", "latitude", "Latitude"))
         lon_name = _find(ds, ("lon", "longitude", "Longitude"))

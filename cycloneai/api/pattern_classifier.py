@@ -9,6 +9,7 @@ import numpy as np
 
 from .intelligence import eye_proxy
 from cycloneai.pattern_morphology import classify_hursat_morphology, morphology_model_status
+from cycloneai.netcdf_io import NETCDF_LOCK
 
 
 def list_hursat_samples(root: Path, limit: int = 100) -> dict[str, Any]:
@@ -69,7 +70,10 @@ def classify_hursat_sample(root: Path, sample_id: str) -> dict[str, Any]:
         raise FileNotFoundError("The manifest-linked HURSAT NetCDF crop is unavailable.")
 
     import xarray as xr
-    with xr.open_dataset(source_path, decode_cf=True, mask_and_scale=True) as ds:
+    # FastAPI runs sync endpoints in worker threads. The installed NetCDF/HDF5
+    # C stack is not thread-safe, so classification must share the same lock as
+    # replay/satellite reads or rapid playback can terminate the whole server.
+    with NETCDF_LOCK, xr.open_dataset(source_path, decode_cf=True, mask_and_scale=True) as ds:
         # Exact variable names establish compatibility; no arbitrary field
         # aliases or resizing are accepted for this experimental model.
         if "IRWIN" not in ds.variables or "lat" not in ds.variables or "lon" not in ds.variables:
