@@ -13,10 +13,10 @@ describe('Experimental Forecast Lab',()=>{
    return {ok:true,status:200,json:async()=>({versions:[],by_horizon:[],warning:'Too few prospective cases for a reliable performance conclusion.'}),text:async()=>''};
   }));
   render(<ExperimentalForecastLab/>);
-  expect(await screen.findByText('Experimental Forecast Lab')).toBeInTheDocument();
+  expect(await screen.findByText('AI Forecast & Verification')).toBeInTheDocument();
   expect(screen.getByText('Waiting for sufficient official observation history: 2/4 validated fixes.')).toBeInTheDocument();
   expect(screen.getByText('2/4 required official fixes · waiting')).toBeInTheDocument();
   expect(screen.getByText(/No eligible official observation sequence has been available/)).toBeInTheDocument();
-  expect(screen.getByText('Operational CycloraAI forecast · WITHHELD')).toBeInTheDocument();
+  expect(screen.getByText('Research model outputs · live skill verification in progress')).toBeInTheDocument();
  });
 });

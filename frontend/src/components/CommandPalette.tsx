@@ -10,7 +10,7 @@ const actions:{id:Command;label:string;hint:string;icon:typeof Globe2;terms:stri
  {id:'catalog',label:'Historical Catalog',hint:'Search archived IBTrACS storms',icon:Database,terms:'search archive storm time machine'},
  {id:'research',label:'Research Replay',hint:'Open historical research workspace',icon:BookOpen,terms:'research replay'},
  {id:'evidence',label:'Model Evidence',hint:'Baselines and evaluation',icon:Activity,terms:'metrics evaluation models'},
- {id:'forecast-lab',label:'Experimental Forecast Lab',hint:'Prospective shadow validation; research only',icon:Activity,terms:'shadow forecast prospective verification lab'},
+ {id:'forecast-lab',label:'AI Forecast & Verification',hint:'Trained track and intensity models; live evidence review',icon:Activity,terms:'shadow forecast prospective verification lab'},
  {id:'data',label:'Data and Sources',hint:'Datasets and provider provenance',icon:Database,terms:'data source'},
  {id:'about',label:'Methodology',hint:'How the research system works',icon:BookOpen,terms:'about methodology'},
  {id:'compare',label:'Compare archived cyclones',hint:'Choose two or three historical storms',icon:Activity,terms:'compare storms tracks',},

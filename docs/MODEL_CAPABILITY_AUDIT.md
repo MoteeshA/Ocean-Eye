@@ -1,7 +1,7 @@
 # CycloraAI model capability audit
 
-**Audit date:** 2026-09-29
-**Repository state:** local `main` checkout; working-tree changes are retained.
+**Audit date:** 2026-09-30
+**Repository state:** local `main` checkout; see current intensity-model evidence in `docs/IMD_INTENSITY_MODEL.md`.
 **Evidence inspected:** source in `cycloneai/`, frozen JSON under `models/`, evaluation CSV/JSON under `artifacts/`, processed split metadata, and the existing scientific protocol docs.
 
 ## Findings at a glance
@@ -12,7 +12,8 @@ Cyclora currently has several kinds of research models, not one universal operat
 2. **Retrospective classical comparisons:** storm-grouped Ridge candidates in `scripts/ml/run_storm_loso.py`, including a position-history-only Ridge and feature ablations. These retrospective LOSO results are exploratory because previous project development exposed all split groups.
 3. **Frozen NRT shadow candidate:** `cyclora-position-ridge-track-only`, version `cyclora-position-ridge-v1-research`, implemented in `cycloneai/shadow_lab.py` and `models/shadow/cyclora-position-ridge-v1-research.json`. It predicts position displacement only, from four recent official track positions. It is permitted only in prospective shadow evaluation, not operational guidance.
 4. **Global track model:** `cyclora-global-track-ml`, version `ibtracs-global-track-v1`, trained from global IBTrACS storm histories. It predicts +6/+12/+24 positions and is now wired to a separate freshness-gated, append-only NRT shadow issuance/verification path. It has retrospective storm-held-out metrics but no established prospective NRT skill.
-5. **Experimental pattern/eye proxy:** grouped image/feature classification artifacts exist, but the project’s own data inventory says a project taxonomy is not assigned. This is not a validated cyclone-stage classifier or center detector.
+5. **IMD-compatible intensity model:** `cyclora-imd-intensity`, trained on New Delhi 3-minute IBTrACS winds, is wired into gated NRT shadow issuance and prospective matched-wind scoring. It only issues after four valid, approximately six-hourly fixes; it does not currently clear a conservative multi-split promotion bar. See `docs/IMD_INTENSITY_MODEL.md`.
+6. **Experimental pattern/eye proxy:** grouped image/feature classification artifacts exist, but the project’s own data inventory says a project taxonomy is not assigned. This is not a validated cyclone-stage classifier or center detector.
 
 ## Dataset and observations
 
@@ -35,6 +36,7 @@ Cyclora currently has several kinds of research models, not one universal operat
 | LOSO Ridge family | Four prior sequence steps; variants add historic environmental or compact satellite summary features | Historical future displacement and, for some variants, wind | 15 outer leave-one-storm-out folds; preprocessing fit within training folds; exploratory retrospective results | Research comparison only |
 | Frozen NRT Ridge v1 | Four official cyclone positions at −18, −12, −6 and 0 hours, converted to local tangent-plane position features | Position at +6/+12/+24; no wind | Fit on 9 training storms / 444 sequences; LOSO summary is retrospective, then separate gated prospective shadow validation | `SHADOW_VALIDATION`; not production |
 | Global IBTrACS track v1 | Four official fixes plus available wind/pressure history at approximately six-hour cadence | Center positions at +6/+12/+24, constant-velocity comparator, retrospective comparison values | 3,616 training storms and 928 storm-held-out storms; 1980–2025 IBTrACS archive | `SHADOW_VALIDATION`; prospective NRT verification now wired, not operational |
+| IMD intensity model | Four official fixes, midpoint of 3-minute sustained-wind range, cadence and motion history | Maximum sustained wind estimate at +6/+12/+24 kt, plus persistence comparator | 181/37 storm-group split and separate pre-2016/later-years split; New Delhi 3-minute IBTrACS | Trained shadow estimate; no lead clears conservative promotion bar; prospective skill unestablished |
 
 The neural model returns a `[batch, 3, 3]` tensor: three horizons by east displacement (km), north displacement (km), and wind (kt), after stored train-only normalization. This is a deterministic point output, not a probability distribution. Track-only models do not use imagery even though the product has satellite data.
 
@@ -75,7 +77,7 @@ That is real model inference in a research shadow pipeline, but it is **not a va
 7. **NRT inference?** Yes, gated shadow inference and append-only verification code exists for the position-history Ridge and global IBTrACS model. It remains ineligible when fixes are missing/stale. Operational NRT AI is still withheld.
 8. **AI track on NRT?** The UI draws a research line only when an eligible current-system issuance matches the selected source time. It remains absent while there is no eligible forecast. A single observation is only a point.
 9. **Uncertainty?** No calibrated NRT uncertainty. Phase-3 OOF radii are descriptive and cannot be labeled as live confidence.
-10. **Intensity?** Historical neural models estimate wind, but they have not been validated for NRT input semantics. NRT frozen Ridge has no wind output.
+10. **Intensity?** A separate New Delhi 3-minute-compatible trained model now estimates +6/+12/+24 maximum sustained wind when the strict input gate passes. Retrospective validation is lead-dependent and insufficient for operational promotion; prospective live skill remains unestablished. It is not trained for one-minute wind conventions or other basins.
 
 ## Reproduction commands already defined in the repository
 

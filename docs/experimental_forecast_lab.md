@@ -1,6 +1,14 @@
-# Experimental Forecast Lab and Prospective Shadow Validation
+# AI Forecast & Verification and Prospective Shadow Validation
 
 **Product boundary:** IMD/RSMC remains the official cyclone observation and forecast source. CycloraAI operational forecast status remains **WITHHELD**. Every CycloraAI result described here is **EXPERIMENTAL / RESEARCH — NOT OPERATIONAL GUIDANCE** and is not for warning or safety decisions.
+
+## Current trained inference models
+
+The global IBTrACS track model is `cyclora-global-track-ml` / `ibtracs-global-track-v1`. With four fresh, validated IMD/RSMC fixes at approximately six-hour cadence, it issues +6/+12/+24 position estimates and persists issue-time inputs and constant-velocity/persistence comparisons.
+
+The trained New Delhi intensity model is `cyclora-imd-3min-intensity` / `ibtracs-newdelhi-3min-hgb-v1`. It uses only four official positions and 3-minute sustained winds whose semantics match its New Delhi IBTrACS training subset. At live inference, an official wind range is represented by its midpoint. Its +6/+12/+24 wind estimates are persisted in the same append-only forecast record and may be verified against later time-matched 3-minute official reports. The complete evidence and limits are in [IMD_INTENSITY_MODEL.md](IMD_INTENSITY_MODEL.md).
+
+These are real trained models and real inference when input gates pass. They are still prospective research outputs: the current source history can have only one stale fix, and none has established live operational skill. Stale or incomplete data must produce no AI path. Keep official IMD/RSMC guidance as the only warning authority.
 
 ## Pre-implementation audit
 
@@ -27,7 +35,7 @@ Each LOSO horizon has 15 held-out storms. The frozen candidate is a modest posit
 | Environmental fields | NCEP/NCAR reanalysis summaries, including 850/200 hPa winds and MSLP | NOAA GFS model-cycle fields through NOMADS | **No:** reanalysis observation-like history vs forecast guidance | GFS initialization, valid and retrieved times differ; only runs available by issue can be considered | Often available as model guidance, not equivalent historical features; not used |
 | Official observation / verification | IBTrACS best-track position and intensity targets | Parsed official IMD/RSMC observed fixes; bulletins preserve source/retrieval time and explicit forecasts separately | Center coordinates align dimensionally; intensity semantics are not assumed compatible | Observation valid time is separate from source retrieval time | Current official fixes may be available; retrospective archive matching and full history remain incomplete |
 
-The chosen NRT model schema intentionally excludes satellite, SST, GFS, wind and pressure. This avoids pretending that similarly named but scientifically different feeds are interchangeable. Four real official positions must still exist; no interpolation, stale feed, experimental INSAT candidate, official future forecast point, GFS field, or later retrieval can satisfy that requirement.
+The position-history Ridge schema intentionally excludes satellite, SST, GFS, wind and pressure. The separate global IBTrACS track model may use available history wind/pressure features, and the New Delhi intensity model consumes only explicitly compatible 3-minute sustained winds. Neither model uses INSAT imagery, SST, GFS or official future forecast points as AI inputs. Four real official positions must still exist; no interpolation, stale feed, candidate screen, official future forecast point, environmental grid field, or later retrieval can satisfy that requirement.
 
 ## Model manifest and readiness
 
@@ -51,11 +59,11 @@ Each forecast stores its feature/schema and model versions, official system/prov
 
 All +6/+12/+24 horizons start as `PENDING`. Verification uses only later validated current IMD/RSMC observations for the same stable linked system; it never uses GFS or experimental satellite candidates as truth. A unique observation within ±30 minutes of the forecast valid time is matched to the nearest valid time; exact matches are preferred. If more than one candidate is equally near, the horizon stays pending. A 30-minute tolerance accommodates official synoptic/report timestamp rounding and is stored alongside the actual observation time. Track error is great-circle Haversine distance in km using the project radius 6371.0088 km. If there is no valid match after a 24-hour grace period, the horizon becomes `UNVERIFIED` with no metric.
 
-Wind verification is unavailable: this position-only model does not produce wind, and historical IBTrACS wind averaging semantics are not established as compatible with IMD's 3-minute sustained reports. No conversion is invented. CycloraAI and constant-velocity scorecards use the same verified forecast horizons; results are separated by model version. With no prospective cases, the actual prospective counters and metrics are zero/empty. The interface displays **Too few prospective cases for a reliable performance conclusion**. No threshold promotes the model automatically.
+Track and wind are verified separately. Track verification scores great-circle position error against later validated IMD/RSMC observations. Wind verification is attempted only when both the stored intensity estimate and matched official fix include the compatible 3-minute convention; the official range is reduced to its midpoint, so its interval width is not scored. No compatible later wind remains explicitly unscored. Metrics are separated by model version and require enough prospective cases for a meaningful conclusion; no automatic promotion occurs.
 
 ## UI, API and operational boundaries
 
-The app exposes the Experimental Forecast Lab from the NRT header, the historical workbench, and the command palette. It shows the separate IMD/RSMC operational owner, withheld CycloraAI operational state, actual input-gate reasons, frozen model manifest, persisted counts, forecasts and baseline coordinates, pending/verified/unverified states, and version-isolated prospective scorecards. Future CycloraAI points are named **Experimental research forecast** and carry **Not for warning or safety decisions**. If no forecasts exist, the UI says so rather than rendering invented future points. Official tracks/forecast lines stay separate from research records.
+The app exposes AI Forecast & Verification from the NRT header, historical workbench, and command palette. It shows the separate IMD/RSMC guidance owner, actual input-gate reasons, frozen model manifests, persisted counts, track forecasts and baselines, wind estimates, pending/verified/unverified states, and version-isolated prospective scorecards. AI track and intensity estimates carry clear research and not-official guidance labels. If no forecast exists, the UI says why instead of drawing invented future points. Official tracks and forecasts stay separate from AI records.
 
 Read-only APIs:
 
@@ -72,7 +80,7 @@ The refresh path is the only production issuance/verification trigger. It reuses
 - No prospective forecast has been issued yet because current parsed NRT official history has fewer than four six-hourly validated fixes (or otherwise fails the time/freshness gate). This is a real input limitation, not a fake “running” demo.
 - Historical LOSO includes previously exposed split groups and has modest mean differences; it is exploratory and may be optimistic.
 - Position-only generalization from IBTrACS best-track fixes to IMD bulletins is not independently established. This is exactly what the shadow series must measure.
-- Wind, pressure, imagery, SST and GFS are not silently adapted into the model.
+- INSAT imagery, SST and GFS are not silently adapted into these track/intensity models; intensity inference requires the matching New Delhi 3-minute wind convention.
 - Exact long-term system linking depends on overlap of official forecast waypoints in the existing conservative parser. Unlinked reports remain separate; no identity is guessed.
 - The Lab is not a warning system and no result automatically changes operational status.
 

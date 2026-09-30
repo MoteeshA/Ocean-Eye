@@ -4,7 +4,7 @@ import unittest
 from fastapi.testclient import TestClient
 from cycloneai.api.app import create_app
 from cycloneai.models.global_track import forecast
-from cycloneai.shadow_lab import issue_global_track_forecast, list_forecasts, verify_pending
+from cycloneai.shadow_lab import issue_global_track_forecast, list_forecasts, prospective_metrics, verify_pending
 from datetime import datetime, timedelta, timezone
 import tempfile
 import shutil
@@ -72,8 +72,13 @@ class GlobalTrackForecastTests(unittest.TestCase):
             fixes.append({**point, "provider": "India Meteorological Department / RSMC New Delhi",
                           "source_url": "https://example.test/bulletin.pdf",
                           "retrieved_at": (observed + timedelta(minutes=1)).isoformat().replace("+00:00", "Z")})
+        for fix in fixes[:-1]:
+            fix["max_wind"] = {"minimum": 42, "maximum": 46, "unit": "kt",
+                               "averaging_period": "3-minute sustained (IMD convention)"}
         storm = {**fixes[-1], "id": "storm-1", "system_id": "storm-1", "status": "CURRENT",
-                 "max_wind": {"maximum": 50, "unit": "kt"}, "recent_official_fixes": fixes[:-1]}
+                 "max_wind": {"minimum": 48, "maximum": 52, "unit": "kt",
+                              "averaging_period": "3-minute sustained (IMD convention)"},
+                 "recent_official_fixes": fixes[:-1]}
         feed = {"status": "AVAILABLE", "provider": "India Meteorological Department / RSMC New Delhi",
                 "source_url": storm["source_url"], "retrieved_at": now.isoformat().replace("+00:00", "Z"),
                 "storms": [storm]}
@@ -88,12 +93,18 @@ class GlobalTrackForecastTests(unittest.TestCase):
             self.assertEqual(len(saved), 1)
             self.assertEqual(len(saved[0]["horizons"]), 6)  # three forecasts, each with two named baselines
             self.assertEqual(len(saved[0]["provenance"]), 4)
+            self.assertEqual(saved[0]["input_snapshot_json"]["intensity_model_version"], "ibtracs-newdelhi-3min-hgb-v1")
+            self.assertTrue(all(row["predicted_wind_kt"] is not None for row in saved[0]["horizons"]))
+            self.assertTrue(all("prospective wind verification pending" in row["wind_status"].lower()
+                                for row in saved[0]["horizons"]))
 
             verify_time = anchor_time + timedelta(hours=6, minutes=10)
             verify_fix = {"observation_time": (anchor_time + timedelta(hours=6)).isoformat().replace("+00:00", "Z"),
                           "latitude": 16.9, "longitude": 67.5,
                           "provider": "India Meteorological Department / RSMC New Delhi",
                           "source_url": storm["source_url"],
+                          "max_wind": {"minimum": 52, "maximum": 58, "unit": "km/h",
+                                       "averaging_period": "3-minute sustained (IMD convention)"},
                           "retrieved_at": (anchor_time + timedelta(hours=6, minutes=1)).isoformat().replace("+00:00", "Z"),
                           "validated": True, "system_id": "storm-1"}
             verify_feed = {**feed, "retrieved_at": verify_time.isoformat().replace("+00:00", "Z"),
@@ -104,6 +115,11 @@ class GlobalTrackForecastTests(unittest.TestCase):
             h6 = next(row for row in refreshed["horizons"] if row["horizon_hours"] == 6)
             self.assertEqual(h6["verified_status"], "VERIFIED")
             self.assertIsNotNone(h6["track_error_km"])
+            self.assertIsNotNone(h6["wind_error_kt"])
+            metric = next(row for row in prospective_metrics(db_path)["by_horizon"]
+                          if row["model_id"] == "cyclora-global-track-ml" and row["horizon_hours"] == 6)
+            self.assertEqual(metric["wind_verified_n"], 1)
+            self.assertIsNotNone(metric["wind_mae_kt"])
 
     def test_nrt_systems_route_issues_only_from_a_fresh_four_fix_official_feed(self):
         now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
@@ -114,7 +130,8 @@ class GlobalTrackForecastTests(unittest.TestCase):
                           "longitude": lon, "provider": "India Meteorological Department / RSMC New Delhi",
                           "source_url": "https://example.test/official.pdf",
                           "retrieved_at": (observed + timedelta(minutes=1)).isoformat().replace("+00:00", "Z"),
-                          "max_wind": {"maximum": 50 + index, "unit": "kt"}, "pressure_hpa": 990 - index})
+                          "max_wind": {"minimum": 48 + index, "maximum": 52 + index, "unit": "kt",
+                                       "averaging_period": "3-minute sustained (IMD convention)"}, "pressure_hpa": 990 - index})
         storm = {**fixes[-1], "id": "nrt-storm", "system_id": "nrt-storm", "name": "TEST",
                  "status": "CURRENT", "recent_official_fixes": fixes[:-1],
                  "official_forecast": []}
@@ -125,6 +142,7 @@ class GlobalTrackForecastTests(unittest.TestCase):
             root = Path(temp)
             for relative in ("models/global_track", "artifacts/global_track", "models/shadow",
                              "artifacts/evaluation/storm_loso", "models/nrt_intensity", "artifacts/nrt_intensity",
+                             "models/imd_intensity", "artifacts/imd_intensity",
                              "cycloneai/resources"):
                 source = ROOT / relative
                 destination = root / relative
@@ -145,6 +163,8 @@ class GlobalTrackForecastTests(unittest.TestCase):
             self.assertEqual([point["horizon_hours"] for point in issued["horizons"]], [6, 12, 24])
             self.assertEqual(len(issued["constant_velocity_horizons"]), 3)
             self.assertEqual(issued["readiness"], "PROSPECTIVE SHADOW VALIDATION · NOT OPERATIONAL")
+            self.assertEqual(issued["intensity"]["model_version"], "ibtracs-newdelhi-3min-hgb-v1")
+            self.assertEqual([point["horizon_hours"] for point in issued["intensity"]["horizons"]], [6, 12, 24])
             self.assertTrue(any(row["forecast_id"] == issued["forecast_id"] for row in body["shadow_forecasts"]))
 
 

@@ -17,8 +17,8 @@ describe('Mission Control forecast boundary',()=>{
   render(<MissionControl pulse={{providerState:'STALE'} as any} currentCount={0} lastKnownCount={0} onClose={()=>{}} onNrt={()=>{}} onCatalog={()=>{}} onResearch={()=>{}} onPulse={()=>{}} onForecastLab={onForecastLab}/>);
   expect(await screen.findByText('WAITING · NO ELIGIBLE OFFICIAL INPUT')).toBeInTheDocument();
   expect(screen.getByText('Official IMD/RSMC feed is STALE; latest fix is 35 hours old.')).toBeInTheDocument();
-  expect(screen.getByText('WITHHELD')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:/OPEN EXPERIMENTAL FORECAST LAB/i}));
+  expect(screen.getByText('TRAINED MODELS · NRT INPUT GATED')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:/OPEN AI FORECAST & VERIFICATION/i}));
   expect(onForecastLab).toHaveBeenCalledOnce();
  });
 });

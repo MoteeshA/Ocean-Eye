@@ -1,0 +1,189 @@
+{
+  "model_id": "cyclora-imd-3min-intensity",
+  "model_version": "ibtracs-newdelhi-3min-hgb-v1",
+  "feature_names": [
+    "tminus18h_north_km",
+    "tminus18h_east_km",
+    "tminus18h_wind_kt",
+    "tminus12h_north_km",
+    "tminus12h_east_km",
+    "tminus12h_wind_kt",
+    "tminus6h_north_km",
+    "tminus6h_east_km",
+    "tminus6h_wind_kt",
+    "tanchor_north_km",
+    "tanchor_east_km",
+    "tanchor_wind_kt",
+    "anchor_latitude",
+    "anchor_longitude_sin",
+    "anchor_longitude_cos",
+    "wind_change_18h_kt",
+    "wind_change_12h_kt",
+    "wind_change_6h_kt",
+    "gap_1_hours",
+    "gap_2_hours",
+    "gap_3_hours"
+  ],
+  "training_storm_count": 181,
+  "training_sequence_count": 2358,
+  "heldout_storm_count": 37,
+  "heldout_sequence_count": 440,
+  "horizons": {
+    "6": {
+      "holdout": {
+        "sample_count": 440,
+        "storm_count": 37,
+        "mae_kt": 3.652,
+        "persistence_mae_kt": 3.689,
+        "improvement_over_persistence_kt": 0.036,
+        "mean_of_storm_mae_kt": 3.666,
+        "persistence_mean_of_storm_mae_kt": 3.378,
+        "storms_model_beats_persistence": 10,
+        "storm_mean_gain_bootstrap_95pct_kt": [
+          -0.786,
+          0.257
+        ],
+        "absolute_error_p80_kt": 5.363
+      }
+    },
+    "12": {
+      "holdout": {
+        "sample_count": 440,
+        "storm_count": 37,
+        "mae_kt": 6.196,
+        "persistence_mae_kt": 7.159,
+        "improvement_over_persistence_kt": 0.963,
+        "mean_of_storm_mae_kt": 6.235,
+        "persistence_mean_of_storm_mae_kt": 6.441,
+        "storms_model_beats_persistence": 12,
+        "storm_mean_gain_bootstrap_95pct_kt": [
+          -0.711,
+          1.144
+        ],
+        "absolute_error_p80_kt": 9.558
+      }
+    },
+    "24": {
+      "holdout": {
+        "sample_count": 440,
+        "storm_count": 37,
+        "mae_kt": 10.89,
+        "persistence_mae_kt": 14.409,
+        "improvement_over_persistence_kt": 3.519,
+        "mean_of_storm_mae_kt": 10.488,
+        "persistence_mean_of_storm_mae_kt": 12.587,
+        "storms_model_beats_persistence": 18,
+        "storm_mean_gain_bootstrap_95pct_kt": [
+          0.446,
+          3.903
+        ],
+        "absolute_error_p80_kt": 16.97
+      }
+    }
+  },
+  "validation": {
+    "6": {
+      "sample_count": 440,
+      "storm_count": 37,
+      "mae_kt": 3.652,
+      "persistence_mae_kt": 3.689,
+      "improvement_over_persistence_kt": 0.036,
+      "mean_of_storm_mae_kt": 3.666,
+      "persistence_mean_of_storm_mae_kt": 3.378,
+      "storms_model_beats_persistence": 10,
+      "storm_mean_gain_bootstrap_95pct_kt": [
+        -0.786,
+        0.257
+      ],
+      "absolute_error_p80_kt": 5.363
+    },
+    "12": {
+      "sample_count": 440,
+      "storm_count": 37,
+      "mae_kt": 6.196,
+      "persistence_mae_kt": 7.159,
+      "improvement_over_persistence_kt": 0.963,
+      "mean_of_storm_mae_kt": 6.235,
+      "persistence_mean_of_storm_mae_kt": 6.441,
+      "storms_model_beats_persistence": 12,
+      "storm_mean_gain_bootstrap_95pct_kt": [
+        -0.711,
+        1.144
+      ],
+      "absolute_error_p80_kt": 9.558
+    },
+    "24": {
+      "sample_count": 440,
+      "storm_count": 37,
+      "mae_kt": 10.89,
+      "persistence_mae_kt": 14.409,
+      "improvement_over_persistence_kt": 3.519,
+      "mean_of_storm_mae_kt": 10.488,
+      "persistence_mean_of_storm_mae_kt": 12.587,
+      "storms_model_beats_persistence": 18,
+      "storm_mean_gain_bootstrap_95pct_kt": [
+        0.446,
+        3.903
+      ],
+      "absolute_error_p80_kt": 16.97
+    }
+  },
+  "temporal_validation": {
+    "6": {
+      "train_storm_count": 144,
+      "train_sequence_count": 1654,
+      "test_storm_count": 74,
+      "test_sequence_count": 1144,
+      "test_period_start_year": 2016,
+      "mae_kt": 3.859,
+      "persistence_mae_kt": 3.601,
+      "mean_of_storm_mae_gain_kt": -0.506,
+      "storm_mean_gain_bootstrap_95pct_kt": [
+        -0.815,
+        -0.184
+      ],
+      "storms_model_beats_persistence": 20
+    },
+    "12": {
+      "train_storm_count": 144,
+      "train_sequence_count": 1654,
+      "test_storm_count": 74,
+      "test_sequence_count": 1144,
+      "test_period_start_year": 2016,
+      "mae_kt": 6.606,
+      "persistence_mae_kt": 7.225,
+      "mean_of_storm_mae_gain_kt": -0.256,
+      "storm_mean_gain_bootstrap_95pct_kt": [
+        -0.9,
+        0.439
+      ],
+      "storms_model_beats_persistence": 26
+    },
+    "24": {
+      "train_storm_count": 144,
+      "train_sequence_count": 1654,
+      "test_storm_count": 74,
+      "test_sequence_count": 1144,
+      "test_period_start_year": 2016,
+      "mae_kt": 12.301,
+      "persistence_mae_kt": 14.301,
+      "mean_of_storm_mae_gain_kt": 0.489,
+      "storm_mean_gain_bootstrap_95pct_kt": [
+        -0.735,
+        1.764
+      ],
+      "storms_model_beats_persistence": 37
+    }
+  },
+  "limitations": [
+    "Training and fixed holdout include only IBTrACS rows attributed to New Delhi with 3-minute sustained winds.",
+    "Fixed 20% SHA-256 storm holdout is retrospective; it does not establish prospective live skill.",
+    "Bulletin wind ranges are represented by their midpoint at inference; this choice adds uncertainty.",
+    "This model predicts maximum sustained wind only; it does not issue official intensity classifications or warnings.",
+    "No +48-hour output or calibrated prediction interval is provided."
+  ],
+  "artifact_sha256": "7f41f20aef987d22c26377dbb238eae5389b4c019658d5e8b0e0b59906c65ff7",
+  "training_source": "IBTrACS v04r01, reporting_agency=newdelhi, wind_averaging_period=3-minute",
+  "training_method": "HistGradientBoostingRegressor, train-only imputation, fixed whole-storm hash holdout",
+  "holdout_rule": "SHA256(sid) bucket 0/5, fixed for model version"
+}

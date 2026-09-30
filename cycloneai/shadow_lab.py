@@ -35,6 +35,8 @@ VERIFICATION_TOLERANCE_MINUTES = 30
 MAX_LATEST_FIX_AGE_MINUTES = 30
 UNVERIFIED_GRACE_HOURS = 24
 GLOBAL_TRACK_SCHEMA_VERSION = "global-track-ibtracs-v1-four-official-fixes"
+INTENSITY_MODEL_ID = "cyclora-imd-3min-intensity"
+INTENSITY_MODEL_VERSION = "ibtracs-newdelhi-3min-hgb-v1"
 
 
 def _dt(value: str | datetime) -> datetime:
@@ -166,6 +168,26 @@ def initialize(db_path: str | Path, project_root: str | Path) -> None:
             }
             db.execute("INSERT OR IGNORE INTO model_registry VALUES(?,?,?,?)",
                        (GLOBAL_TRACK_MODEL_ID, GLOBAL_TRACK_MODEL_VERSION, json.dumps(manifest, sort_keys=True), _iso(datetime.now(timezone.utc))))
+        from cycloneai.models.imd_intensity import ARTIFACT as INTENSITY_ARTIFACT, MANIFEST as INTENSITY_MANIFEST
+        intensity_artifact_path = Path(project_root) / INTENSITY_ARTIFACT
+        intensity_manifest_path = Path(project_root) / INTENSITY_MANIFEST
+        if intensity_artifact_path.exists() and intensity_manifest_path.exists():
+            intensity_metrics = json.loads(intensity_manifest_path.read_text())
+            db.execute("INSERT OR IGNORE INTO model_registry VALUES(?,?,?,?)",
+                (INTENSITY_MODEL_ID, INTENSITY_MODEL_VERSION,
+                 json.dumps({"model_id": INTENSITY_MODEL_ID, "model_version": INTENSITY_MODEL_VERSION,
+                     "training_source": intensity_metrics.get("training_source"),
+                     "training_method": intensity_metrics.get("training_method"),
+                     "training_storm_count": intensity_metrics.get("training_storm_count"),
+                     "training_sequence_count": intensity_metrics.get("training_sequence_count"),
+                     "heldout_storm_count": intensity_metrics.get("heldout_storm_count"),
+                     "heldout_sequence_count": intensity_metrics.get("heldout_sequence_count"),
+                     "horizons_hours": [6, 12, 24], "artifact_sha256": intensity_metrics.get("artifact_sha256"),
+                     "historical_holdout_metrics": intensity_metrics.get("validation"),
+                     "temporal_validation": intensity_metrics.get("temporal_validation"),
+                     "readiness_state": "PROSPECTIVE_SHADOW_VALIDATION",
+                     "readiness_note": "Trained NRT-compatible research estimate; prospective skill not established."}, sort_keys=True),
+                 _iso(datetime.now(timezone.utc))))
 
 
 def _historical_summary(project_root: str | Path) -> dict[str, Any]:
@@ -211,10 +233,22 @@ def _official_fixes(feed: dict[str, Any], storm: dict[str, Any]) -> list[dict[st
     for row in rows:
         if row.get("latitude") is None or row.get("longitude") is None or not row.get("observation_time"):
             continue
+        max_wind = row.get("max_wind") or {}
+        unit = str(max_wind.get("unit") or "").lower()
+        minimum, maximum = max_wind.get("minimum"), max_wind.get("maximum")
+        def to_kt(value):
+            if value is None: return None
+            if unit in ("kt", "knot", "knots"): return float(value)
+            if unit in ("km/h", "kmh", "kph"): return float(value) / 1.852
+            if unit in ("mph", "mi/h"): return float(value) / 1.15078
+            return None
+        wind_midpoint = None if minimum is None or maximum is None else (to_kt(minimum) + to_kt(maximum)) / 2 if to_kt(minimum) is not None and to_kt(maximum) is not None else None
         result.append({"observation_time": row["observation_time"], "latitude": float(row["latitude"]),
             "longitude": float(row["longitude"]), "provider": OFFICIAL_PROVIDER,
             "source_url": row.get("source_url") or feed.get("source_url"), "retrieved_at": row.get("retrieved_at") or retrieved,
-            "validated": True, "system_id": storm.get("system_id") or storm.get("id") or storm.get("provider_id") or storm.get("name") or storm.get("classification")})
+            "wind_kt": wind_midpoint, "wind_averaging_period": max_wind.get("averaging_period"),
+            "pressure_hpa": row.get("pressure_hpa"), "validated": True,
+            "system_id": storm.get("system_id") or storm.get("id") or storm.get("provider_id") or storm.get("name") or storm.get("classification")})
     return sorted(result, key=lambda x: x["observation_time"])
 
 
@@ -390,22 +424,51 @@ def issue_global_track_forecast(db_path: str | Path, project_root: str | Path,
         wind = (float(value) if unit in ("kt", "knot", "knots") else
                 float(value) / 1.852 if unit in ("km/h", "kmh", "kph") else
                 float(value) / 1.15078 if unit in ("mph", "mi/h") else None) if value is not None else None
+        minimum = max_wind.get("minimum")
+        if minimum is None:
+            intensity_wind = wind
+        else:
+            minimum_kt = (float(minimum) if unit in ("kt", "knot", "knots") else
+                          float(minimum) / 1.852 if unit in ("km/h", "kmh", "kph") else
+                          float(minimum) / 1.15078 if unit in ("mph", "mi/h") else None)
+            intensity_wind = (None if wind is None or minimum_kt is None
+                              else (wind + minimum_kt) / 2)
         normalized.append({"observation_time": fix["observation_time"], "latitude": fix["latitude"],
                            "longitude": fix["longitude"], "wind_kt": wind,
+                           "intensity_wind_kt": intensity_wind,
+                           "wind_averaging_period": max_wind.get("averaging_period"),
                            "pressure_hpa": source.get("pressure_hpa")})
     try:
         prediction = global_track_forecast(normalized, project_root, issued_at=now)
     except (ValueError, OSError, KeyError) as exc:
         return {"issued": False, "status": "MODEL_UNAVAILABLE", "reason": str(exc), "eligibility": gate}
 
+    try:
+        from cycloneai.models.imd_intensity import forecast as imd_intensity_forecast, MANIFEST as INTENSITY_MANIFEST
+        intensity = imd_intensity_forecast(normalized, project_root)
+        intensity_manifest = json.loads((Path(project_root) / INTENSITY_MANIFEST).read_text())
+        intensity_outputs = {int(row["horizon_hours"]): row for row in intensity["horizons"]}
+        intensity_state = "RESEARCH ESTIMATE · PROSPECTIVE WIND VERIFICATION PENDING"
+    except (ValueError, OSError, KeyError) as exc:
+        intensity = {"status": "UNAVAILABLE", "reason": str(exc)}
+        intensity_outputs = {}
+        intensity_manifest = {}
+        intensity_state = "UNAVAILABLE · NO WIND ESTIMATE ISSUED"
+
     initialize(db_path, project_root)
     system_id = str(fixes[-1]["system_id"])
     source_time = fixes[-1]["observation_time"]
     forecast_id = _canonical_hash([OFFICIAL_PROVIDER, system_id, source_time, GLOBAL_TRACK_MODEL_VERSION])[:32]
     snapshot = {"provider": OFFICIAL_PROVIDER, "system_id": system_id, "issue_time": _iso(now),
-        "observations": [{k: fix[k] for k in ("observation_time", "latitude", "longitude", "provider", "source_url", "retrieved_at", "validated", "system_id")} for fix in fixes],
+        "observations": [{**{k: fix[k] for k in ("observation_time", "latitude", "longitude", "provider", "source_url", "retrieved_at", "validated", "system_id")},
+            "track_wind_kt": normalized[index]["wind_kt"], "intensity_wind_midpoint_kt": normalized[index]["intensity_wind_kt"],
+            "wind_averaging_period": (by_time.get(str(fix["observation_time"]), {}).get("max_wind") or {}).get("averaging_period")}
+            for index, fix in enumerate(fixes)],
         "model_id": GLOBAL_TRACK_MODEL_ID, "model_version": GLOBAL_TRACK_MODEL_VERSION,
         "feature_schema_version": GLOBAL_TRACK_SCHEMA_VERSION, "wind_inputs_available": any(x["wind_kt"] is not None for x in normalized),
+        "intensity_model_id": intensity.get("model_id"), "intensity_model_version": intensity.get("model_version"),
+        "intensity_model_sha256": intensity_manifest.get("artifact_sha256"),
+        "intensity_forecast": intensity,
         "gfs_used": False, "satellite_used": False, "sst_used": False}
     with _connect(db_path) as db:
         manifest = db.execute("SELECT manifest_json FROM model_registry WHERE model_id=? AND model_version=?",
@@ -422,14 +485,18 @@ def issue_global_track_forecast(db_path: str | Path, project_root: str | Path,
             for index, fix in enumerate(fixes):
                 db.execute("INSERT INTO input_provenance VALUES(?,?,?,?,?,?,?)",
                     (forecast_id, index, OFFICIAL_PROVIDER, fix["observation_time"], fix["retrieved_at"],
-                     _canonical_hash(fix), "latitude/longitude degrees"))
+                     _canonical_hash({**fix, "track_wind_kt": normalized[index]["wind_kt"],
+                                      "intensity_wind_midpoint_kt": normalized[index]["intensity_wind_kt"]}),
+                     "position degrees; wind kt (IBTrACS track source value and IMD range midpoint)"))
             anchor = normalized[-1]
             cv_points = {point["horizon_hours"]: point for point in prediction["constant_velocity_horizons"]}
             for point in prediction["horizons"]:
                 lead = int(point["horizon_hours"])
+                wind = intensity_outputs.get(lead)
                 db.execute("INSERT INTO forecast_horizons VALUES(?,?,?,?,?,?,?,?)",
                     (forecast_id, lead, point["valid_time"], point["predicted_latitude"], point["predicted_longitude"],
-                     None, "UNAVAILABLE · track-only model", "PENDING"))
+                     wind.get("predicted_wind_kt") if wind else None,
+                     intensity_state if wind else "UNAVAILABLE · no compatible intensity estimate", "PENDING"))
                 cv = cv_points[lead]
                 db.execute("INSERT INTO baseline_outputs VALUES(?,?,?,?,?)",
                     (forecast_id, lead, "constant_velocity", cv["predicted_latitude"], cv["predicted_longitude"]))
@@ -439,11 +506,7 @@ def issue_global_track_forecast(db_path: str | Path, project_root: str | Path,
     prediction["system_id"] = system_id
     prediction["overall_status"] = "PENDING"
     prediction["readiness"] = "PROSPECTIVE SHADOW VALIDATION · NOT OPERATIONAL"
-    try:
-        from cycloneai.models.live_intensity import forecast as live_intensity_forecast
-        prediction["intensity"] = live_intensity_forecast(normalized, project_root)
-    except (ValueError, OSError, KeyError) as exc:
-        prediction["intensity"] = {"status": "UNAVAILABLE", "reason": str(exc)}
+    prediction["intensity"] = intensity
     return {"issued": existing is None, "status": "PENDING" if existing is None else "ALREADY_ISSUED",
             "forecast_id": forecast_id, "prediction": prediction, "eligibility": gate}
 
@@ -481,17 +544,22 @@ def verify_pending(db_path: str | Path, feed: dict[str, Any], now: datetime | No
             if matching:
                 # The nearest valid-time observation is the deterministic match.
                 obs=matching[0]
-                predicted=db.execute("SELECT predicted_latitude,predicted_longitude FROM forecast_horizons WHERE forecast_id=? AND horizon_hours=?",
+                predicted=db.execute("SELECT predicted_latitude,predicted_longitude,predicted_wind_kt,wind_status FROM forecast_horizons WHERE forecast_id=? AND horizon_hours=?",
                     (row["forecast_id"],row["horizon_hours"])).fetchone()
                 baselines=db.execute("SELECT baseline_id,latitude,longitude FROM baseline_outputs WHERE forecast_id=? AND horizon_hours=?",
                     (row["forecast_id"],row["horizon_hours"])).fetchall()
                 errors={b["baseline_id"]:_great_circle_km(b["latitude"],b["longitude"],obs["latitude"],obs["longitude"]) for b in baselines}
                 error=_great_circle_km(predicted[0],predicted[1],obs["latitude"],obs["longitude"])
+                wind_error = (abs(float(predicted[2]) - float(obs["wind_kt"]))
+                    if predicted[2] is not None and obs.get("wind_kt") is not None
+                    and str(obs.get("wind_averaging_period") or "").lower().startswith("3-minute") else None)
+                wind_status = ("VERIFIED · 3-minute IMD range midpoint; interval information is not scored"
+                    if wind_error is not None else
+                    "UNAVAILABLE · matched official fix lacks a compatible 3-minute sustained-wind range")
                 db.execute("INSERT OR IGNORE INTO verifications VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (row["forecast_id"],row["horizon_hours"],"VERIFIED",obs["observation_time"],obs["retrieved_at"],
                      obs["provider"],obs["source_url"],obs["latitude"],obs["longitude"],error,
-                     errors.get("constant_velocity"),errors.get("position_persistence"),None,
-                     "Wind verification unavailable: model wind unsupported and averaging-period compatibility not established."))
+                     errors.get("constant_velocity"),errors.get("position_persistence"),wind_error,wind_status))
                 db.execute("UPDATE forecast_horizons SET verification_status='VERIFIED' WHERE forecast_id=? AND horizon_hours=?",
                     (row["forecast_id"],row["horizon_hours"]))
                 counts["verified"]+=1
@@ -522,8 +590,8 @@ def lab_status(db_path: str | Path, project_root: str | Path, feed: dict[str, An
         unverified=db.execute("SELECT COUNT(*) n FROM forecast_horizons WHERE verification_status='UNVERIFIED'").fetchone()[0]
         manifest=[json.loads(row["manifest_json"]) for row in models]
     eligible=assess_eligibility(feed or {},(feed or {}).get("storms",[None])[0] if (feed or {}).get("storms") else None) if feed is not None else None
-    return {"title":"Experimental Forecast Lab","operational_guidance":"IMD/RSMC official guidance",
-        "cyclora_operational_status":"WITHHELD","label":"EXPERIMENTAL / RESEARCH — NOT OPERATIONAL GUIDANCE",
+    return {"title":"AI Forecast & Verification","operational_guidance":"IMD/RSMC official guidance",
+        "cyclora_operational_status":"WITHHELD","label":"RESEARCH MODEL OUTPUT · NOT OFFICIAL GUIDANCE",
         "models":manifest,"eligible_input":eligible,"counts":{"forecasts_issued":forecasts,"horizons_pending":pending,
             "horizons_verified":verified,"horizons_unverified":unverified},
         "small_sample_warning":"Too few prospective cases for a reliable performance conclusion."}
@@ -545,8 +613,9 @@ def prospective_metrics(db_path: str | Path) -> dict[str, Any]:
         output=[]
         for version in versions:
             for lead in HORIZONS:
-                rows=db.execute("SELECT v.track_error_km,v.constant_velocity_error_km,v.persistence_error_km FROM forecasts f JOIN verifications v USING(forecast_id) WHERE f.model_id=? AND f.model_version=? AND v.horizon_hours=? AND v.status='VERIFIED' AND v.track_error_km IS NOT NULL AND v.constant_velocity_error_km IS NOT NULL AND v.persistence_error_km IS NOT NULL",(version["model_id"],version["model_version"],lead)).fetchall()
+                rows=db.execute("SELECT v.track_error_km,v.constant_velocity_error_km,v.persistence_error_km,v.wind_error_kt FROM forecasts f JOIN verifications v USING(forecast_id) WHERE f.model_id=? AND f.model_version=? AND v.horizon_hours=? AND v.status='VERIFIED' AND v.track_error_km IS NOT NULL AND v.constant_velocity_error_km IS NOT NULL AND v.persistence_error_km IS NOT NULL",(version["model_id"],version["model_version"],lead)).fetchall()
                 ai=[r[0] for r in rows]; cv=[r[1] for r in rows]; persistence=[r[2] for r in rows]
+                wind_errors=[r[3] for r in rows if r[3] is not None]
                 output.append({"model_id":version["model_id"],"model_version":version["model_version"],"horizon_hours":lead,
                     "matched_n":len(ai),"cyclora_mean_track_error_km":float(np.mean(ai)) if ai else None,
                     "cyclora_median_track_error_km":float(np.median(ai)) if ai else None,
@@ -556,7 +625,10 @@ def prospective_metrics(db_path: str | Path) -> dict[str, Any]:
                     "position_persistence_median_track_error_km":float(np.median(persistence)) if persistence else None,
                     "cyclora_lower_error_fraction":float(np.mean(np.asarray(ai)<np.asarray(cv))) if ai else None,
                     "cyclora_lower_error_fraction_vs_persistence":float(np.mean(np.asarray(ai)<np.asarray(persistence))) if ai else None,
-                    "wind_mae_kt":None,"wind_status":"UNAVAILABLE · unsupported/incompatible semantics"})
+                    "wind_verified_n":len(wind_errors),
+                    "wind_mae_kt":float(np.mean(wind_errors)) if wind_errors else None,
+                    "wind_status":("VERIFIED · IMD 3-minute range midpoint" if wind_errors
+                                   else "PENDING · no compatible 3-minute prospective wind verification")})
     return {"versions":versions,"by_horizon":output,
         "warning":"Too few prospective cases for a reliable performance conclusion."}
 
