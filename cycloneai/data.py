@@ -34,6 +34,31 @@ def assert_storm_split_integrity(splits: pd.DataFrame, sequences: pd.DataFrame) 
         raise ValueError("A storm is assigned to more than one split")
 
 
+def resolve_dataset_path(value: Any, root: str | Path) -> str:
+    """Resolve stored source paths against the checkout after relocations.
+
+    Older dataset manifests contain machine-specific absolute paths. When such
+    a path points into this repository's ``data`` tree, anchor it to ``root``;
+    new manifests may store repository-relative paths directly.
+    """
+    if value is None or (isinstance(value, float) and np.isnan(value)):
+        return ""
+    text = str(value).strip()
+    if not text:
+        return ""
+    path = Path(text)
+    root = Path(root)
+    if path.is_absolute():
+        parts = path.parts
+        if "data" in parts:
+            candidate = root.joinpath(*parts[parts.index("data"):])
+            if candidate.exists():
+                return str(candidate)
+        return str(path)
+    candidate = root / path
+    return str(candidate) if candidate.exists() else str(path)
+
+
 class TrainOnlyStandardizer:
     """Median-impute and standardize only after explicit TRAIN-only fit."""
     def __init__(self):
@@ -97,6 +122,10 @@ class CycloneSequenceDataset:
             self.sequences = pd.read_csv(self.root / "data/metadata/sequence_index.csv")
             self.splits = pd.read_csv(self.root / "data/metadata/splits.csv")
             assert_storm_split_integrity(self.splits, self.sequences)
+        for frame in (self.observations, self.sequences):
+            for column in frame.columns:
+                if column.endswith("_path"):
+                    frame[column] = frame[column].map(lambda value: resolve_dataset_path(value, self.root))
         if not include_incomplete:
             self.sequences = self.sequences[self.sequences.sequence_status == "READY"]
         self.sequences = self.sequences.reset_index(drop=True)

@@ -5,6 +5,10 @@ from pathlib import Path
 from typing import Optional, Any
 import copy
 import time
+import asyncio
+import logging
+import os
+from contextlib import asynccontextmanager
 
 import pandas as pd
 from fastapi import BackgroundTasks, FastAPI, HTTPException, UploadFile, File, Form
@@ -41,10 +45,48 @@ class TrackForecastRequest(BaseModel):
 
 def create_app(root: str | Path | None = None, service: ReplayService | None = None) -> FastAPI:
     project_root = Path(root) if root else Path(__file__).resolve().parents[2]
+    nrt_cache = project_root / "data" / "nrt_cache"
+    collector_interval = max(60, int(os.getenv("OCEAN_EYE_SHADOW_POLL_SECONDS", "900")))
+    collector_default = "0" if root is not None else "1"
+    collector_state: dict[str, Any] = {"enabled": os.getenv("OCEAN_EYE_SHADOW_COLLECTOR", collector_default).lower() not in {"0", "false", "no"},
+                                      "last_poll_at": None, "last_status": "NOT_STARTED", "last_error": None}
+
+    async def collect_shadow_evidence() -> None:
+        """Poll official fixes in the server lifecycle so shadow verification
+        continues when no browser tab is open. Issuance remains eligibility-gated.
+        """
+        while True:
+            try:
+                feed = await asyncio.to_thread(IMDPublicBulletinProvider(nrt_cache).latest)
+                result = await asyncio.to_thread(process_official_feed,
+                    nrt_cache / "shadow_validation.sqlite3", project_root, feed)
+                collector_state.update(last_poll_at=iso(utc_now()), last_status=feed.get("status", "UNKNOWN"),
+                                       last_error=None, last_issuance_count=len(result.get("global_track_issuance", [])))
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logging.getLogger(__name__).exception("Ocean-Eye shadow collector poll failed")
+                collector_state.update(last_poll_at=iso(utc_now()), last_status="ERROR", last_error=str(exc))
+            await asyncio.sleep(collector_interval)
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        task = asyncio.create_task(collect_shadow_evidence()) if collector_state["enabled"] else None
+        try:
+            yield
+        finally:
+            if task is not None:
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+
     app = FastAPI(title="Ocean-Eye Historical Replay API", version="4.0.0",
                   description="Historical research/demo API. Not an operational warning system.")
+    app.router.lifespan_context = lifespan
     app.state.service = service
-    nrt_cache = project_root / "data" / "nrt_cache"
+    app.state.shadow_collector = collector_state
     mosdac_refresh_lock = threading.Lock()
     candidate_detection_lock = threading.Lock()
     candidate_detection_cache: dict[str, list[dict[str, Any]]] = {}
@@ -583,7 +625,9 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
     def shadow_status():
         feed=IMDPublicBulletinProvider(nrt_cache).latest()
         initialize_shadow_lab(nrt_cache / "shadow_validation.sqlite3",project_root)
-        return lab_status(nrt_cache / "shadow_validation.sqlite3",project_root,feed)
+        result = lab_status(nrt_cache / "shadow_validation.sqlite3",project_root,feed)
+        result["collector"] = {**collector_state, "interval_seconds": collector_interval}
+        return result
 
     @app.get("/api/shadow/models")
     def shadow_model_manifests():

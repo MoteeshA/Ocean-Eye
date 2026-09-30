@@ -8,7 +8,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from cycloneai.data import CHANNELS, CycloneSequenceDataset, TrainOnlyStandardizer, assert_storm_split_integrity, haversine_km
+from cycloneai.data import CHANNELS, CycloneSequenceDataset, TrainOnlyStandardizer, assert_storm_split_integrity, haversine_km, resolve_dataset_path
 from cycloneai.baselines import constant_velocity
 from cycloneai.features import TrainOnlyNormalizer, displacement_to_latlon, environmental_summary, local_displacement_km, pad_satellite_frame, solar_daylight_proxy, visible_mask_with_daylight
 from cycloneai.training import assert_train_validation_only, masked_forecast_loss
@@ -177,12 +177,12 @@ class IntegrityTests(unittest.TestCase):
         import xarray as xr
         sample = None
         for _, candidate in flagged.iterrows():
-            with xr.open_dataset(candidate.hursat_path) as opened:
+            with xr.open_dataset(resolve_dataset_path(candidate.hursat_path, ROOT)) as opened:
                 if any(c not in opened for c in CHANNELS):
                     sample = candidate
                     break
         self.assertIsNotNone(sample)
-        fields = CycloneSequenceDataset._read(sample.hursat_path, CHANNELS)
+        fields = CycloneSequenceDataset._read(resolve_dataset_path(sample.hursat_path, ROOT), CHANNELS)
         self.assertTrue(any(fields[c]["missing"] for c in CHANNELS),
                         "missing source channel should be explicit in the loader mask record")
         # Exercise actual four-frame model-ready shape without stacking spatial grids.
