@@ -34,6 +34,19 @@ def test_eligibility_requires_four_time_aligned_fresh_official_fixes():
     assert not result["eligible"] and any('2/4' in reason for reason in result["reasons"])
 
 
+def test_aged_but_valid_track_history_is_counted_but_never_issued():
+    feed,storm,now=fixture_feed()
+    storm["status"]="AGING"
+    for row,hours in zip(storm["recent_official_fixes"],(-27,-21,-15)):
+        row["observation_time"]=(now+timedelta(hours=hours,minutes=-10)).isoformat().replace('+00:00','Z')
+    storm["observation_time"]=(now-timedelta(hours=9,minutes=10)).isoformat().replace('+00:00','Z')
+    result=assess_eligibility(feed,storm,now)
+    assert not result["eligible"]
+    assert result["available_fixes"]==4
+    assert any("AGING" in reason for reason in result["reasons"])
+    assert any("30-minute input freshness limit" in reason for reason in result["reasons"])
+
+
 def test_future_data_stale_system_and_candidate_cannot_issue(tmp_path):
     feed,storm,now=fixture_feed()
     storm["recent_official_fixes"][0]["observation_time"]=(now+timedelta(minutes=1)).isoformat()

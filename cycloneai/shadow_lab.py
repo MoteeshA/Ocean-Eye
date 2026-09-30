@@ -223,7 +223,10 @@ def _load_artifact(project_root: str | Path) -> dict[str, Any]:
 
 
 def _official_fixes(feed: dict[str, Any], storm: dict[str, Any]) -> list[dict[str, Any]]:
-    if feed.get("status") != "AVAILABLE" or storm.get("status") != "CURRENT":
+    # Preserve well-formed historical fixes for an eligibility explanation,
+    # even when the latest one is aged. assess_eligibility separately blocks
+    # issuance unless the feed and anchor fix are current and fresh.
+    if feed.get("status") != "AVAILABLE":
         return []
     if storm.get("provider") not in (None, OFFICIAL_PROVIDER) and storm.get("source") not in (None, OFFICIAL_PROVIDER):
         return []
@@ -270,7 +273,7 @@ def assess_eligibility(feed: dict[str, Any], storm: dict[str, Any] | None,
             reasons.append("The available official IMD/RSMC feed contains no validated current system.")
         return {"eligible": False, "reasons": reasons, "required_fixes": 4, "available_fixes": 0}
     if feed.get("status") != "AVAILABLE" or storm.get("status") != "CURRENT":
-        reasons.append("Official IMD/RSMC system is stale or unavailable; stale systems cannot issue.")
+        reasons.append(f"Official IMD/RSMC latest fix is {storm.get('status', 'unavailable')}; a CURRENT fix is required to issue.")
     fixes = _official_fixes(feed, storm)
     if len(fixes) < 4:
         reasons.append(f"Waiting for sufficient official observation history: {len(fixes)}/4 validated fixes.")

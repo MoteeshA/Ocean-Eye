@@ -13,6 +13,7 @@ from urllib.parse import urljoin
 import io
 import hashlib
 import json
+import math
 import re
 import time
 import unicodedata
@@ -59,7 +60,7 @@ def _parse_source_datetime(text: str, *, issue: bool = False, reference: datetim
         ]
     else:
         patterns = [
-            (r"LAY CENT(?:ERED|RED)?\s+AT\s+(\d{1,4})\s*(?:HRS?\s*)?(UTC|IST)\s+OF\s+(?:(?:TODAY|YESTERDAY),?\s*)?(?:THE\s+)?(\d{1,2})(?:ST|ND|RD|TH)?\s+([A-Z]+)(?:,?\s+(\d{4}))?", "CENTRE"),
+            (r"LAY\s+CENT(?:ERED|RED)?\s+AT\s+(\d{1,4})\s*(?:HRS?\s*)?(UTC|IST)\s+OF\s+(?:(?:TODAY|YESTERDAY),?\s*)?(?:THE\s+)?(\d{1,2})(?:ST|ND|RD|TH)?\s+([A-Z]+)(?:,?\s+(\d{4}))?", "CENTRE"),
         ]
     source = text.upper().replace("\u00a0", " ")
     source = re.sub(r"\b(\d{1,2})\s+(\d{2})\s+(UTC|IST)\b", r"\1\2 \3", source)
@@ -255,7 +256,9 @@ def parse_imd_bulletin(text: str, source_url: str, retrieved_at: datetime | None
     # than the older "lay centred at ..." prose format. In those products the
     # row matching the bulletin's BASED ON time is IMD's current fix; later
     # rows are forecasts and must not be mistaken for observations.
-    if not storms and rejected == 0 and re.search(r"\bBASED\s+ON\s+\d{1,4}\s+UTC\s+OF\s+\d{1,2}\.\d{1,2}\.\d{4}", _normal_text(text), re.I):
+    if (not storms
+            and re.search(r"\bSPECIAL\s+TROPICAL\s+WEATHER\s+OUTLOOK\b", _normal_text(text), re.I)
+            and re.search(r"\bBASED\s+ON\s+\d{1,4}\s+UTC\s+OF\s+\d{1,2}\.\d{1,2}\.\d{4}", _normal_text(text), re.I)):
         subject_match = re.search(r"(?im)^\s*Sub\s*:\s*(.*?)\s*$", text)
         subject = subject_match.group(1).strip() if subject_match else ""
         classification = _classification(_normal_text(subject))
@@ -304,7 +307,10 @@ def parse_imd_bulletin(text: str, source_url: str, retrieved_at: datetime | None
                                          "unit": "km/h", "averaging_period": "3-minute sustained (IMD convention)"},
                             "pressure_hpa": float(re.search(r"estimated\s+central\s+pressure\s+(?:is|of)\s+(\d{3,4}(?:\.\d+)?)\s*hpa", text, re.I).group(1)) if re.search(r"estimated\s+central\s+pressure\s+(?:is|of)\s+(\d{3,4}(?:\.\d+)?)\s*hpa", text, re.I) else None,
                             "movement": None,
-                            "official_forecast": _official_forecast(table_match.group(0), source_url, _utc_iso(issue_time), valid_time),
+                            # Pass the heading too: the helper deliberately
+                            # begins extraction at that phrase to avoid
+                            # mistaking narrative coordinates for forecast rows.
+                            "official_forecast": _official_forecast(text, source_url, _utc_iso(issue_time), valid_time),
                             "source_url": source_url, "bulletin_time": _utc_iso(issue_time),
                             "retrieval_time": _utc_iso(retrieved), "age_seconds": age,
                             "status": fix_freshness(age), "source_status": "VALIDATED",
@@ -322,6 +328,55 @@ class IMDPublicBulletinProvider:
     def __init__(self, cache_dir: Path):
         self.cache_dir = cache_dir
         self.meta_path = cache_dir / "imd_public_current.json"
+
+    @staticmethod
+    def _link_tracks(reports: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+        """Conservatively link successive official reports for one system."""
+        ordered = sorted(reports, key=lambda item: item["observation_time"], reverse=True)
+        tracks: list[list[dict[str, Any]]] = []
+        for storm in ordered:
+            assigned = False
+            for track in tracks:
+                for prior in track:
+                    if storm.get("provider_id") == prior.get("provider_id"):
+                        # One bulletin can describe more than one system; its
+                        # sections must never be linked to each other.
+                        continue
+                    if storm["basin"] != prior["basin"]:
+                        continue
+                    prior_time = datetime.fromisoformat(prior["observation_time"].replace("Z", "+00:00"))
+                    storm_time = datetime.fromisoformat(storm["observation_time"].replace("Z", "+00:00"))
+                    elapsed_hours = abs((prior_time - storm_time).total_seconds()) / 3600
+                    if elapsed_hours <= 0 or elapsed_hours > 12:
+                        continue
+                    lat1, lat2 = math.radians(prior["latitude"]), math.radians(storm["latitude"])
+                    dlat = lat2 - lat1
+                    dlon = math.radians(storm["longitude"] - prior["longitude"])
+                    hav = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+                    separation_km = 6371.0088 * 2 * math.asin(math.sqrt(min(1.0, hav)))
+                    if separation_km / elapsed_hours > 80:
+                        continue
+                    prior_points = {point["valid_time"]: (point["latitude"], point["longitude"])
+                                    for point in prior.get("official_forecast", [])}
+                    storm_points = {point["valid_time"]: (point["latitude"], point["longitude"])
+                                    for point in storm.get("official_forecast", [])}
+                    overlaps = any(point["valid_time"] in prior_points
+                        and abs(prior_points[point["valid_time"]][0] - point["latitude"]) <= 0.5
+                        and abs(prior_points[point["valid_time"]][1] - point["longitude"]) <= 0.5
+                        for point in storm.get("official_forecast", []))
+                    verifies_prior = storm["observation_time"] in prior_points and abs(prior_points[storm["observation_time"]][0] - storm["latitude"]) <= 1.0 and abs(prior_points[storm["observation_time"]][1] - storm["longitude"]) <= 1.0
+                    verifies_storm = prior["observation_time"] in storm_points and abs(storm_points[prior["observation_time"]][0] - prior["latitude"]) <= 1.0 and abs(storm_points[prior["observation_time"]][1] - prior["longitude"]) <= 1.0
+                    # Classification may strengthen/weaken; keep the source
+                    # class per fix but link plausible consecutive positions.
+                    if overlaps or verifies_prior or verifies_storm or separation_km <= 80 * elapsed_hours:
+                        track.append(storm)
+                        assigned = True
+                        break
+                if assigned:
+                    break
+            if not assigned:
+                tracks.append([storm])
+        return tracks
 
     @staticmethod
     def _discover(session: requests.Session) -> list[tuple[str, str]]:
@@ -355,14 +410,20 @@ class IMDPublicBulletinProvider:
             lower_url = absolute.lower()
             if "mausam.imd.gov.in/backend/assets/cyclone_pdf/" not in lower_url or not lower_url.endswith(".pdf"):
                 continue
-            if "special_tropical_weather_outlook" not in lower_url and "national_bulletin" not in lower_url:
+            # The archive's newer daily PDFs use names such as
+            # Tropical_Weather_Outlook_based_on_1200_UTC_of_29_09_2026.pdf;
+            # the PDF itself still identifies the product as a special
+            # tropical weather outlook. Accept that official filename too.
+            if not any(token in lower_url for token in (
+                "special_tropical_weather_outlook", "tropical_weather_outlook", "national_bulletin",
+            )):
                 continue
             label = "IMD current cyclone archive: " + re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", label_html))).strip()
             if absolute not in [u for _, u in selected]:
                 selected.append((label, absolute))
-            if sum("mausam.imd.gov.in" in url.lower() for _, url in selected) >= 3:
+            if sum("mausam.imd.gov.in" in url.lower() for _, url in selected) >= 8:
                 break
-        return selected[:6]
+        return selected[:12]
 
     def latest(self, force: bool = False) -> dict[str, Any]:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
@@ -437,34 +498,7 @@ class IMDPublicBulletinProvider:
                 # at different valid times. Link those records only when their
                 # official forecast tables share a future waypoint; keep the
                 # newest position as the single current-system marker.
-                ordered=sorted(all_storms,key=lambda item:item["observation_time"],reverse=True)
-                tracks: list[list[dict[str, Any]]]=[]
-                for storm in ordered:
-                    assigned=False
-                    for track in tracks:
-                        for prior in track:
-                            if storm["category"]!=prior["category"]:
-                                continue
-                            # Link reports when their official forecasts overlap,
-                            # or when a forecast valid time verifies close to the
-                            # other report's observed center. This retains older
-                            # fixes as replay history without treating them as
-                            # current markers.
-                            prior_points={point["valid_time"]:(point["latitude"],point["longitude"])
-                                          for point in prior.get("official_forecast",[])}
-                            storm_points={point["valid_time"]:(point["latitude"],point["longitude"])
-                                          for point in storm.get("official_forecast",[])}
-                            overlaps=any(point["valid_time"] in prior_points
-                                and abs(prior_points[point["valid_time"]][0]-point["latitude"])<=0.5
-                                and abs(prior_points[point["valid_time"]][1]-point["longitude"])<=0.5
-                                for point in storm.get("official_forecast",[]))
-                            verifies_prior=storm["observation_time"] in prior_points and abs(prior_points[storm["observation_time"]][0]-storm["latitude"])<=1.0 and abs(prior_points[storm["observation_time"]][1]-storm["longitude"])<=1.0
-                            verifies_storm=prior["observation_time"] in storm_points and abs(storm_points[prior["observation_time"]][0]-prior["latitude"])<=1.0 and abs(storm_points[prior["observation_time"]][1]-prior["longitude"])<=1.0
-                            if overlaps or verifies_prior or verifies_storm:
-                                track.append(storm);assigned=True;break
-                        if assigned:break
-                        if assigned:break
-                    if not assigned:tracks.append([storm])
+                tracks=self._link_tracks(all_storms)
                 all_storms=[]
                 for track in tracks:
                     current=max(track,key=lambda item:item["observation_time"])

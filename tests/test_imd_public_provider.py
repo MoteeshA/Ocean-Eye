@@ -20,12 +20,36 @@ def fixture(name: str) -> tuple[str, str]:
 
 
 class IMDPublicParserTests(unittest.TestCase):
+    def test_new_archive_outlook_keeps_official_future_track_separate(self):
+        text = """SPECIAL TROPICAL WEATHER OUTLOOK
+ISSUED AT 0900 UTC OF 29.09.2026
+BASED ON 0600 UTC OF 29.09.2026
+Sub: Depression over the Bay of Bengal
+Forecast track and intensity are given in the following table:
+Date/Time (UTC) Position Maximum Sustained Surface Wind Speed Category
+29.09.26/0600 20.2/95.2 40-50 gusting 60 Depression
+29.09.26/1200 21.5/94.2 25-35 gusting 45 Well-Marked Low Pressure Area
+"""
+        parsed = parse_imd_bulletin(text, "https://mausam.imd.gov.in/backend/assets/cyclone_pdf/Tropical_Weather_Outlook.pdf", RETRIEVED)
+        storm = parsed["storms"][0]
+        self.assertEqual(storm["observation_time"], "2026-09-29T06:00:00Z")
+        self.assertEqual((storm["latitude"], storm["longitude"]), (20.2, 95.2))
+        self.assertEqual(len(storm["official_forecast"]), 1)
+        self.assertEqual(storm["official_forecast"][0]["valid_time"], "2026-09-29T12:00:00Z")
+        self.assertEqual((storm["official_forecast"][0]["latitude"], storm["official_forecast"][0]["longitude"]), (21.5, 94.2))
+
     def test_official_routine_outlook_explicitly_reports_zero(self):
         url,text=fixture("imd_no_system_2025.txt")
         parsed=parse_imd_bulletin(text,url,RETRIEVED)
         self.assertEqual(parsed["storms"],[])
         self.assertTrue(parsed["explicit_zero"])
         self.assertEqual(parsed["bulletin_time"],"2025-05-14T06:00:00Z")
+
+    def test_pdf_line_wrap_between_lay_and_centred_does_not_drop_official_fix(self):
+        url, text = fixture("imd_named_cyclone_dana_2024.txt")
+        wrapped = text.replace("lay centred at", "lay \\ncentred at")
+        storm = parse_imd_bulletin(wrapped, url, RETRIEVED)["storms"][0]
+        self.assertEqual(storm["observation_time"], "2024-10-24T00:00:00Z")
 
     def test_official_deep_depression_preserves_classification_and_missing_values(self):
         url,text=fixture("imd_deep_depression_2024.txt")
@@ -93,6 +117,66 @@ class IMDPublicParserTests(unittest.TestCase):
 
 
 class IMDProviderContractTests(unittest.TestCase):
+    def test_discover_accepts_current_archive_outlook_filename_format(self):
+        class Response:
+            def __init__(self, text):
+                self.text = text
+            def raise_for_status(self):
+                pass
+
+        class Session:
+            def __init__(self):
+                self.calls = 0
+            def get(self, url, **kwargs):
+                self.calls += 1
+                if self.calls == 1:
+                    return Response('<a href="/uploads/archive/old.pdf">National Bulletin</a>')
+                return Response('''
+                  <a href="/backend/assets/cyclone_pdf/Tropical_Weather_Outlook_based_on_1200_UTC_of_29_09_2026.pdf">29 Sep 2026 12 UTC</a>
+                  <a href="/backend/assets/cyclone_pdf/unrelated.pdf">unrelated</a>
+                ''')
+
+        discovered = IMDPublicBulletinProvider._discover(Session())
+        urls = [url for _, url in discovered]
+        self.assertIn(
+            "https://mausam.imd.gov.in/backend/assets/cyclone_pdf/Tropical_Weather_Outlook_based_on_1200_UTC_of_29_09_2026.pdf",
+            urls,
+        )
+        self.assertFalse(any(url.endswith("/unrelated.pdf") for url in urls))
+
+    def test_linked_track_preserves_classification_changes_between_reports(self):
+        def storm(stamp, lat, lon, classification):
+            return {
+                "id": stamp, "provider_id": stamp, "name": None,
+                "category": "MONITORED_DISTURBANCE" if "LOW PRESSURE" in classification else "TROPICAL_DEPRESSION",
+                "classification": classification,
+                "basin": "Bay of Bengal", "observation_time": stamp,
+                "latitude": lat, "longitude": lon, "max_wind": None,
+                "pressure_hpa": None, "movement": None, "official_forecast": [],
+                "source_url": "https://example.test/bulletin.pdf", "bulletin_time": stamp,
+                "retrieval_time": stamp, "age_seconds": 0, "status": "CURRENT",
+            }
+
+        reports = [
+            storm("2026-09-29T12:00:00Z", 21.5, 94.2, "Well Marked Low Pressure Area"),
+            storm("2026-09-29T06:00:00Z", 19.8, 95.1, "Deep Depression"),
+            storm("2026-09-29T00:00:00Z", 18.9, 96.0, "Deep Depression"),
+        ]
+        tracks = IMDPublicBulletinProvider._link_tracks(reports)
+        self.assertEqual(len(tracks), 1)
+        self.assertEqual(len(tracks[0]), 3)
+        self.assertEqual(
+            {item["classification"] for item in tracks[0]},
+            {"Well Marked Low Pressure Area", "Deep Depression"},
+        )
+
+    def test_distinct_system_sections_from_one_bulletin_are_not_linked(self):
+        first = {"id": "a", "provider_id": "same.pdf", "basin": "Bay of Bengal",
+                 "observation_time": "2026-09-29T12:00:00Z", "latitude": 20.0, "longitude": 94.0,
+                 "official_forecast": []}
+        second = {**first, "id": "b", "latitude": 20.1, "longitude": 94.1}
+        self.assertEqual(len(IMDPublicBulletinProvider._link_tracks([first, second])), 2)
+
     def test_cache_hit_does_not_make_a_provider_request(self):
         with tempfile.TemporaryDirectory() as temp:
             provider=IMDPublicBulletinProvider(Path(temp))
