@@ -35,7 +35,8 @@ def test_netcdf_upload_accepts_product_embedded_naive_utc_time(tmp_path):
     assert result["field_shape"] == [229, 229]
     assert result["valid_pixels"] == 229 * 229
     assert result["image_url"].endswith("/image")
-    assert result["pattern_model"]["status"] in {"RESEARCH PROXY ONLY", "MODEL UNAVAILABLE"}
+    assert result["pattern_model"]["status"] == "NOT RUN"
+    assert "source is not verified HURSAT" in result["pattern_model"]["reason"]
     assert client.get(result["image_url"]).status_code == 200
 
 
@@ -48,3 +49,27 @@ def test_manual_naive_upload_time_is_still_rejected(tmp_path):
     )
     assert response.status_code == 422
     assert response.json()["detail"] == "Observation time must include a timezone"
+
+
+def test_archive_hursat_proxy_endpoint_runs_only_on_development_samples(tmp_path):
+    root = __import__("pathlib").Path(__file__).resolve().parents[1]
+    rows = __import__("csv").DictReader((root / "data/metadata/observations.csv").open())
+    sample = next(row for row in rows if row["split"] == "train" and row["hursat_path"])
+    client = TestClient(create_app(root))
+    response = client.get(f"/api/classification/hursat/{sample['sample_id']}")
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["labels_used_for_inference"] is False
+    assert result["source"].startswith("HURSAT-B1")
+    assert result["prediction"]["status"] in {"RESEARCH PROXY ONLY", "MODEL UNAVAILABLE"}
+    if result["prediction"]["status"] == "RESEARCH PROXY ONLY":
+        assert 0 <= result["prediction"]["score"] <= 1
+        assert result["prediction"]["input_domain"].startswith("HURSAT-B1")
+
+
+def test_archive_hursat_proxy_endpoint_rejects_held_out_test_samples():
+    root = __import__("pathlib").Path(__file__).resolve().parents[1]
+    rows = __import__("csv").DictReader((root / "data/metadata/observations.csv").open())
+    sample = next(row for row in rows if row["split"] == "test" and row["hursat_path"])
+    response = TestClient(create_app(root)).get(f"/api/classification/hursat/{sample['sample_id']}")
+    assert response.status_code == 403

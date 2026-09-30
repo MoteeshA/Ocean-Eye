@@ -6,10 +6,14 @@ echo " Ocean-Eye / SIH26070 — Test Reproducibility Verification"
 echo "========================================================"
 
 echo "[1/2] Running Python Backend Test Suite (Pytest)..."
-if [ -d ".venv" ]; then
-    source .venv/bin/activate
+if [ -x ".venv/bin/pytest" ]; then
+    .venv/bin/pytest --tb=short
+elif command -v pytest >/dev/null 2>&1; then
+    pytest --tb=short
+else
+    echo "pytest is unavailable. Install requirements or create the project .venv first." >&2
+    exit 127
 fi
-pytest --tb=short
 
 echo "[2/2] Running Frontend Vitest Suite..."
 if [ -d "frontend" ]; then

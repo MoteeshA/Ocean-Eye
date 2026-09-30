@@ -1,6 +1,6 @@
 # Ocean-Eye roadmap readiness
 
-**Checked:** 2026-09-29 against the repository and the supplied upgrade notes.
+**Checked:** 2026-09-30 against the repository, current model artifacts and test suite.
 
 This is an implementation/readiness audit, not a promise of forecast accuracy. “Implemented” means code/artifacts exist; it does not imply the model is suitable for warnings. External datasets, credentials, compute and independent scientific validation cannot be replaced by frontend work or plausible-looking synthetic values.
 
@@ -27,6 +27,7 @@ This is an implementation/readiness audit, not a promise of forecast accuracy. �
 | Storm surge | **Not implemented.** | Hydrodynamic model or verified provider data, bathymetry/coastline/exposure datasets and jurisdiction-specific validation. |
 | Impact engine | **Partial:** deterministic district proximity/context exists; no validated impact probabilities. | Population/infrastructure exposure plus hazard-specific calibrated models and local validation. Proximity alone is not impact risk. |
 | Satellite center/structure classification | **Experimental candidate screening exists**, but is not a validated center detector or official fix. | Independent labels, retrieval-time-compatible imagery and validation by sensor/basin. |
+| Satellite morphology / eye classification | **A narrow HURSAT archive eye-signal proxy is now callable** from the Historical satellite workspace and `/api/classification/hursat/{sample_id}`. It runs only on manifest-verified train/validation HURSAT-B1 IRWIN crops; uploaded imagery and NRT INSAT are excluded, and the held-out test split is blocked. | Current target is an ARCHER-derived proxy, not human-annotated physical-eye truth or a complete cyclone morphology taxonomy. Existing confirmation support is 67 frames from three storms with storm-dependent results (balanced accuracy 0.683); independent expert labels, broader basin/sensor coverage, calibration, and prospective validation are required before a general classifier can be claimed. |
 | Historical analogue search | **Existing similarity/explanation features provide a starting point; embedding retrieval is not established.** | Versioned embeddings, storm-level retrieval evaluation and evidence that analogs add value over simple baselines. |
 | Cyclone knowledge graph | **Not implemented.** | Curated entities/source contracts, provenance and update/contradiction rules. |
 | Research copilot | **Partial:** evidence summaries/explanations exist; unrestricted research agent behavior is not a forecasting model. | Retrieval evaluation, source attribution, bounded tool contracts and tests against unsupported statements. |
@@ -37,9 +38,11 @@ This is an implementation/readiness audit, not a promise of forecast accuracy. �
 
 ## Verified current behavior
 
-- Backend: `./.venv/bin/pytest -q` — 116 passed.
-- Frontend: `npm --prefix frontend test -- --run` — 77 passed.
-- Frontend production build: `npm --prefix frontend run build` — passed (Vite emits a large-chunk advisory for map/3D dependencies).
+- Backend: `./.venv/bin/pytest -q` — 136 passed on 2026-09-30.
+- Frontend: `npm --prefix frontend test -- --run` — 83 passed on 2026-09-30.
+- Frontend production build: `npm --prefix frontend run build` — passed on 2026-09-30 (Vite emits a large-chunk advisory for map/3D dependencies).
+- `./run_tests.sh` now invokes the repository virtualenv pytest binary directly, avoiding a stale absolute path in the local activation script; backend and frontend suites both pass through the project runner.
+- Classifier route smoke tests confirm that a development HURSAT crop returns the proxy output and held-out test samples are denied. Generic 229×229 uploads return `NOT RUN` because shape alone cannot establish HURSAT provenance.
 - Live smoke check: API and frontend served locally; current official source had one fresh fix, so NRT global-model issuance correctly returned no path and explained the four-fix requirement. This is expected gate behavior, not a broken forecast.
 
 See [MODEL_CAPABILITY_AUDIT.md](MODEL_CAPABILITY_AUDIT.md), [nrt_validation_status.md](nrt_validation_status.md) and [NRT_AI_FORECAST.md](NRT_AI_FORECAST.md) for the evidence and model limitations. Do not promote research/shadow output to operational warning guidance based on these tests.

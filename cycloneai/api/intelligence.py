@@ -101,8 +101,14 @@ def analyze_numeric_frame(field: np.ndarray, lat: np.ndarray, lon: np.ndarray,
     return result
 
 
-def eye_proxy(field: np.ndarray, lat: np.ndarray, lon: np.ndarray) -> dict[str, Any]:
-    """Use the small validation-tested stats model only on compatible HURSAT crops."""
+def eye_proxy(field: np.ndarray, lat: np.ndarray, lon: np.ndarray, *, trusted_hursat: bool = False) -> dict[str, Any]:
+    """Run the narrow HURSAT proxy only when provenance was verified by caller.
+
+    A 229×229 shape is not evidence of HURSAT provenance. Generic uploads and
+    live INSAT imagery must never enter this model based on dimensions alone.
+    """
+    if not trusted_hursat:
+        return {"status": "NOT RUN", "reason": "The ARCHER-proxy model is limited to provenance-verified HURSAT-B1 IRWIN archive crops; this frame's source is not verified HURSAT."}
     if field.shape != (229, 229):
         return {"status": "NOT RUN", "reason": "Needs the model's fixed 229×229 geolocated IR crop."}
     try:
@@ -140,6 +146,8 @@ def eye_proxy(field: np.ndarray, lat: np.ndarray, lon: np.ndarray) -> dict[str, 
         return {"status": "RESEARCH PROXY ONLY", "proxy": "ARCHER-derived eye-signal proxy",
                 "score": probability, "threshold": threshold,
                 "class": "EYE-SIGNAL PROXY" if probability >= threshold else "NO EYE-SIGNAL PROXY",
+                "model_id": artifact.get("model_id", "phase5b_stats_ir_archer_proxy"),
+                "input_domain": "HURSAT-B1 IRWIN 229×229 geolocated archive crop",
                 "validation": "67 frames from 3 storms; balanced accuracy 0.683; uncalibrated and storm-dependent",
                 "warning": "Not a physical-eye diagnosis, intensity estimate, storm stage, or warning."}
     except Exception as exc:

@@ -30,6 +30,7 @@ from cycloneai.models.global_track import forecast as global_track_forecast, MOD
 from cycloneai.models.live_intensity import forecast as live_intensity_forecast
 from cycloneai.impact import district_track_proximity
 from cycloneai.api.intelligence import analyze_numeric_frame, normalize_time, read_netcdf
+from cycloneai.api.pattern_classifier import classify_hursat_sample, list_hursat_samples
 from pydantic import BaseModel
 import base64, zlib, numpy as np
 import threading
@@ -184,6 +185,27 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
 
     @app.get("/api/catalog/storms/{sid}")
     def historical_catalog_storm(sid: str): return catalog_storm_detail(project_root, sid)
+
+    @app.get("/api/classification/hursat/{sample_id}")
+    def classify_historical_hursat_sample(sample_id: str):
+        """Research-only eye-proxy inference on manifest-verified HURSAT crops."""
+        try:
+            return classify_hursat_sample(project_root, sample_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except (ValueError, OSError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.get("/api/classification/hursat")
+    def list_classifiable_hursat_samples(limit: int = 100):
+        try:
+            return list_hursat_samples(project_root, limit)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     @app.get("/api/catalog/similarity/current")
     def historical_similarity_current(system_id: str):
