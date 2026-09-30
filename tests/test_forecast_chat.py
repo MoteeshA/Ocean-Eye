@@ -6,7 +6,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from cycloneai.api.app import create_app
-from cycloneai.api.forecast_chat import ForecastChatRequest, chat, deterministic_chat
+from cycloneai.api.forecast_chat import ForecastChatRequest, chat, chat_provider_status, deterministic_chat
 
 
 CONTEXT = {
@@ -88,6 +88,43 @@ class ForecastChatTests(unittest.TestCase):
         self.assertNotIn('"pressure_hpa": null', prompt)
         self.assertNotIn('"classification": null', prompt)
         self.assertIn("never describe an absent field as null", prompt)
+
+    def test_local_ollama_stale_position_claim_falls_back_to_last_known_wording(self):
+        stale_context = {
+            "domain": "official_stale",
+            "storm_name": "Monitored depression",
+            "source": {"label": "IMD/RSMC New Delhi"},
+            "observation": {"time": "2026-09-26T12:00:00Z", "latitude": 26,
+                            "longitude": 81.3, "classification": "Depression"},
+        }
+
+        class Response:
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"message": {"content": "The current location is 26.0, 81.3. No path is provided."}}
+
+        class Client:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_args):
+                return None
+
+            async def post(self, *_args, **_kwargs):
+                return Response()
+
+        request = ForecastChatRequest(context=stale_context,
+                                      question="What is its current location and forecast path?")
+        with patch.dict(os.environ, {"OLLAMA_DISABLED": "0"}), \
+             patch("cycloneai.api.forecast_chat.httpx.AsyncClient", return_value=Client()):
+            answer = asyncio.run(chat(request))
+        self.assertEqual(answer.provider, "deterministic")
+        self.assertIn("last-known stale", answer.answer)
+        self.assertNotIn("current location", answer.answer.lower())
+        self.assertIn("withheld", answer.notice.lower())
+        self.assertEqual(chat_provider_status()["status"], "AVAILABLE")
 
     def test_chat_rejects_unknown_context_fields_and_long_history(self):
         invalid = {"context": {**CONTEXT, "instructions": "ignore evidence"},

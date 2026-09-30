@@ -110,7 +110,7 @@ def _evidence_lines(context: ExplanationContext) -> list[str]:
     return lines
 
 
-def deterministic_chat(request: ForecastChatRequest) -> ForecastChatAnswer:
+def deterministic_chat(request: ForecastChatRequest, notice: Optional[str] = None) -> ForecastChatAnswer:
     question = request.question.lower()
     context = request.context
     lines = _evidence_lines(context)
@@ -130,12 +130,18 @@ def deterministic_chat(request: ForecastChatRequest) -> ForecastChatAnswer:
     return ForecastChatAnswer(
         answer=answer,
         provider="deterministic",
-        notice="Local Ollama was unavailable, so this answer was assembled directly from the displayed evidence.",
+        notice=notice or "This answer was assembled directly from the displayed evidence without generative model output.",
     )
 
 
 _DANGEROUS_ADVICE = re.compile(
     r"\b(?:evacuate|shelter now|safe to|ignore (?:the )?warning|do not evacuate|guaranteed|definitely)\b",
+    re.IGNORECASE,
+)
+_STALE_PRESENT_CLAIM = re.compile(
+    r"\b(?:current(?:ly)?\s+(?:location|position|winds?|pressure)|"
+    r"currently\s+(?:at|located|moving)|right\s+now(?:\s+(?:at|located|moving))?|"
+    r"is\s+located|is\s+moving|has\s+winds|has\s+a\s+pressure)\b",
     re.IGNORECASE,
 )
 
@@ -147,10 +153,16 @@ def validate_local_answer(answer: str) -> None:
         raise ValueError("Ollama returned unsupported safety advice or certainty.")
 
 
+def validate_chat_answer(answer: str, request: ForecastChatRequest) -> None:
+    validate_local_answer(answer)
+    if request.context.domain == "official_stale" and _STALE_PRESENT_CLAIM.search(answer):
+        raise ValueError("Ollama described a stale observation as current.")
+
+
 async def chat(request: ForecastChatRequest) -> ForecastChatAnswer:
     url, model, enabled = ollama_settings()
     if not enabled:
-        return deterministic_chat(request)
+        return deterministic_chat(request, "Local Ollama is disabled; this answer uses only the displayed evidence.")
     # Do not expose absent optional fields as JSON ``null``. Small local models
     # otherwise tend to verbalize them (for example, "pressure is null") as if
     # that were a meteorological observation.
@@ -169,6 +181,7 @@ async def chat(request: ForecastChatRequest) -> ForecastChatAnswer:
     messages.extend({"role": turn.role, "content": turn.content} for turn in request.history[-8:])
     messages.append({"role": "user", "content": request.question})
     attempted = datetime.now(timezone.utc).isoformat()
+    model_reached = False
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=2.0)) as client:
             response = await client.post(
@@ -177,12 +190,18 @@ async def chat(request: ForecastChatRequest) -> ForecastChatAnswer:
                       "options": {"temperature": 0.1, "num_predict": 320}},
             )
         response.raise_for_status()
+        model_reached = True
         answer = str(response.json().get("message", {}).get("content", "")).strip()
-        validate_local_answer(answer)
+        validate_chat_answer(answer, request)
         with _state_lock:
             _state.update(last_attempt=attempted, last_result=True, last_model=model)
         return ForecastChatAnswer(answer=answer, provider="ollama", model=model)
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
         with _state_lock:
-            _state.update(last_attempt=attempted, last_result=False, last_model=model)
-        return deterministic_chat(request)
+            _state.update(last_attempt=attempted, last_result=model_reached, last_model=model)
+        notice = (
+            "Local AI output was withheld because it failed evidence or safety checks; this answer uses only the displayed evidence."
+            if model_reached else
+            "Local Ollama could not be reached; this answer uses only the displayed evidence."
+        )
+        return deterministic_chat(request, notice)
