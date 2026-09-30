@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <style>
+      .title{font:700 34px Arial,sans-serif;fill:#102a43}.sub{font:400 17px Arial,sans-serif;fill:#52687a}
+      .section{font:700 17px Arial,sans-serif;fill:#087f8c;letter-spacing:1.5px}.head{font:700 17px Arial,sans-serif;fill:#fff}
+      .cell{font:600 17px Arial,sans-serif;fill:#183b56}.body{font:400 15px Arial,sans-serif;fill:#486577}
+      .step{font:700 16px Arial,sans-serif;fill:#102a43}.small{font:400 14px Arial,sans-serif;fill:#52687a}
+      .output{font:700 18px Arial,sans-serif;fill:#102a43}.note{font:600 15px Arial,sans-serif;fill:#724b00}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#28a9b5"/></marker>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#17324d" flood-opacity=".12"/></filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="#f5f8fa"/>
+  <rect x="0" y="0" width="1600" height="12" fill="#18a7b5"/>
+  <text class="title" x="70" y="65">OCEAN-EYE — HISTORICAL MODEL TRAINING</text>
+  <text class="sub" x="70" y="96">How historical observations become a tested cyclone track, intensity, and pattern prediction system</text>
+
+  <text class="section" x="70" y="142">1  HISTORICAL DATASET COLLECTED</text>
+  <rect x="70" y="160" width="1460" height="282" rx="12" fill="#fff" stroke="#c8d8e3" filter="url(#shadow)"/>
+  <rect x="70" y="160" width="1460" height="48" rx="12" fill="#123c56"/>
+  <rect x="70" y="196" width="1460" height="12" fill="#123c56"/>
+  <text class="head" x="100" y="191">DATA SOURCE</text><text class="head" x="420" y="191">INFORMATION USED</text><text class="head" x="950" y="191">ROLE IN THE MODEL</text>
+  <line x1="390" y1="160" x2="390" y2="442" stroke="#d7e2e9"/><line x1="920" y1="160" x2="920" y2="442" stroke="#d7e2e9"/>
+  <line x1="70" y1="266" x2="1530" y2="266" stroke="#d7e2e9"/><line x1="70" y1="324" x2="1530" y2="324" stroke="#d7e2e9"/><line x1="70" y1="382" x2="1530" y2="382" stroke="#d7e2e9"/>
+  <rect x="70" y="208" width="10" height="58" fill="#19a7b5"/><rect x="70" y="266" width="10" height="58" fill="#ec9b32"/><rect x="70" y="324" width="10" height="58" fill="#43a36d"/><rect x="70" y="382" width="10" height="60" fill="#6b79c9"/>
+  <text class="cell" x="100" y="242">IBTrACS</text><text class="body" x="420" y="233">Cyclone position, wind speed, pressure,</text><text class="body" x="420" y="254">storm identity and observation time</text><text class="body" x="950" y="242">Track history and intensity targets</text>
+  <text class="cell" x="100" y="300">HURSAT-B1</text><text class="body" x="420" y="291">Time-matched infrared satellite images</text><text class="body" x="420" y="312">showing cloud-top brightness temperature</text><text class="body" x="950" y="300">Storm structure and IR pattern features</text>
+  <text class="cell" x="100" y="358">NOAA OISST</text><text class="body" x="420" y="349">Sea-surface temperature surrounding</text><text class="body" x="420" y="370">each historical cyclone observation</text><text class="body" x="950" y="358">Ocean environment features</text>
+  <text class="cell" x="100" y="416">NCEP/NCAR</text><text class="body" x="420" y="407">Atmospheric wind and pressure fields</text><text class="body" x="420" y="428">aligned to the same observation time</text><text class="body" x="950" y="416">Wind shear and atmospheric context</text>
+
+  <text class="section" x="70" y="486">2  DATA PREPARATION AND TRAINING</text>
+  <g filter="url(#shadow)">
+    <rect x="70" y="510" width="250" height="112" rx="12" fill="#fff" stroke="#b8d3db"/><rect x="363" y="510" width="250" height="112" rx="12" fill="#fff" stroke="#b8d3db"/>
+    <rect x="656" y="510" width="250" height="112" rx="12" fill="#fff" stroke="#b8d3db"/><rect x="949" y="510" width="250" height="112" rx="12" fill="#fff" stroke="#b8d3db"/>
+    <rect x="1242" y="510" width="288" height="112" rx="12" fill="#eaf7f8" stroke="#28a9b5"/>
+  </g>
+  <circle cx="103" cy="541" r="18" fill="#18a7b5"/><text x="98" y="547" font-family="Arial" font-size="17" font-weight="700" fill="#fff">1</text>
+  <text class="step" x="132" y="546">TIME ALIGNMENT</text><text class="small" x="95" y="577">Match every position with its</text><text class="small" x="95" y="598">IR, ocean and atmosphere data</text>
+  <circle cx="396" cy="541" r="18" fill="#18a7b5"/><text x="391" y="547" font-family="Arial" font-size="17" font-weight="700" fill="#fff">2</text>
+  <text class="step" x="425" y="546">STORM SEQUENCES</text><text class="small" x="388" y="577">Build chronological histories</text><text class="small" x="388" y="598">using observations up to time t</text>
+  <circle cx="689" cy="541" r="18" fill="#18a7b5"/><text x="684" y="547" font-family="Arial" font-size="17" font-weight="700" fill="#fff">3</text>
+  <text class="step" x="718" y="546">FEATURE CREATION</text><text class="small" x="681" y="577">Motion, IR structure, SST,</text><text class="small" x="681" y="598">wind shear and pressure</text>
+  <circle cx="982" cy="541" r="18" fill="#18a7b5"/><text x="977" y="547" font-family="Arial" font-size="17" font-weight="700" fill="#fff">4</text>
+  <text class="step" x="1011" y="546">MODEL TRAINING</text><text class="small" x="974" y="577">Learn relationships between</text><text class="small" x="974" y="598">past conditions and later outcomes</text>
+  <circle cx="1275" cy="541" r="18" fill="#087f8c"/><text x="1270" y="547" font-family="Arial" font-size="17" font-weight="700" fill="#fff">5</text>
+  <text class="step" x="1304" y="546">STORM-WISE VALIDATION</text><text class="small" x="1267" y="577">Entire cyclones are held out</text><text class="small" x="1267" y="598">for independent back-testing</text>
+  <line x1="320" y1="566" x2="353" y2="566" stroke="#28a9b5" stroke-width="4" marker-end="url(#arrow)"/><line x1="613" y1="566" x2="646" y2="566" stroke="#28a9b5" stroke-width="4" marker-end="url(#arrow)"/><line x1="906" y1="566" x2="939" y2="566" stroke="#28a9b5" stroke-width="4" marker-end="url(#arrow)"/><line x1="1199" y1="566" x2="1232" y2="566" stroke="#28a9b5" stroke-width="4" marker-end="url(#arrow)"/>
+
+  <text class="section" x="70" y="674">3  MODEL OUTPUTS AND BACK-TEST</text>
+  <g filter="url(#shadow)"><rect x="70" y="695" width="290" height="105" rx="12" fill="#fff" stroke="#c8d8e3"/><rect x="385" y="695" width="290" height="105" rx="12" fill="#fff" stroke="#c8d8e3"/><rect x="700" y="695" width="290" height="105" rx="12" fill="#fff" stroke="#c8d8e3"/><rect x="1030" y="680" width="500" height="136" rx="12" fill="#123c56"/></g>
+  <rect x="70" y="695" width="8" height="105" rx="4" fill="#18a7b5"/><rect x="385" y="695" width="8" height="105" rx="4" fill="#ec9b32"/><rect x="700" y="695" width="8" height="105" rx="4" fill="#6b79c9"/>
+  <text class="output" x="100" y="732">TRACK PREDICTION</text><text class="body" x="100" y="760">Forecast cyclone centre at</text><text class="body" x="100" y="782">+6 h, +12 h and +24 h</text>
+  <text class="output" x="415" y="732">INTENSITY FORECAST</text><text class="body" x="415" y="760">Estimate future wind speed</text><text class="body" x="415" y="782">at each forecast horizon</text>
+  <text class="output" x="730" y="732">PATTERN CLASSIFICATION</text><text class="body" x="730" y="760">Classify supported historical</text><text class="body" x="730" y="782">IR cloud-pattern signals</text>
+  <text x="1060" y="716" font-family="Arial" font-size="17" font-weight="700" fill="#7ee0e5">HISTORICAL BACK-TEST</text>
+  <text x="1060" y="750" font-family="Arial" font-size="16" fill="#fff">Prediction at time t</text><line x1="1220" y1="744" x2="1270" y2="744" stroke="#ec9b32" stroke-width="4" marker-end="url(#arrow)"/>
+  <text x="1292" y="750" font-family="Arial" font-size="16" fill="#fff">Observed outcome</text>
+  <text x="1060" y="784" font-family="Arial" font-size="15" fill="#c9dbe5">Compare track error, intensity error and uncertainty</text>
+  <rect x="570" y="836" width="460" height="42" rx="21" fill="#fff5dd" stroke="#e6b95d"/>
+  <text class="note" x="626" y="862">NO FUTURE INFORMATION ENTERS THE FORECAST</text>
+</svg>
