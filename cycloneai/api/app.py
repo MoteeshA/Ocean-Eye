@@ -30,7 +30,8 @@ from cycloneai.models.global_track import forecast as global_track_forecast, MOD
 from cycloneai.models.live_intensity import forecast as live_intensity_forecast
 from cycloneai.impact import district_track_proximity
 from cycloneai.api.intelligence import analyze_numeric_frame, normalize_time, read_netcdf
-from cycloneai.api.pattern_classifier import classify_hursat_sample, list_hursat_samples
+from cycloneai.api.pattern_classifier import (classify_hursat_sample, get_morphology_model_status,
+                                               list_hursat_samples)
 from pydantic import BaseModel
 import base64, zlib, numpy as np
 import threading
@@ -206,6 +207,11 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
             return list_hursat_samples(project_root, limit)
         except FileNotFoundError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.get("/api/classification/morphology/status")
+    def morphology_classifier_status():
+        """Return availability of independent-label seven-class morphology AI."""
+        return get_morphology_model_status(project_root)
 
     @app.get("/api/catalog/similarity/current")
     def historical_similarity_current(system_id: str):

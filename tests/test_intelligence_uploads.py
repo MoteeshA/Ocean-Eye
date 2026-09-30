@@ -61,10 +61,24 @@ def test_archive_hursat_proxy_endpoint_runs_only_on_development_samples(tmp_path
     result = response.json()
     assert result["labels_used_for_inference"] is False
     assert result["source"].startswith("HURSAT-B1")
+    assert result["morphology"]["status"] == "NOT_TRAINED"
+    assert result["morphology"]["classes"] == ["EYE", "EMBEDDED_CENTER", "CDO", "CURVED_BAND", "SHEAR", "POST_TROPICAL", "NO_STORM"]
     assert result["prediction"]["status"] in {"RESEARCH PROXY ONLY", "MODEL UNAVAILABLE"}
     if result["prediction"]["status"] == "RESEARCH PROXY ONLY":
         assert 0 <= result["prediction"]["score"] <= 1
         assert result["prediction"]["input_domain"].startswith("HURSAT-B1")
+
+
+def test_morphology_model_status_exposes_label_readiness_without_claiming_training():
+    root = __import__("pathlib").Path(__file__).resolve().parents[1]
+    response = TestClient(create_app(root)).get("/api/classification/morphology/status")
+    assert response.status_code == 200
+    status = response.json()
+    assert status["model_id"] == "oceaneye_hursat_morphology_logistic_v1"
+    assert status["model_available"] is False
+    assert status["status"] == "AWAITING_INDEPENDENT_LABELS"
+    assert status["labels_available"] is False
+    assert status["training_eligible"] is False
 
 
 def test_archive_hursat_proxy_endpoint_rejects_held_out_test_samples():

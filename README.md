@@ -158,7 +158,7 @@ The README plots are generated from the checked-in evaluation CSVs by `scripts/a
 - [Phase 2 model experiment and full ablation metrics](docs/phase2_experiment.md)
 - [Phase 3 residual forecasting](docs/phase3_residual_forecasting.md)
 - [Dataset contract](docs/ml_data_contract.md)
-- [Pattern taxonomy and label audit](docs/pattern_taxonomy.md) · [label audit](docs/pattern_label_audit.md)
+- [Pattern taxonomy and label audit](docs/pattern_taxonomy.md) · [label audit](docs/pattern_label_audit.md) · [multiclass annotation, consensus, and storm-grouped training workflow](docs/pattern_morphology_pipeline.md)
 - [NRT source inventory](docs/nrt_sources.md) · [NRT architecture](docs/nrt_architecture.md)
 - [Local Ollama forecast chat](docs/local_forecast_chat.md) · [AI explanation safeguards](docs/ai_explanation.md)
 - [Demo script](docs/demo_script.md) · [judge questions](docs/judge_questions.md)

@@ -8,6 +8,7 @@ from typing import Any
 import numpy as np
 
 from .intelligence import eye_proxy
+from cycloneai.pattern_morphology import classify_hursat_morphology, morphology_model_status
 
 
 def list_hursat_samples(root: Path, limit: int = 100) -> dict[str, Any]:
@@ -83,11 +84,19 @@ def classify_hursat_sample(root: Path, sample_id: str) -> dict[str, Any]:
     if lat.shape != field.shape or lon.shape != field.shape:
         raise ValueError("HURSAT geolocation does not match its IR field.")
     prediction = eye_proxy(field, lat, lon, trusted_hursat=True)
+    morphology = classify_hursat_morphology(field, lat, lon)
     return {
         "sample_id": selected["sample_id"], "storm_id": selected["storm_id"],
         "storm_name": selected["storm_name"], "observation_time": selected["timestamp"],
         "development_split": selected["split"], "source": "HURSAT-B1 · IRWIN · manifest-verified archive crop",
         "prediction": prediction,
+        "morphology": morphology,
         "scope": "Historical research proxy only; not a physical eye diagnosis or operational cyclone classification.",
         "labels_used_for_inference": False,
     }
+
+
+def get_morphology_model_status(root: Path | None = None) -> dict[str, Any]:
+    """Describe the independently labeled multiclass model availability."""
+    labels = (root / "data/metadata/pattern_labels_crowd_consensus.csv") if root else None
+    return morphology_model_status(labels_path=labels)

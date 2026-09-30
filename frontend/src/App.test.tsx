@@ -84,7 +84,7 @@ describe('Ocean-Eye replay interactions',()=>{
  });
  it('presents Phase 5B as proxy research with its limitation, not current classification',async()=>{
   const user=userEvent.setup();render(<App/>);await enterFocus(user);await user.click(screen.getByRole('button',{name:/EVIDENCE/}));
-  expect(await screen.findByText('PATTERN CLASSIFICATION RESEARCH')).toBeInTheDocument();expect(screen.getByText(/not independent physical-eye ground truth/i)).toBeInTheDocument();expect(screen.getByText(/Not integrated into the main analysis interface/i)).toBeInTheDocument();
+  expect(await screen.findByText('PATTERN CLASSIFICATION RESEARCH')).toBeInTheDocument();expect(screen.getByText(/not independent physical-eye truth/i)).toBeInTheDocument();expect(screen.getByText(/seven-class model is wired to the classifier interface and awaits independent annotations/i)).toBeInTheDocument();
  });
  it('loads measured 3D structure on demand and exposes analogue cases',async()=>{
   const user=userEvent.setup();render(<App/>);await enterFocus(user);
