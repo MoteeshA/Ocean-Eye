@@ -136,4 +136,25 @@ describe('CycloraAI replay interactions',()=>{
   await waitFor(()=>expect(fetchMock.mock.calls.filter(c=>pathFrom(c[0] as RequestInfo|URL).startsWith('/api/replay/')).length).toBeGreaterThan(before),{timeout:3000});
   await new Promise(r=>setTimeout(r,300));expect(maxActive).toBe(1);
  });
+ it('keeps pause available while the next replay frame is loading',async()=>{
+  const user=userEvent.setup();render(<App/>);await enterFocus(user);
+  fireEvent.change(screen.getByRole('slider',{name:'Select an observed anchor'}),{target:{value:'0'}});
+  await waitFor(()=>expect(screen.getByRole('slider',{name:'Select an observed anchor'})).toHaveValue('0'));
+  const original=fetchMock.getMockImplementation()! as (input:RequestInfo|URL,init?:RequestInit)=>Promise<any>;
+  let release:((value:any)=>void)|undefined;let holdNext=false;
+  fetchMock.mockImplementation((input:RequestInfo|URL,init?:RequestInit)=>{
+   if(holdNext&&pathFrom(input).startsWith('/api/replay/'))return new Promise(resolve=>{release=resolve});
+   return original(input,init);
+  });
+  await user.click(screen.getByRole('button',{name:'Play timeline'}));
+  holdNext=true;
+  await user.click(screen.getByRole('button',{name:'Next observed anchor'}));
+  await waitFor(()=>expect(release).toBeTypeOf('function'));
+  const pause=screen.getByRole('button',{name:'Pause timeline'});
+  expect(pause).toBeEnabled();
+  await user.click(pause);
+  expect(screen.getByRole('button',{name:'Play timeline'})).toBeDisabled();
+  release?.(response(replay('HUDHUD',new Date().toISOString())));
+  await waitFor(()=>expect(screen.getByRole('button',{name:'Play timeline'})).toBeEnabled());
+ });
 });

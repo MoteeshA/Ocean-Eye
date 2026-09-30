@@ -81,6 +81,29 @@ class CandidateDetectorTests(unittest.TestCase):
         self.assertEqual(payload["candidates"][0]["persistence_frames"],1)
         self.assertEqual(payload["candidates"][0]["verification_status"],"CYCLONEAI EXPERIMENTAL CANDIDATE — NOT OFFICIALLY CONFIRMED")
         self.assertEqual(payload["forecast"]["status"],"WITHHELD — NRT FORECAST MODEL NOT VALIDATED")
+        _latest.assert_not_called()
+
+    @patch.object(app_module.IMDPublicBulletinProvider,"latest",return_value={"status":"PROVIDER_UNAVAILABLE","storms":[]})
+    @patch.object(app_module.MosdacProvider,"cached_sequence")
+    @patch.object(app_module.MosdacProvider,"latest_ir",return_value={"provider":"MOSDAC"})
+    def test_candidates_endpoint_reuses_frame_detection_without_provider_refresh(self,_latest,sequence,_imd):
+        bt,lat,lon=synthetic_scene()
+        observed=datetime.now(timezone.utc).isoformat().replace("+00:00","Z")
+        sequence.return_value=[{"observation_time":observed,"identifier":"stable-frame.h5",
+            "provider":"MOSDAC / SAC-ISRO INSAT-3DS","product":"3SIMG_L1B_STD","channel":"IMG_TIR1","units":"K",
+            "data":_json_array(bt),"latitude":_json_array(lat),"longitude":_json_array(lon),"valid_pixels":bt.size,
+            "shape":list(bt.shape),"image_url":"/api/nrt/insat/image?key=abcdef123456","cache_status":"CACHED"}]
+        client=TestClient(create_app())
+        with patch.object(app_module,"detect_frame",wraps=detect_frame) as detector:
+            first=client.get("/api/nrt/candidates")
+            second=client.get("/api/nrt/candidates")
+            self.assertEqual(first.status_code,200)
+            self.assertEqual(second.status_code,200)
+        self.assertEqual(detector.call_count,1)
+        self.assertEqual(sequence.call_count,1)
+        self.assertEqual(first.json()["analysis_cache_status"],"FRESH ANALYSIS")
+        self.assertEqual(second.json()["analysis_cache_status"],"CACHED RESULT · VERIFIED FRAME SET")
+        _latest.assert_not_called()
 
 
 if __name__=="__main__": unittest.main()

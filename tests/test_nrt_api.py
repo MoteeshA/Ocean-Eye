@@ -79,6 +79,27 @@ class NearRealTimeContractTests(unittest.TestCase):
         self.assertNotIn("latitude",payload)
         gibs.assert_not_called()
 
+    @patch("cycloneai.api.nrt.MosdacProvider.latest_ir")
+    @patch("cycloneai.api.nrt.MosdacProvider.cached_latest_ir")
+    def test_numeric_insat_route_returns_fresh_verified_cache_without_network_wait(self, cached, latest):
+        import datetime
+        retrieved = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+        cached.return_value = {
+            "provider": "MOSDAC / SAC-ISRO INSAT-3DS",
+            "product": "3SIMG_L1B_STD",
+            "observation_time": "2026-09-25T08:30:00Z",
+            "retrieval_time": retrieved,
+            "cache_status": "CACHED — LAST VERIFIED INSAT PRODUCT",
+            "validation_status": "CACHED PRODUCT / LUT + GEOLOCATION CHECKS PASSED",
+            "data": {"values": [[240.0]]},
+            "latitude": {"values": [[19.7]]},
+            "longitude": {"values": [[82.7]]},
+        }
+        result = self.client.get("/api/nrt/insat/latest")
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["data"]["values"], [[240.0]])
+        latest.assert_not_called()
+
     @patch("cycloneai.api.nrt.SatelliteProvider.latest")
     @patch("cycloneai.api.nrt.MosdacProvider.cached_latest_ir")
     @patch("cycloneai.api.nrt.MosdacProvider.latest_ir", side_effect=RuntimeError("catalogue unavailable"))

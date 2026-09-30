@@ -146,9 +146,19 @@ def eye_proxy(field: np.ndarray, lat: np.ndarray, lon: np.ndarray) -> dict[str, 
         return {"status": "UNAVAILABLE", "reason": str(exc)}
 
 
-def normalize_time(value: str | None) -> str:
+def normalize_time(value: str | None, *, assume_utc: bool = False) -> str:
+    """Return an ISO UTC timestamp without silently reinterpreting user input.
+
+    Satellite products commonly encode a timezone-naive datetime even though
+    their time coordinate is defined as UTC.  ``assume_utc`` is reserved for
+    that embedded product metadata.  Manually supplied form values remain
+    strict and must include a timezone.
+    """
     if not value:
         return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None: raise ValueError("Observation time must include a timezone")
+    if parsed.tzinfo is None:
+        if not assume_utc:
+            raise ValueError("Observation time must include a timezone")
+        parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")

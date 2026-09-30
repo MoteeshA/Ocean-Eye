@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Optional, Any
+import copy
+import time
 
 import pandas as pd
 from fastapi import BackgroundTasks, FastAPI, HTTPException, UploadFile, File, Form
@@ -44,6 +46,9 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
     app.state.service = service
     nrt_cache = project_root / "data" / "nrt_cache"
     mosdac_refresh_lock = threading.Lock()
+    candidate_detection_lock = threading.Lock()
+    candidate_detection_cache: dict[str, list[dict[str, Any]]] = {}
+    candidate_response_cache: dict[str, Any] = {"expires_at": 0.0, "payload": None}
     def get_service():
         if app.state.service is None:
             app.state.service = ReplayService(project_root)
@@ -214,8 +219,32 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
         except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     @app.get("/api/nrt/insat/latest")
-    def nrt_insat_latest(view: str = "regional", center_lat: Optional[float] = None, center_lon: Optional[float] = None):
-        try: return MosdacProvider(nrt_cache).latest_ir(bbox=nrt_satellite_bbox(view, center_lat, center_lon))
+    def nrt_insat_latest(background_tasks: BackgroundTasks, view: str = "regional", center_lat: Optional[float] = None, center_lon: Optional[float] = None):
+        try:
+            bbox = nrt_satellite_bbox(view, center_lat, center_lon)
+            provider = MosdacProvider(nrt_cache)
+            cached = provider.cached_latest_ir(bbox)
+            if cached is not None:
+                def refresh_mosdac():
+                    if not mosdac_refresh_lock.acquire(blocking=False):
+                        return
+                    try:
+                        MosdacProvider(nrt_cache).latest_ir(force=True, bbox=bbox)
+                    except Exception:
+                        # A failed refresh must not hide the last verified product.
+                        pass
+                    finally:
+                        mosdac_refresh_lock.release()
+
+                try:
+                    retrieved = datetime.fromisoformat(str(cached.get("retrieval_time", "")).replace("Z", "+00:00"))
+                    refresh_due = (utc_now() - retrieved).total_seconds() >= 900
+                except (TypeError, ValueError):
+                    refresh_due = True
+                if refresh_due:
+                    background_tasks.add_task(refresh_mosdac)
+                return cached
+            return provider.latest_ir(bbox=bbox)
         except HTTPException: raise
         except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
 
@@ -256,13 +285,17 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
     @app.get("/api/nrt/candidates")
     def nrt_candidates():
         """Experimental cold-cloud organization screen over verified numerical INSAT frames."""
+        with candidate_detection_lock:
+            cached_payload=candidate_response_cache["payload"]
+            if cached_payload is not None and time.monotonic()<candidate_response_cache["expires_at"]:
+                result=copy.deepcopy(cached_payload)
+                result["analysis_cache_status"]="CACHED RESULT · VERIFIED FRAME SET"
+                return result
         provider=MosdacProvider(nrt_cache)
+        # Candidate analysis is a read of the verified local sequence. The
+        # satellite endpoint owns provider refreshes in the background; doing a
+        # network refresh here made this UI request block for up to a minute.
         refresh_error=None
-        try:
-            # Refreshes only when the existing 15-minute provider cache is due.
-            provider.latest_ir(bbox=(-20.0,-15.0,125.0,40.0))
-        except Exception as exc:
-            refresh_error=str(exc)
         try: source_frames=provider.cached_sequence(bbox=(-20.0,-15.0,125.0,40.0),limit=4)
         except Exception as exc:
             raise HTTPException(status_code=503,detail=f"No verified numerical INSAT sequence is available: {exc}") from exc
@@ -276,8 +309,16 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
                 values[~valid]=np.nan
                 return values
             try:
-                bt,lat,lon=(unpack(frame[k]) for k in ("data","latitude","longitude"))
-                candidates=detect_frame(bt,lat,lon,frame["observation_time"])
+                detection_key=f'{frame.get("identifier","")}|{frame.get("observation_time","")}'
+                with candidate_detection_lock:
+                    candidates=candidate_detection_cache.get(detection_key)
+                if candidates is None:
+                    bt,lat,lon=(unpack(frame[k]) for k in ("data","latitude","longitude"))
+                    candidates=detect_frame(bt,lat,lon,frame["observation_time"])
+                    with candidate_detection_lock:
+                        candidate_detection_cache[detection_key]=candidates
+                        while len(candidate_detection_cache)>16:
+                            candidate_detection_cache.pop(next(iter(candidate_detection_cache)))
                 frames.append({"observation_time":frame["observation_time"],"identifier":frame["identifier"],
                     "provider":frame["provider"],"product":frame["product"],"channel":"IMG_TIR1","units":"K",
                     "image_url":frame["image_url"],"cache_status":frame["cache_status"],"shape":frame["shape"],
@@ -311,7 +352,7 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
             overall="OFFICIAL CYCLONE"
         else:
             overall="CANDIDATE DISTURBANCE"
-        return {"status":overall,"detection_state":"EXPERIMENTAL / NOT OPERATIONAL CYCLONE DETECTION",
+        result={"status":overall,"detection_state":"EXPERIMENTAL / NOT OPERATIONAL CYCLONE DETECTION",
             "provider":"MOSDAC / SAC-ISRO INSAT-3DS","product":"3SIMG_L1B_STD","channel":"IMG_TIR1",
             "units":"K","method_version":"scc-screen-0.1.0","observed_frame_count":len(frames),
             "analysed_frame_count":analysed_frames,"observation_age_seconds":observation_age_seconds,
@@ -321,9 +362,13 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
             "frames":[{k:v for k,v in f.items() if k!="candidates"} for f in frames],
             "candidates":all_candidates,"official_source_status":official_feed.get("status"),
             "refresh_note":refresh_error,"forecast":{"status":"WITHHELD — NRT FORECAST MODEL NOT VALIDATED"},
+            "analysis_cache_status":"FRESH ANALYSIS",
             "limits":["organization_score is not a cyclone probability","candidate identification is experimental and uses hand-set IR field screens",
                 "lack of a candidate is not evidence that no cyclone exists","no storm name, intensity, pressure, wind, or forecast is inferred",
                 "INSAT cloud-top IR does not directly measure surface circulation"]}
+        with candidate_detection_lock:
+            candidate_response_cache.update(expires_at=time.monotonic()+60.0,payload=copy.deepcopy(result))
+        return result
 
     # User-provided research workspace. Uploads are private, local to this
     # installation, size-limited, and stored under the ignored NRT cache.
@@ -350,7 +395,10 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
             stamp = normalize_time(observation_time) if observation_time else None
             if suffix in (".nc", ".netcdf"):
                 field, lat, lon, data_name, embedded_time = read_netcdf(raw_path)
-                stamp = normalize_time(embedded_time or observation_time) if (embedded_time or observation_time) else None
+                if embedded_time:
+                    stamp = normalize_time(embedded_time, assume_utc=True)
+                elif observation_time:
+                    stamp = normalize_time(observation_time)
                 analysis = analyze_numeric_frame(field, lat, lon, stamp, file.filename or "upload.nc", f"NetCDF · {data_name}")
                 # Transparent calibrated-temperature quicklook; coordinates are
                 # returned separately and the display never changes source data.
@@ -361,7 +409,7 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
                 rgba[..., 1] = np.clip(220 * np.sin(np.pi * display_values), 0, 255)
                 rgba[..., 2] = np.clip(255 * (1 - display_values), 0, 255)
                 rgba[..., 3] = np.where(np.isfinite(field), 235, 0).astype(np.uint8)
-                preview = Image.fromarray(rgba, "RGBA"); preview.thumbnail((900, 900)); preview.save(upload_dir / f"{safe_id}.png")
+                preview = Image.fromarray(rgba); preview.thumbnail((900, 900)); preview.save(upload_dir / f"{safe_id}.png")
                 analysis["image_url"] = f"/api/intelligence/uploads/{safe_id}/image"
             elif suffix in (".h5", ".hdf5"):
                 try:
@@ -383,7 +431,7 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
                     rgba[..., 1] = np.clip(220 * np.sin(np.pi * display_values), 0, 255)
                     rgba[..., 2] = np.clip(255 * (1 - display_values), 0, 255)
                     rgba[..., 3] = np.where(np.isfinite(field), 235, 0).astype(np.uint8)
-                    preview = Image.fromarray(rgba, "RGBA"); preview.thumbnail((900, 900)); preview.save(upload_dir / f"{safe_id}.png")
+                    preview = Image.fromarray(rgba); preview.thumbnail((900, 900)); preview.save(upload_dir / f"{safe_id}.png")
                     analysis["image_url"] = f"/api/intelligence/uploads/{safe_id}/image"
                 except (KeyError, ValueError, OSError) as exc:
                     raise HTTPException(status_code=422, detail=f"INSAT HDF5 could not be calibrated: {exc}") from exc
@@ -467,7 +515,7 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
         rgba[..., 1] = np.clip(220 * np.sin(np.pi * display_values), 0, 255)
         rgba[..., 2] = np.clip(255 * (1 - display_values), 0, 255)
         rgba[..., 3] = np.where(np.isfinite(field), 235, 0).astype(np.uint8)
-        preview = Image.fromarray(rgba, "RGBA"); preview.thumbnail((900, 900)); preview.save(upload_dir / f"{upload_id}.png")
+        preview = Image.fromarray(rgba); preview.thumbnail((900, 900)); preview.save(upload_dir / f"{upload_id}.png")
         analysis["image_url"] = f"/api/intelligence/uploads/{upload_id}/image"
         (upload_dir / f"{upload_id}.json").write_text(json.dumps(analysis, allow_nan=False))
         return analysis
