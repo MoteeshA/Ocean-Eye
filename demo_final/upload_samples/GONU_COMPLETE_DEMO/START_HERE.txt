@@ -1,0 +1,11 @@
+GONU HISTORICAL DEMO — 4 JUNE 2007
+
+The four NetCDF files in this folder support calibrated IR, cloud screening, eye-signal research proxy and sequence replay. Upload the four NetCDF files in this folder to Satellite Lab in filename order, then choose the HURSAT sequence around 4 June 2007 (four compatible frames). Press Previous to reach the first frame, then Play.
+
+TRACK AND WIND: Copy all four lines from TRACK_INPUT.txt into the track input box. Select IMD 3-minute sustained wind. Click Run Track Model. Tested: five track horizons and three wind horizons return successfully.
+
+Source: existing project HURSAT-B1 IRWIN archive crops and IBTrACS v04r01 North Indian Ocean CSV, GONU, NEWDELHI_WIND and NEWDELHI_PRES. Files are copied unchanged. Satellite acquisition times are 30 minutes before the nominal filenames/track times; retain embedded timestamps.
+
+The Extra folder holds intermediate frames that support cloud analysis but are not recognized by the current research model provenance manifest. Do not use those for the eye-proxy demonstration.
+
+Scores are uncalibrated research signals, not cyclone probabilities. This selected historical example is a functionality demonstration, not an independent accuracy test. The separate Archive Proxy dropdown runs its own selected historical scene.

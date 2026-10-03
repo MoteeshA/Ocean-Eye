@@ -1,0 +1,130 @@
+[
+  {
+    "file": "01_GONU_2007-06-04T0000.nc",
+    "http": 200,
+    "time": "2007-06-03T23:30:00Z",
+    "source": "HURSAT-B1 \u00b7 IRWIN \u00b7 manifest-verified archive crop",
+    "pattern": {
+      "status": "RESEARCH PROXY ONLY",
+      "proxy": "ARCHER-derived eye-signal proxy",
+      "score": 0.746323587725349,
+      "threshold": 0.5,
+      "class": "EYE-SIGNAL PROXY",
+      "model_id": "phase5b_stats_ir_archer_proxy",
+      "input_domain": "HURSAT-B1 IRWIN 229\u00d7229 geolocated archive crop",
+      "validation": "67 frames from 3 storms; balanced accuracy 0.683; uncalibrated and storm-dependent",
+      "warning": "Not a physical-eye diagnosis, intensity estimate, storm stage, or warning."
+    },
+    "components": 6
+  },
+  {
+    "file": "02_GONU_2007-06-04T0300.nc",
+    "http": 200,
+    "time": "2007-06-04T02:30:00Z",
+    "source": "NetCDF \u00b7 IRWIN",
+    "pattern": {
+      "status": "NOT RUN",
+      "reason": "The ARCHER-proxy model is limited to provenance-verified HURSAT-B1 IRWIN archive crops; this frame's source is not verified HURSAT."
+    },
+    "components": 6
+  },
+  {
+    "file": "03_GONU_2007-06-04T0600.nc",
+    "http": 200,
+    "time": "2007-06-04T05:30:00Z",
+    "source": "HURSAT-B1 \u00b7 IRWIN \u00b7 manifest-verified archive crop",
+    "pattern": {
+      "status": "RESEARCH PROXY ONLY",
+      "proxy": "ARCHER-derived eye-signal proxy",
+      "score": 0.8164627773203796,
+      "threshold": 0.5,
+      "class": "EYE-SIGNAL PROXY",
+      "model_id": "phase5b_stats_ir_archer_proxy",
+      "input_domain": "HURSAT-B1 IRWIN 229\u00d7229 geolocated archive crop",
+      "validation": "67 frames from 3 storms; balanced accuracy 0.683; uncalibrated and storm-dependent",
+      "warning": "Not a physical-eye diagnosis, intensity estimate, storm stage, or warning."
+    },
+    "components": 5
+  },
+  {
+    "file": "04_GONU_2007-06-04T0900.nc",
+    "http": 200,
+    "time": "2007-06-04T08:30:00Z",
+    "source": "NetCDF \u00b7 IRWIN",
+    "pattern": {
+      "status": "NOT RUN",
+      "reason": "The ARCHER-proxy model is limited to provenance-verified HURSAT-B1 IRWIN archive crops; this frame's source is not verified HURSAT."
+    },
+    "components": 5
+  },
+  {
+    "file": "05_GONU_2007-06-04T1200.nc",
+    "http": 200,
+    "time": "2007-06-04T11:30:00Z",
+    "source": "HURSAT-B1 \u00b7 IRWIN \u00b7 manifest-verified archive crop",
+    "pattern": {
+      "status": "RESEARCH PROXY ONLY",
+      "proxy": "ARCHER-derived eye-signal proxy",
+      "score": 0.7085258511888515,
+      "threshold": 0.5,
+      "class": "EYE-SIGNAL PROXY",
+      "model_id": "phase5b_stats_ir_archer_proxy",
+      "input_domain": "HURSAT-B1 IRWIN 229\u00d7229 geolocated archive crop",
+      "validation": "67 frames from 3 storms; balanced accuracy 0.683; uncalibrated and storm-dependent",
+      "warning": "Not a physical-eye diagnosis, intensity estimate, storm stage, or warning."
+    },
+    "components": 4
+  },
+  {
+    "file": "06_GONU_2007-06-04T1500.nc",
+    "http": 200,
+    "time": "2007-06-04T14:30:00Z",
+    "source": "NetCDF \u00b7 IRWIN",
+    "pattern": {
+      "status": "NOT RUN",
+      "reason": "The ARCHER-proxy model is limited to provenance-verified HURSAT-B1 IRWIN archive crops; this frame's source is not verified HURSAT."
+    },
+    "components": 4
+  },
+  {
+    "file": "07_GONU_2007-06-04T1800.nc",
+    "http": 200,
+    "time": "2007-06-04T17:30:00Z",
+    "source": "HURSAT-B1 \u00b7 IRWIN \u00b7 manifest-verified archive crop",
+    "pattern": {
+      "status": "RESEARCH PROXY ONLY",
+      "proxy": "ARCHER-derived eye-signal proxy",
+      "score": 0.730104426625639,
+      "threshold": 0.5,
+      "class": "EYE-SIGNAL PROXY",
+      "model_id": "phase5b_stats_ir_archer_proxy",
+      "input_domain": "HURSAT-B1 IRWIN 229\u00d7229 geolocated archive crop",
+      "validation": "67 frames from 3 storms; balanced accuracy 0.683; uncalibrated and storm-dependent",
+      "warning": "Not a physical-eye diagnosis, intensity estimate, storm stage, or warning."
+    },
+    "components": 4
+  },
+  {
+    "file": "08_GONU_2007-06-04T2100.nc",
+    "http": 200,
+    "time": "2007-06-04T20:30:00Z",
+    "source": "NetCDF \u00b7 IRWIN",
+    "pattern": {
+      "status": "NOT RUN",
+      "reason": "The ARCHER-proxy model is limited to provenance-verified HURSAT-B1 IRWIN archive crops; this frame's source is not verified HURSAT."
+    },
+    "components": 3
+  },
+  {
+    "endpoint": "track-forecast",
+    "http": 200,
+    "horizons": 5,
+    "detail": null
+  },
+  {
+    "endpoint": "intensity-forecast",
+    "http": 200,
+    "horizons": 3,
+    "detail": null
+  }
+]
