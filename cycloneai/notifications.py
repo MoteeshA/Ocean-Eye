@@ -39,7 +39,7 @@ def configuration():
     try: port=int(setting('OCEAN_EYE_SMTP_PORT','465'))
     except ValueError: port=0
     if not 1<=port<=65535: errors.append('Configure a valid SMTP port')
-    return {'enabled':enabled,'ready':enabled and not errors,'missing':errors,'recipients':recipients,'sender':sender,'host':host,'port':port,'user':setting('OCEAN_EYE_SMTP_USER'),'password':setting('OCEAN_EYE_SMTP_PASSWORD')}
+    return {'enabled':enabled,'ready':enabled and not errors,'transport_ready':not errors,'missing':errors,'recipients':recipients,'sender':sender,'host':host,'port':port,'user':setting('OCEAN_EYE_SMTP_USER'),'password':setting('OCEAN_EYE_SMTP_PASSWORD')}
 
 
 @contextmanager
@@ -97,10 +97,11 @@ def enqueue_official_updates(path,feed,now=None):
 def send_smtp(payload,config):
     message=EmailMessage()
     message['From']=config['sender'];message['To']=', '.join(config['recipients'])
-    message['Subject']=f"Ocean-Eye official update: {payload['name']}"
-    message.set_content(f"New official IMD/RSMC observation\n\n{payload['name']} · {payload.get('classification') or ''}\n"
+    message['Subject']=f"Ocean-Eye {'STALE last-known position' if payload.get('stale') else 'official update'}: {payload['name']}"
+    message.set_content(f"{'STALE LAST-KNOWN POSITION · NOT A LIVE CYCLONE FIX' if payload.get('stale') else 'New official IMD/RSMC observation'}\n\n{payload['name']} · {payload.get('classification') or ''}\n"
       f"Observed: {payload['observation_time']}\nCenter: {payload['latitude']:.2f}, {payload['longitude']:.2f}\n"
-      f"Official bulletin: {payload['source_url']}\n\nThis reports an official observation update. Read the linked bulletin for official guidance.")
+      f"Maximum wind: {payload.get('wind_text') or 'Not reported'}\nPressure: {payload.get('pressure_hpa') if payload.get('pressure_hpa') is not None else 'Not reported'} hPa\n"
+      f"Official bulletin: {payload['source_url']}\n\nThis is a reported official observation, not an Ocean-Eye forecast. Read the linked bulletin for official guidance.")
     if payload.get('delivery_test') is True:
         message.replace_header('Subject', 'Ocean-Eye email delivery test')
         message.set_content('Ocean-Eye email delivery is configured successfully.\n\nThis is a configuration test, not a cyclone alert. Future emails report fresh official IMD/RSMC observation updates while the local server is running.\n')
@@ -114,6 +115,59 @@ def send_smtp(payload,config):
         client.login(config['user'],config['password'])
         refused=client.send_message(message)
         if refused: raise RuntimeError('One or more configured recipients were refused')
+
+
+def send_clicked_official_alert(path,feed,system_id,send=send_smtp,now=None,resend=False):
+    """Send a requested alert click only after revalidating the current official fix."""
+    config=configuration()
+    if not config['transport_ready']:
+        return {'status':'CONFIGURATION_REQUIRED','sent':False,'missing':config['missing']}
+    now=now or datetime.now(timezone.utc)
+    if feed.get('status') not in {'AVAILABLE','STALE'} or feed.get('provider')!='India Meteorological Department / RSMC New Delhi':
+        return {'status':'OFFICIAL_FEED_UNAVAILABLE','sent':False}
+    storm=next((item for item in [*feed.get('storms',[]),*feed.get('last_known_storms',[])] if str(item.get('id') or item.get('system_id') or '')==str(system_id)),None)
+    if storm is None or storm.get('status') not in {'CURRENT','STALE'} or storm.get('source_status','VALIDATED')!='VALIDATED':
+        return {'status':'OFFICIAL_FIX_UNAVAILABLE','sent':False}
+    try:
+        observed=datetime.fromisoformat(str(storm['observation_time']).replace('Z','+00:00'))
+        if observed.tzinfo is None or observed>now or (storm.get('status')=='CURRENT' and (now-observed).total_seconds()>6*3600):
+            return {'status':'OFFICIAL_FIX_NOT_FRESH','sent':False}
+        latitude,longitude=float(storm['latitude']),float(storm['longitude'])
+        if not -90<=latitude<=90 or not -180<=longitude<=180:
+            return {'status':'OFFICIAL_FIX_INVALID','sent':False}
+    except (ValueError,TypeError,KeyError):
+        return {'status':'OFFICIAL_FIX_INVALID','sent':False}
+    source=storm.get('source_url') or feed.get('source_url')
+    if not isinstance(source,str) or not source.startswith('https://'):
+        return {'status':'OFFICIAL_SOURCE_UNAVAILABLE','sent':False}
+    name=storm.get('name') or storm.get('classification') or 'Cyclone'
+    wind=storm.get('max_wind') or {}
+    wind_text=(f"{wind.get('minimum')}–{wind.get('maximum')} {wind.get('unit')}" if wind.get('minimum') is not None and wind.get('maximum') is not None else None)
+    payload={'name':name,'classification':storm.get('classification'),'latitude':latitude,'longitude':longitude,
+        'observation_time':storm['observation_time'],'source_url':source,'provider':feed['provider'],'stale':storm.get('status')=='STALE',
+        'wind_text':wind_text,'pressure_hpa':storm.get('pressure_hpa')}
+    delivery_id=hashlib.sha256((str(system_id)+str(storm['observation_time'])).encode()).hexdigest()
+    with connect(path) as db:
+        db.execute('BEGIN IMMEDIATE')
+        row=db.execute('SELECT status FROM deliveries WHERE id=?',(delivery_id,)).fetchone()
+        if row and row['status']=='SENT' and not resend:return {'status':'ALREADY_SENT','sent':True}
+        if row and row['status']=='SENDING':return {'status':'SENDING','sent':False}
+        db.execute('INSERT INTO deliveries(id,system_id,observed,payload,status,attempts,next_attempt,created_at) VALUES(?,?,?,?,?,1,0,?) '
+            'ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,status=excluded.status,attempts=deliveries.attempts+1,next_attempt=0,last_error=NULL',
+            (delivery_id,str(system_id),str(storm['observation_time']),json.dumps(payload),'SENDING',now.timestamp()))
+    try:
+        send(payload,config)
+    except smtplib.SMTPAuthenticationError:
+        with connect(path) as db:db.execute("UPDATE deliveries SET status='FAILED',last_error='SMTPAuthenticationError' WHERE id=?",(delivery_id,))
+        return {'status':'SENDER_AUTH_FAILED','sent':False}
+    except smtplib.SMTPRecipientsRefused:
+        with connect(path) as db:db.execute("UPDATE deliveries SET status='FAILED',last_error='SMTPRecipientsRefused' WHERE id=?",(delivery_id,))
+        return {'status':'RECIPIENT_REJECTED','sent':False}
+    except Exception as exc:
+        with connect(path) as db:db.execute("UPDATE deliveries SET status='DELIVERY_UNKNOWN',last_error=? WHERE id=?",(type(exc).__name__,delivery_id))
+        return {'status':'DELIVERY_UNKNOWN','sent':False}
+    with connect(path) as db:db.execute("UPDATE deliveries SET status='SENT',sent_at=?,last_error=NULL WHERE id=?",(now.timestamp(),delivery_id))
+    return {'status':'SENT','sent':True,'stale':payload['stale']}
 
 
 def deliver_pending(path,send=send_smtp,now=None):
@@ -149,6 +203,6 @@ def status(path):
         counts={r['status']:r['n'] for r in db.execute('SELECT status,count(*) n FROM deliveries GROUP BY status')}
         last=db.execute('SELECT max(sent_at) FROM deliveries').fetchone()[0]
     return {'status':'READY' if config['ready'] else 'CONFIGURATION_REQUIRED' if config['enabled'] else 'DISABLED',
-        'enabled':config['enabled'],'recipient_count':len(config['recipients']), 'configuration_needed':config['missing'],
+        'enabled':config['enabled'],'click_to_send_ready':config['transport_ready'],'recipient_count':len(config['recipients']), 'configuration_needed':config['missing'],
         'deliveries':counts,'last_sent_at':datetime.fromtimestamp(last,timezone.utc).isoformat() if last else None,
-        'scope':'Fresh official IMD/RSMC observation updates only. Server must remain running.'}
+        'scope':'Automatic email is off. Explicit user clicks send validated IMD/RSMC fixes; stale positions are labeled. Server must remain running.'}

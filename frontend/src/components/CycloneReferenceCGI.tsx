@@ -20,12 +20,12 @@ function CloudCanopy({playing,speed,onFrame}:{playing:boolean;speed:number;onFra
    shader.uniforms.uFrameScale={value:new THREE.Vector2(frameScale,frameScale)};
    shader.uniforms.uFrameOffset={value:new THREE.Vector2(1/(384*6),(5*384+1)/(384*6))};
    shader.vertexShader=shader.vertexShader
-    .replace('#include <common>','#include <common>\nuniform vec2 uFrameScale;\nuniform vec2 uFrameOffset;')
+    .replace('#include <common>','#include <common>\nuniform sampler2D map;\nuniform vec2 uFrameScale;\nuniform vec2 uFrameOffset;')
     .replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv = uv * uFrameScale + uFrameOffset;')
     .replace('#include <begin_vertex>','#include <begin_vertex>\nfloat cloudDensity = texture2D(map, vMapUv).r;\nfloat cloudRelief = smoothstep(0.13, 0.74, cloudDensity);\ntransformed.z += pow(cloudRelief, 1.25) * 1.65;');
    mat.userData.shader=shader;
   };
-  mat.customProgramCacheKey=()=>`cyclone-reference-relief-v1`;
+  mat.customProgramCacheKey=()=>`cyclone-reference-relief-v2`;
   return mat;
  },[texture,frameScale]);
  useEffect(()=>()=>configure.dispose(),[configure]);

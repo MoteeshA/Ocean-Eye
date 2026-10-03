@@ -45,6 +45,10 @@ from .forecast_chat import (CHAT_PROMPT_VERSION, ForecastChatRequest,
 class TrackForecastRequest(BaseModel):
     fixes: list[dict[str, Any]]
 
+class ClickedOfficialAlertRequest(BaseModel):
+    system_id: str
+    resend: bool = False
+
 
 def create_app(root: str | Path | None = None, service: ReplayService | None = None) -> FastAPI:
     project_root = Path(root) if root else Path(__file__).resolve().parents[2]
@@ -63,8 +67,8 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
                 feed = await asyncio.to_thread(IMDPublicBulletinProvider(nrt_cache).latest)
                 result = await asyncio.to_thread(process_official_feed,
                     nrt_cache / "shadow_validation.sqlite3", project_root, feed)
-                await asyncio.to_thread(notifications.enqueue_official_updates, nrt_cache / "notifications.sqlite3", feed)
-                await asyncio.to_thread(notifications.deliver_pending, nrt_cache / "notifications.sqlite3")
+                # Email is sent only after an explicit user click in the NRT UI.
+                # Keep the legacy queue dormant even if its old opt-in flag is set.
                 collector_state.update(last_poll_at=iso(utc_now()), last_status=feed.get("status", "UNKNOWN"),
                                        last_error=None, last_issuance_count=len(result.get("global_track_issuance", [])))
             except asyncio.CancelledError:
@@ -125,6 +129,13 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
     @app.get("/api/notifications/status")
     def notification_status():
         return {**notifications.status(nrt_cache / "notifications.sqlite3"), "collector": collector_state}
+
+    @app.post("/api/notifications/send-alert")
+    def send_clicked_official_alert(request: ClickedOfficialAlertRequest):
+        feed = IMDPublicBulletinProvider(nrt_cache).latest()
+        result = notifications.send_clicked_official_alert(
+            nrt_cache / "notifications.sqlite3", feed, request.system_id, resend=request.resend)
+        return {**result, "recipient_count": notifications.status(nrt_cache / "notifications.sqlite3")["recipient_count"]}
 
     @app.get("/api/storms")
     def storms(): return get_service().list_storms()
@@ -187,9 +198,10 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
         return {"prompt_version": CHAT_PROMPT_VERSION, **result.model_dump()}
 
     @app.get("/api/chat/status")
-    def forecast_chat_status():
-        # This does not start Ollama or make a network request.
-        return chat_provider_status()
+    async def forecast_chat_status():
+        # Check the configured local service and model so the chat UI can
+        # explain whether it is ready or falling back to evidence-only answers.
+        return await chat_provider_status()
 
     # Independent, archived IBTrACS browser. These routes never call ReplayService
     # and never use catalog records as live fixes or research-model inputs.

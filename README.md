@@ -4,7 +4,9 @@
 
 Ocean-Eye combines a reproducible historical dataset pipeline, baseline and neural forecasting studies, interactive Earth/map views, and a separate experimental near-real-time (NRT) observation monitor. It uses machine learning in research experiments, but the selected historical forecast display is built around transparent physical/statistical baselines. The project does **not** provide operational forecasts, warnings, or validated live AI predictions.
 
-> **Data-time boundary:** Screenshots on this page are illustrative application captures made on 28 September 2026, not current weather conditions. Historical replay, provider observations, and research forecasts are separate domains. Read each panel's source and time labels before interpreting a value.
+> **Data-time boundary:** Screenshots on this page are illustrative application captures made on 3 October 2026, not current weather conditions. The NRT capture shows a stale last-known position. Historical replay, provider observations, and research forecasts are separate domains. Read each panel's source and time labels before interpreting a value.
+
+Watch the [Ocean-Eye demo intro](docs/presentation/Ocean-Eye-intro.mp4) before the walkthrough.
 
 <p align="center">
   <img src="docs/presentation/screenshots/01-earth-explorer.png" alt="Ocean-Eye Earth Explorer with historical cyclone markers" width="90%">
@@ -17,6 +19,12 @@ Ocean-Eye combines a reproducible historical dataset pipeline, baseline and neur
 </p>
 
 <p align="center"><em>NRT is a distinct observational view. Imagery, official bulletins, and model guidance keep their own source and freshness labels; NRT inputs are not passed into the historical forecasting models.</em></p>
+
+<p align="center">
+  <img src="docs/presentation/screenshots/07-historical-replay.png" alt="Ocean-Eye historical replay of a MEGH cyclone satellite scene" width="90%">
+</p>
+
+<p align="center"><em>Historical replay: a dated archive scene and track from a past cyclone, shown for retrospective analysis.</em></p>
 
 ## What uses AI/ML?
 
