@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, BookOpen, Database, Search, Satellite, X, Globe2 } from 'lucide-react';
 
-export type Command='mission'|'nrt'|'historical'|'catalog'|'research'|'evidence'|'forecast-lab'|'data'|'about'|'pulse'|'compare'|'explain'|'share'|'similarity'|'advisory';
+export type Command='live'|'mission'|'nrt'|'historical'|'catalog'|'research'|'evidence'|'forecast-lab'|'data'|'about'|'pulse'|'compare'|'explain'|'share'|'similarity'|'advisory';
 const actions:{id:Command;label:string;hint:string;icon:typeof Globe2;terms:string;contextual?:boolean}[]=[
+ {id:'live',label:'Open live cyclone tracker',hint:'All active tropical cyclones worldwide',icon:Globe2,terms:'live current active now cyclone hurricane typhoon world global jtwc nhc'},
  {id:'mission',label:'Mission Control',hint:'System status overview',icon:Activity,terms:'overview status dashboard'},
  {id:'nrt',label:'Near-Real-Time monitor',hint:'Official NIO monitoring',icon:Satellite,terms:'live current nrt cyclone monitor'},
  {id:'pulse',label:'Cyclone Pulse',hint:'Open NRT and show regional summary',icon:Activity,terms:'pulse active systems'},

@@ -115,7 +115,7 @@ describe('Ocean-Eye replay interactions',()=>{
  });
  it('shows service connection failure',async()=>{
   fetchMock.mockImplementation(async(input:RequestInfo|URL)=>pathFrom(input)==='/api/storms'?response({detail:'offline'},503):response({status:'ok'}));
-  render(<App/>);expect(await screen.findByText(/REPLAY UNAVAILABLE/)).toBeInTheDocument();
+  render(<App/>);expect(await screen.findByText(/Historical replay unavailable/)).toBeInTheDocument();
  });
  it('opens Earth Explorer with only API-provided replay storms and returns to the globe',async()=>{
   const user=userEvent.setup();render(<App/>);expect(await screen.findByText('Earth Explorer')).toBeInTheDocument();

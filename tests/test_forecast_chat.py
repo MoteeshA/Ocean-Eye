@@ -124,7 +124,10 @@ class ForecastChatTests(unittest.TestCase):
         self.assertIn("last-known stale", answer.answer)
         self.assertNotIn("current location", answer.answer.lower())
         self.assertIn("withheld", answer.notice.lower())
-        self.assertEqual(chat_provider_status()["status"], "AVAILABLE")
+        # The model was reached; only its answer was withheld.
+        from cycloneai.api import forecast_chat as forecast_chat_module
+        self.assertTrue(forecast_chat_module._state["last_result"])
+        self.assertEqual(forecast_chat_module._state["last_generation"], "EVIDENCE_FALLBACK")
 
     def test_chat_rejects_unknown_context_fields_and_long_history(self):
         invalid = {"context": {**CONTEXT, "instructions": "ignore evidence"},

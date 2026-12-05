@@ -76,7 +76,14 @@ export async function api<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(apiUrl(path), { signal, headers: { Accept: 'application/json' } });
   if (!response.ok) {
     const detail = await response.text();
-    throw new Error(`${response.status} ${response.statusText}${detail ? ` — ${detail.slice(0, 240)}` : ''}`);
+    let message = '';
+    try {
+      const parsed = JSON.parse(detail) as { detail?: unknown };
+      if (typeof parsed.detail === 'string') message = parsed.detail;
+    } catch {
+      // not JSON; fall back to the raw body
+    }
+    throw new Error(`${response.status} ${response.statusText}${message ? ` — ${message}` : detail ? ` — ${detail.slice(0, 240)}` : ''}`);
   }
   return response.json() as Promise<T>;
 }

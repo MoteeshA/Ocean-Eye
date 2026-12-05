@@ -11,7 +11,7 @@ export type ExplanationContext = {
   previous_observation?: {time:string;latitude:number;longitude:number;wind_text?:string|null;pressure_hpa?:number|null;classification?:string|null;wind_averaging_period?:string|null}|null;
   forecast_point?: {label?:string|null;valid_time:string;latitude:number;longitude:number;classification?:string|null;wind_text?:string|null}|null;
   research_forecast?: {label:string;prediction:{valid_time:string;latitude:number;longitude:number;classification?:string|null;wind_text?:string|null};actual?:{valid_time:string;latitude:number;longitude:number;classification?:string|null;wind_text?:string|null}|null}[]|null;
-  research_model?:string|null; actual_revealed?:boolean; retrieved_time?:string|null;
+  research_model?:string|null; actual_revealed?:boolean; retrieved_time?:string|null; live_storm_id?:string|null;
 };
 type Response={ai_generated:boolean;explanation:{summary:string;details:string[];limitations:string[]};notice:string|null};
 type ProviderStatus={status:'NOT_CONFIGURED'|'CONFIGURED_NOT_CHECKED'|'AVAILABLE'|'TEMPORARILY_UNAVAILABLE';configured:boolean};

@@ -31,7 +31,9 @@ from cycloneai.api.imd import IMDPublicBulletinProvider
 
 NIO_BBOX = (-20.0, -15.0, 125.0, 40.0)  # west, south, east, north
 GIBS_BASE = "https://gibs.earthdata.nasa.gov"
-GIBS_LAYER = "VIIRS_SNPP_CorrectedReflectance_TrueColor_v2_NRT"
+# Suomi-NPP VIIRS stopped updating on 2026-11-02; NOAA-20 is the current
+# polar-orbiter true-colour product.
+GIBS_LAYER = "VIIRS_NOAA20_CorrectedReflectance_TrueColor_v2_NRT"
 GIBS_CAPS = f"{GIBS_BASE}/wms/epsg4326/nrt/wms.cgi?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1"
 GIBS_MAP = f"{GIBS_BASE}/wms/epsg4326/nrt/wms.cgi"
 OISST_BASE = "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr"
@@ -564,6 +566,23 @@ class SatelliteProvider(NearRealTimeProvider):
         self.cache_dir = cache_dir
 
     def latest(self, force: bool = False, bbox: tuple[float, float, float, float] = NIO_BBOX) -> dict[str, Any]:
+        result = self._latest(force, bbox)
+        # Label freshness by the product's own date, not by when it was downloaded:
+        # a just-downloaded image of an old product date is not fresh.
+        try:
+            product = datetime.fromisoformat(str(result.get("observation_time"))[:10]).replace(tzinfo=timezone.utc)
+            age_hours = (utc_now() - product).total_seconds() / 3600
+        except ValueError:
+            return result
+        if age_hours > 48:
+            label = f"STALE PRODUCT · {int(age_hours // 24)} days old"
+            status = str(result.get("cache_status", ""))
+            # Keep the cache-fallback wording first when this is a last-success copy.
+            return {**result, "cache_status": f"{status} · {label}" if status.startswith("CACHED") else label,
+                    "validation_status": "STALE / VISUAL_ONLY", "product_age_hours": round(age_hours, 1)}
+        return {**result, "product_age_hours": round(age_hours, 1)}
+
+    def _latest(self, force: bool = False, bbox: tuple[float, float, float, float] = NIO_BBOX) -> dict[str, Any]:
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         west, south, east, north = (round(float(v), 3) for v in bbox)
         if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
@@ -599,7 +618,7 @@ class SatelliteProvider(NearRealTimeProvider):
                 raise RuntimeError("GIBS returned a non-image response")
             temp = image_path.with_suffix(".tmp")
             temp.write_bytes(response.content); temp.replace(image_path)
-            result = {"provider":"NASA GIBS / VIIRS Suomi-NPP", "product":GIBS_LAYER,
+            result = {"provider":"NASA GIBS / VIIRS NOAA-20", "product":GIBS_LAYER,
                       "observation_time":date, "observation_time_precision":"product date (UTC); granule times not exposed in this WMS image",
                       "ingestion_time":iso(utc_now()), "units":"rendered RGB; not physical units", "processing_level":"rendered corrected-reflectance visualization",
                       "coverage":{"west":west,"south":south,"east":east,"north":north},

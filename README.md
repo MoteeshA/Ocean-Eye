@@ -26,6 +26,18 @@ Watch the [Ocean-Eye demo intro](docs/presentation/Ocean-Eye-intro.mp4) before t
 
 <p align="center"><em>Historical replay: a dated archive scene and track from a past cyclone, shown for retrospective analysis.</em></p>
 
+## Live cyclone tracker (worldwide)
+
+Open **Live cyclones** from the globe (or `http://127.0.0.1:5173/?live`) to see every active tropical cyclone on Earth, refreshed every 10 minutes:
+
+- **Sources:** JTWC warnings (West Pacific, North Indian Ocean, Southern Hemisphere) and NOAA NHC advisories (Atlantic, East/Central Pacific). Position, intensity, movement, past track, 5-day official forecast and 34/50/64-kt wind radii are copied from the agency product, never altered.
+- **Live satellite:** hourly geostationary infrared (Himawari-9, GOES-East, GOES-West) and the daily NOAA-20 true-colour mosaic from NASA GIBS.
+- **Ocean-Eye AI track:** the global IBTrACS track ensemble runs on the storm's last four six-hourly agency fixes and is drawn next to the official forecast, with the distance between them at each lead. It is research output, not a forecast to act on.
+- **Storm panel:** category, gusts, 24-hour intensity change with a rapid-intensification flag, lifetime and distance travelled, an intensity chart, the forecast table and links to the agency products.
+- **Ask about this storm:** the local chat receives agency-derived facts (movement, trend, forecast) so answers stay accurate.
+
+API: `GET /api/live/cyclones`, `GET /api/live/cyclones/{id}`, `GET /api/live/imagery`. If a source fails, its last good storms are kept and marked `STALE_CACHE`.
+
 ## What uses AI/ML?
 
 Yes. Ocean-Eye contains trained GRU/CNN multimodal forecasting experiments, a residual-forecast experiment, and a small satellite-image eye-signal proxy classifier. The evaluations found that the neural forecast models did **not** consistently outperform simpler baselines. The classifier predicts a proxy derived from ARCHER metadata, not independently verified physical eye presence. These research models are not presented as live cyclone detection or operational prediction.
@@ -87,7 +99,7 @@ Historical 3D IR uses measured HURSAT brightness-temperature fields with a relat
 
 ### 1. Build the historical dataset
 
-Python 3.9+ is recommended. The public historical data pipeline does not require a MOSDAC account. NOAA source files are downloaded locally and are intentionally not committed to GitHub.
+Python 3.12–3.14 is recommended (the pinned packages install as prebuilt wheels). The public historical data pipeline does not require a MOSDAC account. NOAA source files are downloaded locally and are intentionally not committed to GitHub.
 
 ```bash
 git clone https://github.com/MoteeshA/Ocean-Eye.git

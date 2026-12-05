@@ -97,6 +97,8 @@ class ExplanationContext(StrictModel):
     actual_revealed: bool = False
     environmental_guidance: Optional[EnvironmentalGuidance] = None
     retrieved_time: Optional[str] = Field(default=None, max_length=50)
+    # Set by the live tracker; the server adds agency-derived facts for this storm.
+    live_storm_id: Optional[str] = Field(default=None, max_length=60, pattern=r"^[a-z0-9-]+$")
 
     @model_validator(mode="after")
     def check_domain_contract(self):

@@ -18,6 +18,9 @@ from .service import ReplayService
 from .nrt import (CycloneTrackProvider, EnvironmentProvider, SSTProvider,
                   SatelliteProvider, MosdacProvider, iso, utc_now, overall_status, provider_inventory)
 from .imd import IMDPublicBulletinProvider
+from cycloneai.live.feed import LiveCycloneFeed
+from cycloneai.live.facts import storm_facts
+from cycloneai.live.imagery import current_layers as current_imagery_layers
 from .catalog import catalog_meta, list_storms as list_catalog_storms, storm_detail as catalog_storm_detail
 from .similarity import provider_similarity
 from datetime import datetime, timezone
@@ -102,7 +105,14 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
     candidate_response_cache: dict[str, Any] = {"expires_at": 0.0, "payload": None}
     def get_service():
         if app.state.service is None:
-            app.state.service = ReplayService(project_root)
+            try:
+                app.state.service = ReplayService(project_root)
+            except FileNotFoundError as exc:
+                # A fresh clone has no processed historical dataset (it is not in Git).
+                raise HTTPException(status_code=503, detail=(
+                    "Historical replay data is not built yet. Run the dataset steps in the README "
+                    "(scripts/download/* then scripts/preprocess/build_noaa_dataset.py) to enable "
+                    "SIDR, HUDHUD and MEGH replay. Live cyclones and the archive catalog work without it.")) from exc
         return app.state.service
     def call(fn, *args):
         try:
@@ -194,7 +204,13 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
 
     @app.post("/api/chat")
     async def chat_about_forecast(request: ForecastChatRequest):
-        result = await forecast_chat(request)
+        facts = None
+        if request.context.live_storm_id:
+            try:
+                facts = storm_facts(app.state.live_feed.storm(request.context.live_storm_id))["facts"]
+            except KeyError:
+                facts = None
+        result = await forecast_chat(request, facts)
         return {"prompt_version": CHAT_PROMPT_VERSION, **result.model_dump()}
 
     @app.get("/api/chat/status")
@@ -733,6 +749,23 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
         """Backward-compatible alias for clients of the earlier NRT API."""
         result=IMDPublicBulletinProvider(nrt_cache).latest()
         return {**result,"cyclones":result.get("storms",[])}
+
+    live_feed = LiveCycloneFeed(nrt_cache, project_root)
+    app.state.live_feed = live_feed
+
+    @app.get("/api/live/cyclones")
+    def live_cyclones(refresh: bool = False):
+        """All active tropical cyclones worldwide from JTWC and NOAA NHC."""
+        return live_feed.latest(force=refresh)
+
+    @app.get("/api/live/cyclones/{storm_id}")
+    def live_cyclone(storm_id: str):
+        return call(live_feed.storm, storm_id)
+
+    @app.get("/api/live/imagery")
+    def live_imagery():
+        """Latest NASA GIBS satellite layers (geostationary IR and daily true colour)."""
+        return current_imagery_layers()
 
     dist_dir = project_root / "frontend" / "dist"
     if dist_dir.exists():

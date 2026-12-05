@@ -39,7 +39,12 @@ def _load(root, model_mtime, metrics_mtime):
     manifest = json.loads((Path(root) / METRICS).read_text())
     if manifest.get('model_version') != VERSION or hashlib.sha256(path.read_bytes()).hexdigest() != manifest.get('artifact_sha256'):
         raise ValueError('Track ensemble artifact/version/checksum mismatch')
-    return joblib.load(path), manifest
+    import warnings
+    with warnings.catch_warnings():
+        # Artifacts were saved with scikit-learn 1.6; the estimators used here load
+        # unchanged in later 1.x releases (covered by tests/test_track_ensemble.py).
+        warnings.filterwarnings("ignore", message="Trying to unpickle estimator")
+        return joblib.load(path), manifest
 
 
 def forecast(fixes, project_root, issued_at=None):

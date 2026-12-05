@@ -1085,3 +1085,13 @@ button,.mode-tabs button,.nav-button{transition:background-color .16s ease,borde
 .forecast-chat-provider{padding:4px 7px;border:1px solid #35545c;border-radius:4px;font:700 8px var(--mono);letter-spacing:.04em}.forecast-chat-provider.AVAILABLE{color:#8ce5d3;border-color:#39796b;background:#15352f}.forecast-chat-provider.OFFLINE,.forecast-chat-provider.MODEL_MISSING,.forecast-chat-provider.DISABLED{color:#e7bd77;border-color:#735c36;background:#312716}.forecast-chat-provider.checking{color:#9aaba6}.forecast-chat-status{margin:0;padding:8px;border-left:2px solid #d6b875;background:#2b2418;color:#d9c693;font:9px/1.45 var(--mono)}
 
 .nrt-alert-options{position:fixed;top:84px;right:20px;z-index:1000;width:min(340px,calc(100vw - 40px));padding:18px;box-sizing:border-box;background:#081d25;border:1px solid #39796b;border-radius:12px;box-shadow:0 16px 48px #0008;color:#dcebe6}.nrt-alert-options-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.nrt-alert-options button{padding:10px 14px;border:1px solid #39796b;border-radius:6px;background:#15352f;color:#a1eddf;cursor:pointer}.nrt-alert-options>button{width:100%}.nrt-alert-options button:disabled{opacity:.45;cursor:not-allowed}.nrt-alert-options p{font-size:13px;line-height:1.5}.nrt-alert-options small{display:block;margin-top:12px;color:#a2b8b5;line-height:1.5}
+
+/* Live cyclone entry points on the Earth Explorer globe */
+.globe-live-tab{display:inline-flex;align-items:center;gap:6px;color:#ffd9cf!important}
+.globe-live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff6a5c;box-shadow:0 0 0 0 rgba(255,106,92,.6);animation:globe-live-pulse 1.8s infinite}
+@keyframes globe-live-pulse{70%{box-shadow:0 0 0 7px rgba(255,106,92,0)}100%{box-shadow:0 0 0 0 rgba(255,106,92,0)}}
+.globe-live-cta{position:relative;z-index:3;pointer-events:auto;display:inline-flex;align-items:center;gap:9px;margin:4px 0 14px;padding:10px 14px;border:1px solid rgba(255,106,92,.45);border-radius:9px;background:rgba(60,20,18,.55);color:#ffe2da;font:600 12px 'DM Sans',sans-serif;cursor:pointer}
+.globe-live-cta:hover{background:rgba(90,28,24,.7)}
+@media(prefers-reduced-motion:reduce){.globe-live-dot{animation:none}}
+/* Keep the historical-data notice clear of the globe navigation. */
+.globe-api-error{top:auto!important;bottom:96px;max-width:min(760px,calc(100vw - 32px))}
