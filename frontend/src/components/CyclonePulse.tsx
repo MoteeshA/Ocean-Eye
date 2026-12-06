@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Activity, ArrowUpRight, Clock3, MapPin, Radio, Satellite } from 'lucide-react';
 import type { CyclonePulseViewModel, PulseProviderState } from '../lib/cyclonePulse';
 import type { ValidatedCurrentStorm } from './EarthExplorer';
@@ -13,11 +14,11 @@ const utc = (value: string | null | undefined) => {
 };
 const wind = (storm: ValidatedCurrentStorm) => storm.max_wind ? `${storm.max_wind.minimum}–${storm.max_wind.maximum} ${storm.max_wind.unit}` : 'Not reported';
 
-export default function CyclonePulse({ model, onSelectSystem, compact = false }: { model: CyclonePulseViewModel; onSelectSystem: (id: string) => void; compact?: boolean }) {
+export default function CyclonePulse({ model, onSelectSystem, compact = false, children }: { model: CyclonePulseViewModel; onSelectSystem: (id: string) => void; compact?: boolean; children?: ReactNode }) {
   const count = model.activeSystems.length;
   return <section className={`cyclone-pulse${compact ? ' cyclone-pulse-compact' : ''}`} aria-label="North Indian Ocean Cyclone Pulse">
     <header className="pulse-heading">
-      <div><span className="pulse-kicker"><Activity size={13}/> NORTH INDIAN OCEAN</span><h2>Cyclone Pulse</h2><small>IMD / RSMC New Delhi · validated operational source</small></div>
+      <div><span className="pulse-kicker"><Activity size={13}/> North Indian Ocean</span><h2>Cyclone Pulse</h2><small>IMD / RSMC New Delhi · validated operational source</small></div>
       <span className={`pulse-status pulse-${model.providerState}`} role="status" aria-live="polite"><i aria-hidden="true"/>{stateLabel[model.providerState]}</span>
     </header>
     {model.providerState === 'checking' && <p className="pulse-message" role="status">Checking official NRT source…</p>}
@@ -32,6 +33,7 @@ export default function CyclonePulse({ model, onSelectSystem, compact = false }:
       <small><Clock3 size={12}/> Observed {utc(storm.observation_time ?? storm.timestamp)}</small>
       {!compact && <small>Wind {wind(storm)} · Pressure {storm.pressure_hpa == null ? 'Not reported' : `${storm.pressure_hpa} hPa`}</small>}
     </button>)}</div>}
+    {children}
     {model.staleSystems.length > 0 && <div className="pulse-stale-group"><div className="pulse-stale-label">Stale last-known systems: {model.staleSystems.length}</div>{model.staleSystems.map(storm => <button className="pulse-system pulse-system-stale" key={storm.id} onClick={() => onSelectSystem(storm.id)} aria-label={`Inspect stale last-known fix for ${storm.name ?? storm.classification ?? 'unnamed system'}`}>
       <span className="pulse-system-top"><b>{storm.name ?? storm.classification ?? 'Unnamed system'}</b><MapPin size={13}/></span>
       <span>STALE — Last-known official observation</span>

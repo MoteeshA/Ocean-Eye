@@ -1,0 +1,180 @@
+.ir-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #222831;
+  border-radius: 8px;
+  background: #121519;
+  color: #eceef1;
+  font: 400 13px/1.45 'Geist', 'Inter', system-ui, sans-serif;
+}
+
+.ir-card header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ir-card header span,
+.ir-card > small,
+.ir-card p {
+  margin: 0;
+  color: #6d7681;
+  font-size: 12px;
+}
+
+.ir-card.off p {
+  margin-top: 4px;
+}
+
+.ir-loading::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border: 2px solid #2e3540;
+  border-top-color: #8ab4ff;
+  border-radius: 50%;
+  vertical-align: -1px;
+  animation: ir-spin 0.9s linear infinite;
+}
+
+.ir-pattern {
+  display: flex;
+  flex-direction: column;
+}
+
+.ir-pattern strong {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ir-pattern em {
+  color: #a2aab5;
+  font-size: 12.5px;
+  font-style: normal;
+}
+
+.ir-card .up {
+  color: #ff8a70;
+}
+
+.ir-card .down {
+  color: #7fd1a8;
+}
+
+.ir-card dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.ir-card dt {
+  color: #6d7681;
+  font-size: 11.5px;
+}
+
+.ir-card dd {
+  margin: 0;
+  font: 500 14px 'Geist Mono', ui-monospace, monospace;
+}
+
+.ir-profile {
+  margin: 0;
+}
+
+.ir-profile svg {
+  display: block;
+  width: 100%;
+  height: 54px;
+}
+
+.ir-profile path {
+  fill: none;
+  stroke: #8ab4ff;
+  stroke-width: 1.8;
+}
+
+.ir-profile circle {
+  fill: #8ab4ff;
+}
+
+.ir-profile .ref {
+  stroke: #ff5a4e;
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.ir-profile figcaption {
+  display: flex;
+  justify-content: space-between;
+  color: #6d7681;
+  font-size: 11px;
+}
+
+.ir-open3d {
+  height: 34px;
+  border: 1px solid #eceef1;
+  border-radius: 6px;
+  background: #eceef1;
+  color: #0b0d10;
+  font: 500 13px 'Geist', 'Inter', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.ir-open3d:hover {
+  background: #fff;
+}
+
+.ir-3d-wait {
+  position: absolute;
+  inset: 52px 0 0 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #07090c;
+  color: #a2aab5;
+  font: 400 13px 'Geist', 'Inter', system-ui, sans-serif;
+}
+
+.ir-3d-wait b {
+  color: #eceef1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ir-3d-wait button {
+  margin-top: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #222831;
+  border-radius: 6px;
+  background: #121519;
+  color: #eceef1;
+  font: 500 13px 'Geist', 'Inter', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.ir-spin {
+  width: 22px;
+  height: 22px;
+  border: 2px solid #2e3540;
+  border-top-color: #8ab4ff;
+  border-radius: 50%;
+  animation: ir-spin 0.9s linear infinite;
+}
+
+@keyframes ir-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

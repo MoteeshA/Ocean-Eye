@@ -1,0 +1,196 @@
+.ca {
+  position: absolute;
+  inset: 52px 0 0 0;
+  z-index: 35;
+  background: #07090c;
+  color: #eceef1;
+  font: 400 13px/1.45 'Geist', 'Inter', system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+.ca button {
+  font-family: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.ca > div:first-child {
+  position: absolute !important;
+  inset: 0;
+}
+
+.ca-title {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  max-width: 380px;
+  padding: 14px 16px;
+  border: 1px solid #222831;
+  border-radius: 8px;
+  background: rgba(18, 21, 25, 0.92);
+}
+
+.ca-title h2 {
+  margin: 8px 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.ca-title p {
+  margin: 0;
+  color: #a2aab5;
+  font-size: 12.5px;
+}
+
+.ca-back {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8ab4ff;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.ca-tools {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 600px;
+}
+
+.ca-seg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #222831;
+  border-radius: 7px;
+  background: rgba(18, 21, 25, 0.92);
+}
+
+.ca-seg button,
+.ca-btn {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: #a2aab5;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ca-btn {
+  height: 34px;
+  border: 1px solid #222831;
+  border-radius: 7px;
+  background: rgba(18, 21, 25, 0.92);
+}
+
+.ca-seg button[aria-pressed='true'],
+.ca-btn[aria-pressed='true'] {
+  background: #252b34;
+  color: #eceef1;
+}
+
+.ca-panel {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: 360px;
+  padding: 14px 16px;
+  border: 1px solid #222831;
+  border-radius: 8px;
+  background: rgba(18, 21, 25, 0.95);
+}
+
+.ca-panel nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.ca-panel nav button {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid #222831;
+  border-radius: 13px;
+  background: #171b20;
+  color: #a2aab5;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ca-panel nav button[aria-pressed='true'] {
+  border-color: #eceef1;
+  background: #eceef1;
+  color: #0b0d10;
+}
+
+.ca-panel h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ca-panel span {
+  color: #8ab4ff;
+  font: 12px 'Geist Mono', ui-monospace, monospace;
+}
+
+.ca-panel p {
+  margin: 8px 0;
+  color: #c4cad2;
+  line-height: 1.55;
+}
+
+.ca-panel small {
+  color: #6d7681;
+  font-size: 11.5px;
+}
+
+.ca-tag {
+  padding: 3px 8px;
+  border: 1px solid #2e3540;
+  border-radius: 12px;
+  background: rgba(11, 13, 16, 0.85);
+  color: #eceef1;
+  font: 500 12px 'Geist', 'Inter', system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ca-tag.on {
+  border-color: #eceef1;
+  background: #eceef1;
+  color: #0b0d10;
+}
+
+@media (max-width: 760px) {
+  .ca-title {
+    right: 16px;
+    max-width: none;
+  }
+  .ca-title p {
+    display: none;
+  }
+  .ca-tools {
+    top: auto;
+    bottom: 196px;
+    left: 16px;
+    right: 16px;
+    justify-content: flex-start;
+  }
+  .ca-panel {
+    right: 16px;
+    width: auto;
+  }
+  .ca-panel nav {
+    display: none;
+  }
+}

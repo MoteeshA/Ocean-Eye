@@ -16,7 +16,7 @@ describe('Cyclone intelligence sequence helpers',()=>{
     const rows=[frame('a.nc','2015-11-04T00:00:00Z',.2),frame('b.nc','2015-11-05T00:00:00Z',.4),frame('display.png',null),frame('c.nc','2015-11-06T00:00:00Z',.8)];
     const summary=summarizePatternEvolution(rows,3);
     expect(summary?.smoothed).toBeCloseTo(.61,5);
-    expect(summary?.transition).toBe('NO CLASS CHANGE');
+    expect(summary?.transition).toBe('No class change');
     expect(summary?.persistence).toBe(3);
     expect(summary?.count).toBe(3);
   });

@@ -33,7 +33,56 @@ NIO_BBOX = (-20.0, -15.0, 125.0, 40.0)  # west, south, east, north
 GIBS_BASE = "https://gibs.earthdata.nasa.gov"
 # Suomi-NPP VIIRS stopped updating on 2026-11-02; NOAA-20 is the current
 # polar-orbiter true-colour product.
-GIBS_LAYER = "VIIRS_NOAA20_CorrectedReflectance_TrueColor_v2_NRT"
+GIBS_LAYER = "VIIRS_NOAA20_CorrectedReflectance_TrueColor_v2.1_NRT"
+# Daily true-colour composites, newest product wins. GIBS retires layer
+# versions (NOAA-20 v2 stopped at 2021-12-31, SNPP at 2026-11-02), so the
+# layer is chosen from the capabilities document instead of being pinned.
+GIBS_TRUECOLOR = re.compile(r"^(VIIRS|MODIS)_(\w+?)_CorrectedReflectance_TrueColor_v[\d.]+_NRT$")
+GIBS_PREFERENCE = ("VIIRS_NOAA20", "VIIRS_NOAA21", "VIIRS_SNPP", "MODIS_Aqua", "MODIS_Terra")
+
+
+def pick_gibs_truecolor(root: "ET.Element") -> tuple[str, str]:
+    """Return (layer name, product date) of the most recent daily true-colour layer."""
+    best: tuple[str, int, str] | None = None
+    for node in root.iter("Layer"):
+        name = node.findtext("Name") or ""
+        match = GIBS_TRUECOLOR.match(name)
+        if not match:
+            continue
+        ext = next((child for child in node if child.tag.endswith("Extent") and child.attrib.get("name") == "time"), None)
+        if ext is None:
+            continue
+        date = ext.attrib.get("default") or ((ext.text or "").split(",")[-1].split("/")[1:2] or [""])[0]
+        if not date:
+            continue
+        family = f"{match.group(1)}_{match.group(2)}"
+        rank = GIBS_PREFERENCE.index(family) if family in GIBS_PREFERENCE else len(GIBS_PREFERENCE)
+        if best is None or (date[:10], -rank) > (best[2][:10], -best[1]):
+            best = (name, rank, date)
+    if best is None:
+        raise RuntimeError("GIBS lists no daily true-colour layer")
+    return best[0], best[2][:10]
+
+
+def image_coverage(png: bytes) -> float:
+    """Fraction of pixels that carry imagery (not transparent and not pure black)."""
+    try:
+        from io import BytesIO
+        import numpy as np
+        from PIL import Image
+        pixels = np.asarray(Image.open(BytesIO(png)).convert("RGBA"))
+    except Exception:
+        return 1.0
+    filled = (pixels[..., 3] > 0) & (pixels[..., :3].max(axis=2) > 12)
+    return float(filled.mean())
+
+
+def gibs_provider_label(layer: str) -> str:
+    match = GIBS_TRUECOLOR.match(layer)
+    if not match:
+        return "NASA GIBS"
+    sensor, platform = match.group(1), match.group(2).replace("NOAA", "NOAA-").replace("SNPP", "Suomi NPP")
+    return f"NASA GIBS / {sensor} {platform}"
 GIBS_CAPS = f"{GIBS_BASE}/wms/epsg4326/nrt/wms.cgi?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.1.1"
 GIBS_MAP = f"{GIBS_BASE}/wms/epsg4326/nrt/wms.cgi"
 OISST_BASE = "https://www.ncei.noaa.gov/data/sea-surface-temperature-optimum-interpolation/v2.1/access/avhrr"
@@ -477,7 +526,7 @@ class MosdacProvider:
                     return {"provider":self.name,"status":state,"kind":"CALIBRATED NUMERICAL SATELLITE IR","account_configured":configured,"source_time":source_time,"age_seconds":int(age),"last_successful_time":meta.get("retrieval_time"),"product":meta.get("product"),"refresh_interval_seconds":900,"reason":None if state=="AVAILABLE" else "Last verified INSAT observation is over one hour old; a newer product may be unavailable"}
             except (OSError,ValueError): pass
         return {"provider":self.name,"status":"EXPERIMENTAL" if configured else "CONFIGURATION_REQUIRED","kind":"NUMERICAL SATELLITE","account_configured":configured,"dataset_id":_mosdac_settings(cache_dir).get("MOSDAC_DATASET_ID"),"refresh_interval_seconds":900 if configured else None,
-                "reason":"No verified recent INSAT granule is cached; NRT structure remains disabled." if configured else "MOSDAC account credentials are not configured in the ignored project .env."}
+                "reason":"No verified recent INSAT granule is cached; NRT structure remains disabled." if configured else "MOSDAC login not set up. INSAT-3DS is optional; Himawari-9 infrared is used instead."}
 
     def latest_structure(self, center_lat: float, center_lon: float) -> dict[str, Any]:
         """Build a display-only relative IR surface from a verified INSAT scene."""
@@ -595,30 +644,40 @@ class SatelliteProvider(NearRealTimeProvider):
             try: cached = json.loads(meta_path.read_text())
             except (OSError, ValueError): cached = None
         # Refresh a visual daily composite once an hour; preserve last success on failure.
-        if not force and image_path.exists() and cached and time.time() - image_path.stat().st_mtime < 3600:
+        def product_is_recent(meta: dict[str, Any]) -> bool:
+            try:
+                day = datetime.strptime(str(meta.get("observation_time", ""))[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+            except ValueError:
+                return False
+            return utc_now() - day < timedelta(days=3)
+        if not force and image_path.exists() and cached and product_is_recent(cached) and time.time() - image_path.stat().st_mtime < 3600:
             return {**cached, "image_url": f"/api/nrt/satellite/image?key={cache_key}", "cache_key":cache_key, "cache_status": "CACHED", "retrieval_time": iso(datetime.fromtimestamp(image_path.stat().st_mtime, timezone.utc))}
         try:
             s = _http()
             caps = s.get(GIBS_CAPS, timeout=(5, 15)); caps.raise_for_status()
             root = ET.fromstring(caps.content)
-            layer = next((node for node in root.iter("Layer") if node.findtext("Name") == GIBS_LAYER), None)
-            if layer is None:
-                raise RuntimeError(f"GIBS layer not listed: {GIBS_LAYER}")
-            ext = next((node for node in layer if node.tag.endswith("Extent") and node.attrib.get("name") == "time"), None)
-            date = (ext.attrib.get("default") if ext is not None else None) or (ext.text.split(",")[-1].split("/")[1] if ext is not None else None)
-            if not date:
-                raise RuntimeError("GIBS did not advertise an observation/product date")
+            layer_name, date = pick_gibs_truecolor(root)
             width = 1200
             height = max(360, min(1000, round(width * (north - south) / (east - west))))
-            params = {"SERVICE":"WMS", "REQUEST":"GetMap", "VERSION":"1.1.1", "LAYERS":GIBS_LAYER,
+            params = {"SERVICE":"WMS", "REQUEST":"GetMap", "VERSION":"1.1.1", "LAYERS":layer_name,
                       "STYLES":"", "SRS":"EPSG:4326", "BBOX":",".join(map(str,(west,south,east,north))),
                       "WIDTH":str(width), "HEIGHT":str(height), "FORMAT":"image/png", "TRANSPARENT":"TRUE", "TIME":date}
-            response = s.get(GIBS_MAP, params=params, timeout=(5, 30)); response.raise_for_status()
-            if not response.headers.get("content-type", "").startswith("image/"):
-                raise RuntimeError("GIBS returned a non-image response")
+            # Today's daily composite fills in pass by pass; early in the UTC day the
+            # basin can still be empty. Step back a day until the image has data.
+            first_day = datetime.strptime(date, "%Y-%m-%d")
+            response = None
+            for back in range(3):
+                params["TIME"] = (first_day - timedelta(days=back)).strftime("%Y-%m-%d")
+                candidate = s.get(GIBS_MAP, params=params, timeout=(5, 30)); candidate.raise_for_status()
+                if not candidate.headers.get("content-type", "").startswith("image/"):
+                    raise RuntimeError("GIBS returned a non-image response")
+                response = candidate
+                if image_coverage(candidate.content) >= 0.35:
+                    break
+            date = params["TIME"]
             temp = image_path.with_suffix(".tmp")
             temp.write_bytes(response.content); temp.replace(image_path)
-            result = {"provider":"NASA GIBS / VIIRS NOAA-20", "product":GIBS_LAYER,
+            result = {"provider":gibs_provider_label(layer_name), "product":layer_name,
                       "observation_time":date, "observation_time_precision":"product date (UTC); granule times not exposed in this WMS image",
                       "ingestion_time":iso(utc_now()), "units":"rendered RGB; not physical units", "processing_level":"rendered corrected-reflectance visualization",
                       "coverage":{"west":west,"south":south,"east":east,"north":north},

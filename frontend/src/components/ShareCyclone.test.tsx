@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import ShareCyclone from './ShareCyclone';
 import type { ShareModel } from '../lib/shareModel';
 
-const model:ShareModel={domain:'OFFICIAL_LAST_KNOWN',statusLabel:'STALE · LAST-KNOWN OFFICIAL OBSERVATION',stormName:'Depression',timeLabel:'Last official observation',time:'2026-09-26T12:00:00Z',position:{latitude:26,longitude:81.3},windText:'Not available',pressureText:'Not available',sourceLabel:'IMD / RSMC New Delhi',sourceUrl:'https://mausam.imd.gov.in/advisory.pdf',canonicalUrl:'https://cyclora.example/?nrt=imd%3Aone',disclaimer:'Do not treat this as the storm’s current position. For safety decisions, follow official authorities.',stale:true};
+const model:ShareModel={domain:'OFFICIAL_LAST_KNOWN',statusLabel:'Stale · Last-known official observation',stormName:'Depression',timeLabel:'Last official observation',time:'2026-09-26T12:00:00Z',position:{latitude:26,longitude:81.3},windText:'Not available',pressureText:'Not available',sourceLabel:'IMD / RSMC New Delhi',sourceUrl:'https://mausam.imd.gov.in/advisory.pdf',canonicalUrl:'https://cyclora.example/?nrt=imd%3Aone',disclaimer:'Do not treat this as the storm’s current position. For safety decisions, follow official authorities.',stale:true};
 const setBrowserProperty=(name:string,value:unknown)=>Object.defineProperty(navigator,name,{configurable:true,value});
 afterEach(()=>{cleanup();vi.unstubAllGlobals();Reflect.deleteProperty(navigator,'share');Reflect.deleteProperty(navigator,'clipboard')});
 
@@ -11,11 +11,11 @@ describe('sharing controls',()=>{
   it('opens stale preview and copies a restorable URL without Web Share',async()=>{
     const writeText=vi.fn().mockResolvedValue(undefined);setBrowserProperty('clipboard',{writeText});
     render(<ShareCyclone model={model}/>);
-    fireEvent.click(screen.getByRole('button',{name:'SHARE CYCLONE INFORMATION'}));
+    fireEvent.click(screen.getByRole('button',{name:'Share cyclone information'}));
     expect(screen.getByRole('dialog',{name:'Share Depression'})).toBeTruthy();
-    expect(screen.getByText('STALE · LAST-KNOWN OFFICIAL OBSERVATION')).toBeTruthy();
+    expect(screen.getByText('Stale · Last-known official observation')).toBeTruthy();
     expect(screen.getAllByText('Not available')).toHaveLength(2);
-    fireEvent.click(screen.getByRole('button',{name:'COPY LINK'}));
+    fireEvent.click(screen.getByRole('button',{name:'Copy link'}));
     await waitFor(()=>expect(writeText).toHaveBeenCalledWith(model.canonicalUrl));
     expect(screen.getByRole('status').textContent).toContain('Link copied');
   });
@@ -23,8 +23,8 @@ describe('sharing controls',()=>{
     const share=vi.fn().mockRejectedValue(Object.assign(new Error('cancelled'),{name:'AbortError'}));
     setBrowserProperty('share',share);setBrowserProperty('clipboard',{writeText:vi.fn()});
     render(<ShareCyclone model={model}/>);
-    fireEvent.click(screen.getByRole('button',{name:'SHARE CYCLONE INFORMATION'}));
-    fireEvent.click(screen.getByRole('button',{name:'SHARE'}));
+    fireEvent.click(screen.getByRole('button',{name:'Share cyclone information'}));
+    fireEvent.click(screen.getByRole('button',{name:'Share'}));
     await waitFor(()=>expect(share).toHaveBeenCalled());
     expect(share.mock.calls[0][0].url).toBe(model.canonicalUrl);
     expect(share.mock.calls[0][0].text).not.toContain(model.canonicalUrl);
@@ -33,8 +33,8 @@ describe('sharing controls',()=>{
   it('reports clipboard failure and still exposes a selectable URL',async()=>{
     setBrowserProperty('clipboard',{writeText:vi.fn().mockRejectedValue(new Error('denied'))});
     render(<ShareCyclone model={model}/>);
-    fireEvent.click(screen.getByRole('button',{name:'SHARE CYCLONE INFORMATION'}));
-    fireEvent.click(screen.getByRole('button',{name:'COPY SUMMARY'}));
+    fireEvent.click(screen.getByRole('button',{name:'Share cyclone information'}));
+    fireEvent.click(screen.getByRole('button',{name:'Copy summary'}));
     await waitFor(()=>expect(screen.getByRole('status').textContent).toContain('Clipboard unavailable'));
     expect((screen.getByRole('textbox',{name:'Shareable cyclone URL'}) as HTMLInputElement).value).toBe(model.canonicalUrl);
   });
@@ -45,11 +45,11 @@ describe('sharing controls',()=>{
     const create=vi.fn((_blob:Blob)=> 'blob:card');vi.stubGlobal('URL',{...URL,createObjectURL:create,revokeObjectURL:vi.fn()});
     vi.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(()=>{});
     render(<ShareCyclone model={model}/>);
-    fireEvent.click(screen.getByRole('button',{name:'SHARE CYCLONE INFORMATION'}));
-    fireEvent.click(screen.getByRole('button',{name:'SAVE CARD'}));
+    fireEvent.click(screen.getByRole('button',{name:'Share cyclone information'}));
+    fireEvent.click(screen.getByRole('button',{name:'Save card'}));
     await waitFor(()=>expect(create).toHaveBeenCalled());
     expect((create.mock.calls[0][0] as Blob).size).toBeGreaterThan(0);
-    expect(fillText.mock.calls.some(call=>String(call[0]).includes('STALE'))).toBe(true);
+    expect(fillText.mock.calls.some(call=>String(call[0]).includes('Stale'))).toBe(true);
     expect(fillText.mock.calls.some(call=>String(call[0]).includes('2026-09-26'))).toBe(true);
     expect(fillText.mock.calls.some(call=>String(call[0]).includes('Source:'))).toBe(true);
     expect(toBlob).toHaveBeenCalled();

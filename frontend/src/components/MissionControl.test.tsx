@@ -14,11 +14,11 @@ describe('Mission Control forecast boundary',()=>{
    return {ok:true,status:200,json:async()=>({providers:[]}),text:async()=>''};
   }));
   const onForecastLab=vi.fn();
-  render(<MissionControl pulse={{providerState:'STALE'} as any} currentCount={0} lastKnownCount={0} onClose={()=>{}} onNrt={()=>{}} onCatalog={()=>{}} onResearch={()=>{}} onPulse={()=>{}} onForecastLab={onForecastLab}/>);
-  expect(await screen.findByText('WAITING · NO ELIGIBLE OFFICIAL INPUT')).toBeInTheDocument();
+  render(<MissionControl pulse={{providerState:'STALE'} as any} currentCount={0} lastKnownCount={0} onClose={()=>{}} onNrt={()=>{}} onCatalog={()=>{}} onPulse={()=>{}} onForecastLab={onForecastLab}/>);
+  expect(await screen.findByText('Waiting for an IMD storm')).toBeInTheDocument();
   expect(screen.getByText('Official IMD/RSMC feed is STALE; latest fix is 35 hours old.')).toBeInTheDocument();
-  expect(screen.getByText('TRAINED MODELS · NRT INPUT GATED')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:/OPEN AI FORECAST & VERIFICATION/i}));
+  expect(screen.getByText('Track and intensity models trained')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:/Open the forecast log/i}));
   expect(onForecastLab).toHaveBeenCalledOnce();
  });
 });

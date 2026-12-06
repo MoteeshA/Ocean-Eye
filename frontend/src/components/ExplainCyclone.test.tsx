@@ -23,11 +23,11 @@ describe('forecast chat',()=>{
   });
   vi.stubGlobal('fetch',fetchMock);
   render(<ExplainCyclone context={context}/>);
-  fireEvent.click(screen.getByRole('button',{name:'EXPLAIN THIS CYCLONE'}));
+  fireEvent.click(screen.getByRole('button',{name:'Explain this cyclone'}));
   await waitFor(()=>expect(screen.getByText('Historical research summary.')).toBeTruthy());
   fireEvent.change(screen.getByRole('textbox',{name:'Ask about this cyclone forecast'}),{target:{value:'Where does the path go?'}});
   fireEvent.click(screen.getByRole('button',{name:'Send forecast question'}));
   await waitFor(()=>expect(screen.getByText('The supplied research path moves west at the displayed lead.')).toBeTruthy());
-  expect(screen.getByText(/LOCAL AI · qwen2.5:1.5b/i)).toBeTruthy();
+  expect(screen.getByText(/Local AI · qwen2.5:1.5b/i)).toBeTruthy();
  });
 });

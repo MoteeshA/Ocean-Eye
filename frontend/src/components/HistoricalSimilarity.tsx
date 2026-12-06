@@ -63,8 +63,8 @@ function SimilarityMap({ current, result }: { current: NonNullable<SimilarityRes
     if (valid.length > 1) features.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: valid }, properties: { kind: 'historical' } });
     (instance.getSource('historical-similarity-track') as GeoJSONSource).setData({ type: 'FeatureCollection', features });
     const points: GeoJSON.Feature[] = [
-      { type: 'Feature', geometry: { type: 'Point', coordinates: [current.longitude, current.latitude] }, properties: { kind: 'current', label: 'CURRENT · OFFICIAL' } },
-      { type: 'Feature', geometry: { type: 'Point', coordinates: [result.longitude, result.latitude] }, properties: { kind: 'historical', label: 'HISTORICAL MATCH' } },
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [current.longitude, current.latitude] }, properties: { kind: 'current', label: 'Current · Official' } },
+      { type: 'Feature', geometry: { type: 'Point', coordinates: [result.longitude, result.latitude] }, properties: { kind: 'historical', label: 'Historical match' } },
     ];
     (instance.getSource('historical-similarity-points') as GeoJSONSource).setData({ type: 'FeatureCollection', features: points });
     const coordinates = [[current.longitude, current.latitude] as [number, number], [result.longitude, result.latitude] as [number, number]];
@@ -107,7 +107,7 @@ export default function HistoricalSimilarity({ storm, onClose }: { storm: Valida
       {!data && !error && <div className="similarity-state" role="status">Checking the latest validated official observation…</div>}
       {data && !heading && <div className="similarity-state" role="status">{data.reason}</div>}
       {data && heading && <>
-        <div className="similarity-current"><b>BASED ON LATEST VALIDATED OFFICIAL OBSERVATION</b><span>{heading.stormName} · {heading.basin} · {heading.freshness}</span><span>{utc(heading.observationTime)} · {Math.abs(heading.latitude).toFixed(1)}°{heading.latitude >= 0 ? 'N' : 'S'} {Math.abs(heading.longitude).toFixed(1)}°{heading.longitude >= 0 ? 'E' : 'W'}</span><small>{heading.sourceAgency} · source observation age {Math.floor(heading.ageSeconds / 3600)}h {Math.floor(heading.ageSeconds % 3600 / 60)}m</small></div>
+        <div className="similarity-current"><b>Based on latest validated official observation</b><span>{heading.stormName} · {heading.basin} · {heading.freshness}</span><span>{utc(heading.observationTime)} · {Math.abs(heading.latitude).toFixed(1)}°{heading.latitude >= 0 ? 'N' : 'S'} {Math.abs(heading.longitude).toFixed(1)}°{heading.longitude >= 0 ? 'E' : 'W'}</span><small>{heading.sourceAgency} · source observation age {Math.floor(heading.ageSeconds / 3600)}h {Math.floor(heading.ageSeconds % 3600 / 60)}m</small></div>
         <p className="similarity-disclaimer">{data.disclaimer}</p>
         {data.status === 'NO_MATCHES' && <div className="similarity-state" role="status">{data.reason}</div>}
         {data.status === 'AVAILABLE' && selectedResult && <div className="similarity-content">
@@ -115,7 +115,7 @@ export default function HistoricalSimilarity({ storm, onClose }: { storm: Valida
             <span className="similarity-result-top"><b>{result.historicalStormName || 'Unnamed storm'} · {result.season}</b><small>{result.basin}</small></span>
             <span>{utc(result.matchedObservationTime)}</span><span>{Math.abs(result.latitude).toFixed(1)}°{result.latitude >= 0 ? 'N' : 'S'} · {Math.abs(result.longitude).toFixed(1)}°{result.longitude >= 0 ? 'E' : 'W'}</span>
             <span className="similarity-raw-observation">IBTrACS reported · wind {result.windKt === null ? 'not reported' : `${result.windKt.toFixed(0)} kt`}{result.windAveragingPeriod ? ` (${result.windAveragingPeriod})` : ''} · pressure {result.pressureHpa === null ? 'not reported' : `${result.pressureHpa.toFixed(0)} hPa`}</span>
-            <span className="similarity-why"><b>WHY THIS MATCHED</b>{result.evidence.positionDistanceKm.toFixed(0)} km away · {result.evidence.seasonalDifferenceDays.toFixed(0)} days apart in seasonal timing{result.evidence.windDifferenceKt === null ? '' : ` · wind differs by ${result.evidence.windDifferenceKt.toFixed(0)} kt`}{result.evidence.headingDifferenceDeg === null ? '' : ` · observed heading differs by ${result.evidence.headingDifferenceDeg.toFixed(0)}°`}</span>
+            <span className="similarity-why"><b>Why this matched</b>{result.evidence.positionDistanceKm.toFixed(0)} km away · {result.evidence.seasonalDifferenceDays.toFixed(0)} days apart in seasonal timing{result.evidence.windDifferenceKt === null ? '' : ` · wind differs by ${result.evidence.windDifferenceKt.toFixed(0)} kt`}{result.evidence.headingDifferenceDeg === null ? '' : ` · observed heading differs by ${result.evidence.headingDifferenceDeg.toFixed(0)}°`}</span>
             <span className="similarity-source">IBTrACS v04r01 · {result.reportingAgency || 'reporting agency unavailable'}{result.windAveragingPeriod ? ` · ${result.windAveragingPeriod}` : ''}</span>
           </button>)}</div>
           <div className="similarity-map-column"><SimilarityMap current={heading} result={selectedResult}/><a className="similarity-replay-link" href={replayUrl}>Open Historical Replay <ExternalLink size={14}/></a><small>Replay opens the matched archived observation. The map does not connect the two storms or imply a forecast.</small></div>

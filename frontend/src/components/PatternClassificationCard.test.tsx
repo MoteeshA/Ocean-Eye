@@ -16,17 +16,17 @@ describe('PatternClassificationCard',()=>{
   await waitFor(()=>expect(apiMock).toHaveBeenCalledWith(`/api/classification/hursat/${sample.sample_id}`));
   expect(await screen.findByText('EYE-SIGNAL PROXY')).toBeTruthy();
   expect(screen.getByText(/Full morphology requires independently annotated scenes/i)).toBeTruthy();
-  expect(screen.getByText(/SEVEN-CLASS MORPHOLOGY MODEL · AWAITING_INDEPENDENT_LABELS/i)).toBeTruthy();
+  expect(screen.getByText(/Seven-class morphology model · AWAITING_INDEPENDENT_LABELS/i)).toBeTruthy();
  });
  it('offers archive inference in NRT while explicitly withholding current INSAT classification',async()=>{
   render(<PatternClassificationCard source="INSAT-3DS TIR1" channel="IMG_TIR1"/>);
   expect(await screen.findByText(/outside the validated classifier input domain/i)).toBeTruthy();
-  fireEvent.click(screen.getByRole('button',{name:'RUN IR PATTERN MODEL'}));
+  fireEvent.click(screen.getByRole('button',{name:'Run IR pattern model'}));
   expect(await screen.findByText('EYE-SIGNAL PROXY')).toBeTruthy();
  });
  it('does not classify non-IR channels as HURSAT IR',async()=>{
   render(<PatternClassificationCard sampleId={sample.sample_id} source="NOAA HURSAT-B1 v06" channel="IRWVP"/>);
-  await screen.findByRole('button',{name:'RUN IR PATTERN MODEL'});
+  await screen.findByRole('button',{name:'Run IR pattern model'});
   expect(apiMock).not.toHaveBeenCalledWith(`/api/classification/hursat/${sample.sample_id}`);
  });
 });

@@ -62,7 +62,7 @@ describe('Cyclone Pulse view model', () => {
   });
 
   it('does not count unvalidated systems or fill missing measurements with zero', () => {
-    const model = buildCyclonePulse({ status: 'AVAILABLE', systems: [{ ...fix, source_status: 'EXPERIMENTAL' }] });
+    const model = buildCyclonePulse({ status: 'AVAILABLE', systems: [{ ...fix, source_status: 'Experimental' }] });
     expect(model.providerState).toBe('no_active');
     expect(model.activeSystems).toEqual([]);
     expect(fix.max_wind).toBeNull();

@@ -14,7 +14,7 @@ describe('provenance-safe sharing',()=>{
     expect(model.canonicalUrl).toBe('https://cyclora.example/?catalog=2019116N02090&fix=3');
     expect(model.windText).toBe('Not available');
     expect(model.pressureText).toBe('Not available');
-    expect(model.statusLabel).toBe('HISTORICAL ARCHIVE');
+    expect(model.statusLabel).toBe('Historical archive');
     expect(model.sourceLabel).toContain('IMD');
   });
   it('distinguishes current from last-known and preserves official source',()=>{

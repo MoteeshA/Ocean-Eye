@@ -55,7 +55,7 @@ export type Structure = {
   raw_brightness_temperature: Satellite['data']; structure_index: Satellite['data'];
 };
 export type NrtStructure = {
-  timestamp:string; storm_id:string; channel:'IMG_TIR1'; provider:string; raw_units:'K'; method:string; z_axis:string;
+  timestamp:string; storm_id:string; channel:string; provider:string; raw_units:'K'; method:string; z_axis:string;
   structure_scale_options:number[]; coordinates:{lat:Satellite['data'];lon:Satellite['data']};
   raw_brightness_temperature:Satellite['data']; structure_index:Satellite['data']; source_time:string; retrieval_time:string;
   product:string; coverage:{west:number;south:number;east:number;north:number}; valid_pixels:number; display_note:string;
@@ -100,3 +100,16 @@ export async function apiProduct<T>(path:string,signal?:AbortSignal):Promise<T>{
   return value;
 }
 export function pathPart(value: string) { return encodeURIComponent(value); }
+
+/**
+ * Historical replay storms. Asks /api/health first: when the server reports the
+ * replay dataset is not built, fail with its explanation instead of requesting
+ * /api/storms and logging a 503 in the browser console.
+ */
+export async function loadHistoricalStorms(signal?: AbortSignal): Promise<Storm[]> {
+  const health = await api<{ historical?: { ready: boolean; detail?: string | null } }>('/api/health', signal).catch(() => null);
+  if (health?.historical && !health.historical.ready) {
+    throw new Error(health.historical.detail ?? 'Historical replay data is not built yet.');
+  }
+  return api<Storm[]>('/api/storms', signal);
+}

@@ -44,7 +44,7 @@ describe('historical observation similarity', () => {
     ] });
     render(<HistoricalSimilarity storm={storm} onClose={() => {}}/>);
     expect(await screen.findByText('FANI · 2019')).toBeInTheDocument();
-    expect(screen.getByText(/BASED ON LATEST VALIDATED OFFICIAL OBSERVATION/)).toBeInTheDocument();
+    expect(screen.getByText(/Based on latest validated official observation/)).toBeInTheDocument();
     expect(screen.getByText(/Historical similarity is not a forecast/)).toBeInTheDocument();
     expect(screen.getByText(/61 km away · 3 days apart/)).toBeInTheDocument();
     expect(screen.getByText(/wind not reported · pressure not reported/)).toBeInTheDocument();

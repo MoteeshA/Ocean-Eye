@@ -1,0 +1,301 @@
+/* 3D infrared structure view, in the shared Ocean-Eye visual language. */
+.s3d {
+  position: absolute;
+  inset: 52px 0 0 0;
+  z-index: 30;
+  background: #07090c;
+  color: #eceef1;
+  font: 400 13px/1.45 'Geist', 'Inter', system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+.s3d button {
+  font-family: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.s3d > canvas,
+.s3d > div:first-child {
+  position: absolute !important;
+  inset: 0;
+}
+
+.s3d-title {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  max-width: 420px;
+  padding: 14px 16px;
+  border: 1px solid #222831;
+  border-radius: 8px;
+  background: rgba(18, 21, 25, 0.92);
+}
+
+.s3d-title h2 {
+  margin: 8px 0 2px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.s3d-title p {
+  margin: 0 0 8px;
+  color: #a2aab5;
+}
+
+.s3d-title small {
+  display: block;
+  color: #6d7681;
+  font-size: 12px;
+}
+
+.s3d-back {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8ab4ff;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.s3d-tools {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 560px;
+}
+
+.s3d-seg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #222831;
+  border-radius: 7px;
+  background: rgba(18, 21, 25, 0.92);
+}
+
+.s3d-seg button,
+.s3d-btn {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: #a2aab5;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.s3d-btn {
+  height: 34px;
+  border: 1px solid #222831;
+  border-radius: 7px;
+  background: rgba(18, 21, 25, 0.92);
+}
+
+.s3d-seg button:hover,
+.s3d-btn:hover:not(:disabled) {
+  color: #eceef1;
+}
+
+.s3d-seg button[aria-pressed='true'],
+.s3d-btn[aria-pressed='true'] {
+  background: #252b34;
+  color: #eceef1;
+}
+
+.s3d-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.s3d-legend {
+  position: absolute;
+  right: 16px;
+  bottom: 104px;
+  width: 260px;
+  padding: 10px 12px;
+  border: 1px solid #222831;
+  border-radius: 8px;
+  background: rgba(18, 21, 25, 0.92);
+}
+
+.s3d-legend b {
+  display: block;
+  margin-bottom: 6px;
+  color: #a2aab5;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.s3d-legend i {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #2d0101 0%, #c80000 10%, #ff2e00 20%, #fbc100 30%, #7eff00 40%, #007b3c 48%, #00287a 55%, #3cbed7 62%, #e8ecf0 72%, #5b626b 100%);
+}
+
+.s3d-legend span {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.s3d-legend em {
+  color: #6d7681;
+  font: normal 10.5px 'Geist Mono', ui-monospace, monospace;
+}
+
+.s3d-details {
+  position: absolute;
+  top: 70px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 300px;
+  padding: 12px 14px;
+  border: 1px solid #222831;
+  border-radius: 8px;
+  background: #121519;
+  color: #a2aab5;
+  font-size: 12.5px;
+}
+
+.s3d-details b {
+  color: #eceef1;
+  font-weight: 600;
+}
+
+.s3d-details small {
+  margin-top: 4px;
+  color: #6d7681;
+  font-size: 11.5px;
+}
+
+.s3d-hover {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid #222831;
+  border-radius: 7px;
+  background: #121519;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  color: #a2aab5;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.s3d-hover b {
+  color: #eceef1;
+  font: 600 16px 'Geist Mono', ui-monospace, monospace;
+}
+
+.s3d-hover b small {
+  color: #6d7681;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.s3d-timeline {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px 14px;
+  border: 1px solid #222831;
+  border-radius: 8px;
+  background: rgba(18, 21, 25, 0.94);
+}
+
+.s3d-timeline > small {
+  grid-column: 1 / -1;
+  color: #6d7681;
+  font-size: 11.5px;
+}
+
+.s3d-play {
+  display: flex;
+  gap: 4px;
+}
+
+.s3d-play button {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #222831;
+  border-radius: 6px;
+  background: #171b20;
+  color: #eceef1;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.s3d-play button.primary {
+  min-width: 72px;
+  border-color: #eceef1;
+  background: #eceef1;
+  color: #0b0d10;
+}
+
+.s3d-play button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.s3d-track input {
+  width: 100%;
+  accent-color: #8ab4ff;
+}
+
+.s3d-track div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.s3d-track span {
+  color: #6d7681;
+  font: 11px 'Geist Mono', ui-monospace, monospace;
+}
+
+.s3d-track span.on {
+  color: #eceef1;
+}
+
+@media (max-width: 760px) {
+  .s3d-title {
+    right: 16px;
+    max-width: none;
+    padding: 10px 12px;
+  }
+  .s3d-title small {
+    display: none;
+  }
+  .s3d-tools {
+    top: auto;
+    bottom: 132px;
+    left: 16px;
+    right: 16px;
+    justify-content: flex-start;
+  }
+  .s3d-tools .s3d-btn {
+    display: none;
+  }
+  .s3d-legend {
+    display: none;
+  }
+}

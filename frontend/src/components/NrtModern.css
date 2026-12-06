@@ -1,0 +1,371 @@
+/*
+ * Indian Ocean workspace, in the live tracker's visual language.
+ * Loaded after styles.css by NearRealTimeView; selectors are scoped to .nrt-shell.
+ */
+.nrt-shell {
+  --x-bg: #0b0d10;
+  --x-panel: #121519;
+  --x-panel-2: #171b20;
+  --x-line: #222831;
+  --x-text: #eceef1;
+  --x-text-2: #a2aab5;
+  --x-text-3: #6d7681;
+  --x-accent: #8ab4ff;
+  --x-ai: #c58bff;
+  background: var(--x-bg);
+}
+
+/* Layers drawer */
+.nrt-shell .nrt-left-tools.nrt-layers {
+  padding: 0 !important;
+  background: var(--x-bg) !important;
+  border-right: 1px solid var(--x-line) !important;
+  box-shadow: none !important;
+}
+
+.nrt-layers-section {
+  padding: 14px 16px 16px;
+  border-bottom: 1px solid var(--x-line);
+}
+
+.nrt-layers-section h3 {
+  margin: 0 0 10px;
+  color: var(--x-text-3);
+  font: 500 12px 'Geist', 'Inter', system-ui, sans-serif;
+}
+
+.nrt-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 2px;
+  margin-bottom: 8px;
+  border: 1px solid var(--x-line);
+  border-radius: 7px;
+  background: var(--x-panel);
+}
+
+.nrt-seg:last-child {
+  margin-bottom: 0;
+}
+
+.nrt-seg button {
+  height: 28px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--x-text-2);
+  font: 500 12.5px 'Geist', 'Inter', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.nrt-seg button:hover {
+  color: var(--x-text);
+}
+
+.nrt-seg button[aria-pressed='true'] {
+  background: #252b34;
+  color: var(--x-text);
+}
+
+.nrt-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  color: var(--x-text);
+  font: 500 13px 'Geist', 'Inter', system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nrt-switch > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nrt-switch small {
+  overflow: hidden;
+  color: var(--x-text-3);
+  font-size: 11.5px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nrt-switch i {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
+  background: #2a313b;
+  transition: background 0.15s;
+}
+
+.nrt-switch i::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #a2aab5;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.nrt-switch[aria-pressed='true'] i {
+  background: var(--x-accent);
+}
+
+.nrt-switch[aria-pressed='true'] i::after {
+  transform: translateX(12px);
+  background: #0b0d10;
+}
+
+.nrt-switch:disabled {
+  color: var(--x-text-3);
+  cursor: default;
+}
+
+.nrt-switch:disabled i {
+  opacity: 0.4;
+}
+
+.nrt-slider {
+  display: grid;
+  grid-template-columns: auto 1fr 38px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  color: var(--x-text-2);
+  font-size: 12.5px;
+}
+
+.nrt-slider input {
+  width: 100%;
+  accent-color: var(--x-accent);
+}
+
+.nrt-slider b {
+  color: var(--x-text);
+  font-weight: 500;
+  text-align: right;
+}
+
+.nrt-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nrt-options label {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+  color: var(--x-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.nrt-options label.off {
+  color: var(--x-text-3);
+  cursor: default;
+}
+
+.nrt-options input {
+  margin: 0;
+  accent-color: var(--x-accent);
+}
+
+.nrt-options small {
+  color: var(--x-text-3);
+  font-size: 11.5px;
+}
+
+.nrt-action {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 34px;
+  margin-bottom: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--x-line);
+  border-radius: 6px;
+  background: var(--x-panel);
+  color: var(--x-text);
+  font: 500 13px 'Geist', 'Inter', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.nrt-action:hover:not(:disabled) {
+  border-color: #2e3540;
+  background: var(--x-panel-2);
+}
+
+.nrt-action:disabled {
+  color: var(--x-text-3);
+  cursor: default;
+}
+
+.nrt-layers-note {
+  margin: 8px 0 0;
+  color: var(--x-text-3);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+/* An unavailable layer reads as off, whatever its saved preference. */
+.nrt-switch:disabled i,
+.nrt-switch[aria-pressed='true']:disabled i {
+  background: #2a313b;
+  opacity: 0.5;
+}
+
+.nrt-switch:disabled i::after {
+  transform: none !important;
+  background: #6d7681 !important;
+}
+
+/* Agency storms (JTWC / NHC) inside the map view, listed in the status card. */
+.nrt-live-list {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0 4px;
+  border: 1px solid var(--x-line);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.nrt-live-list button {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  column-gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 0;
+  background: var(--x-panel-2);
+  color: var(--x-text);
+  font: 400 12.5px 'Geist', 'Inter', system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nrt-live-list button + button {
+  border-top: 1px solid var(--x-line);
+}
+
+.nrt-live-list button:hover {
+  background: #1d222a;
+}
+
+.nrt-live-list i {
+  grid-row: span 2;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.nrt-live-list b {
+  font-weight: 600;
+}
+
+.nrt-live-list small {
+  color: var(--x-text-3);
+  font-size: 11.5px;
+}
+
+/* Nothing to replay yet: keep the timeline to a single quiet row. */
+.nrt-shell .nrt-timeline-bar.idle .nrt-ai-replay-row,
+.nrt-shell .nrt-timeline-bar.idle .nrt-observed-replay-unavailable,
+.nrt-shell .nrt-timeline-bar.idle input[type='range'] {
+  display: none;
+}
+
+/* Himawari infrared loop and colour key */
+.nrt-ir-loop {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.nrt-ir-loop .nrt-action {
+  justify-content: center;
+  margin: 0;
+}
+
+.nrt-ir-loop input {
+  width: 100%;
+  accent-color: var(--x-accent);
+}
+
+.nrt-ir-loop small {
+  color: var(--x-text-3);
+  font: 11.5px 'Geist Mono', ui-monospace, monospace;
+}
+
+.nrt-ir-legend {
+  margin-top: 10px;
+}
+
+.nrt-ir-legend i {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #3a3f46 0%, #c9cfd6 34%, #3cbed7 40%, #00287a 48%, #007b3c 55%, #21ff00 62%, #e3dd00 72%, #ff2e00 84%, #c80000 92%, #2d0101 100%);
+}
+
+.nrt-ir-legend span {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.nrt-ir-legend b {
+  color: var(--x-text-3);
+  font: 400 10.5px 'Geist Mono', ui-monospace, monospace;
+}
+
+.nrt-ir-legend small {
+  display: block;
+  margin-top: 6px;
+  color: var(--x-text-3);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.pulse-agency {
+  margin-top: 10px;
+}
+
+.pulse-agency > small {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--x-line);
+  color: var(--x-text-3);
+  font-size: 11.5px;
+}
+
+.nrt-ai-live {
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(197, 139, 255, 0.35);
+  border-radius: 6px;
+  background: rgba(197, 139, 255, 0.1);
+  color: #e3ccff;
+  font: 500 12.5px 'Geist', system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}

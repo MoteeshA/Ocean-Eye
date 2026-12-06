@@ -6,6 +6,7 @@ from typing import Optional, Any
 import copy
 import time
 import asyncio
+import requests
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -18,9 +19,12 @@ from .service import ReplayService
 from .nrt import (CycloneTrackProvider, EnvironmentProvider, SSTProvider,
                   SatelliteProvider, MosdacProvider, iso, utc_now, overall_status, provider_inventory)
 from .imd import IMDPublicBulletinProvider
+from .himawari_ir import HimawariIR
 from cycloneai.live.feed import LiveCycloneFeed
 from cycloneai.live.facts import storm_facts
 from cycloneai.live.imagery import current_layers as current_imagery_layers
+from .insights import climatology as catalog_climatology, shelters as nearby_shelters, storm_twins
+from .hindcast import benchmark as hindcast_benchmark, hindcast as catalog_hindcast
 from .catalog import catalog_meta, list_storms as list_catalog_storms, storm_detail as catalog_storm_detail
 from .similarity import provider_similarity
 from datetime import datetime, timezone
@@ -129,7 +133,15 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "service": "Ocean-Eye Historical Replay", "mode": "historical_research_demo", "operational": False}
+        # Report whether the historical replay dataset is present so the UI can
+        # skip replay requests instead of logging a 503 for each one.
+        try:
+            get_service()
+            historical = {"ready": True, "detail": None}
+        except HTTPException as exc:
+            historical = {"ready": False, "detail": exc.detail}
+        return {"status": "ok", "service": "Ocean-Eye Historical Replay", "mode": "historical_research_demo",
+                "operational": False, "historical": historical}
 
     @app.get("/api/classification/adt/status")
     def adt_status():
@@ -231,6 +243,21 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
 
     @app.get("/api/catalog/storms/{sid}")
     def historical_catalog_storm(sid: str): return catalog_storm_detail(project_root, sid)
+
+    @app.get("/api/catalog/hindcast/benchmark")
+    def historical_hindcast_benchmark():
+        """Pooled AI-vs-baseline track errors over landmark cyclones (computed once, then cached)."""
+        return hindcast_benchmark(project_root)
+
+    @app.get("/api/catalog/storms/{sid}/hindcast")
+    def historical_catalog_hindcast(sid: str, index: Optional[int] = None):
+        """Run the AI track model from one point of an archived storm and score it against what happened."""
+        try:
+            return catalog_hindcast(project_root, sid, index)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (ValueError, OSError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.get("/api/classification/hursat/{sample_id}")
     def classify_historical_hursat_sample(sample_id: str):
@@ -396,6 +423,52 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
             path=MosdacProvider(nrt_cache).rendered_image(key)
             return FileResponse(path,media_type="image/png",headers={"Cache-Control":"public, max-age=900"})
         except Exception as exc: raise HTTPException(status_code=404,detail=str(exc)) from exc
+
+    @app.get("/api/nrt/ir/latest")
+    def nrt_ir_latest():
+        """Newest account-free Himawari Band 13 IR frame over the Indian Ocean (NASA GIBS)."""
+        try: return HimawariIR(nrt_cache).latest()
+        except Exception as exc: raise HTTPException(status_code=503, detail=f"Himawari IR unavailable: {exc}") from exc
+
+    @app.get("/api/nrt/ir/image")
+    def nrt_ir_image(time: str):
+        from fastapi.responses import Response
+        try: png=HimawariIR(nrt_cache).region_png(time)
+        except ValueError as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+        return Response(png, media_type="image/png", headers={"Cache-Control": "public, max-age=86400, immutable"})
+
+    @app.get("/api/nrt/ir/sequence")
+    def nrt_ir_sequence(center_lat: float, center_lon: float, limit: int = 6, step_minutes: int = 60):
+        try: return HimawariIR(nrt_cache).sequence(center_lat, center_lon, limit, max(10, step_minutes))
+        except ValueError as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except Exception as exc: raise HTTPException(status_code=503, detail=f"Himawari IR unavailable: {exc}") from exc
+
+    @app.get("/api/nrt/ir/analysis")
+    def nrt_ir_analysis(center_lat: float, center_lon: float):
+        try: return HimawariIR(nrt_cache).analysis(center_lat, center_lon)
+        except ValueError as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except Exception as exc: raise HTTPException(status_code=503, detail=f"Himawari IR unavailable: {exc}") from exc
+
+    demo_dir = project_root / "demo_final" / "upload_samples" / "GONU_COMPLETE_DEMO"
+
+    @app.get("/api/demo/gonu")
+    def demo_gonu():
+        """The bundled GONU (June 2007) demo: four calibrated IR frames plus four track fixes."""
+        if not demo_dir.is_dir():
+            raise HTTPException(status_code=404, detail="Demo pack not found")
+        files = sorted(p.name for p in demo_dir.glob("*.nc"))
+        track = (demo_dir / "TRACK_INPUT.txt").read_text().strip() if (demo_dir / "TRACK_INPUT.txt").is_file() else ""
+        return {"name": "Cyclone Gonu · 4 June 2007 · Arabian Sea", "files": files, "track_input": track,
+                "wind_averaging": "3-minute sustained (IMD convention)",
+                "note": "HURSAT-B1 IRWIN archive crops and IBTrACS fixes. A functionality demo, not an accuracy test."}
+
+    @app.get("/api/demo/gonu/{name}")
+    def demo_gonu_file(name: str):
+        path = (demo_dir / name).resolve()
+        if path.parent != demo_dir.resolve() or path.suffix != ".nc" or not path.is_file():
+            raise HTTPException(status_code=404, detail="Unknown demo file")
+        return FileResponse(path, media_type="application/x-netcdf", filename=name)
 
     @app.get("/api/nrt/candidates")
     def nrt_candidates():
@@ -752,6 +825,28 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
 
     live_feed = LiveCycloneFeed(nrt_cache, project_root)
     app.state.live_feed = live_feed
+
+    @app.get("/api/live/cyclones/{storm_id}/twins")
+    def live_storm_twins(storm_id: str):
+        """Past storms most like this live storm right now, and what they did next."""
+        try:
+            storm = live_feed.storm(storm_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Unknown live storm") from exc
+        return storm_twins(project_root, storm)
+
+    @app.get("/api/catalog/climatology")
+    def historical_climatology():
+        return catalog_climatology(project_root)
+
+    @app.get("/api/places/shelters")
+    def places_shelters(lat: float, lon: float, radius_km: float = 40):
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180 and 1 <= radius_km <= 100):
+            raise HTTPException(status_code=422, detail="Coordinates out of range")
+        try:
+            return nearby_shelters(lat, lon, radius_km)
+        except requests.RequestException as exc:
+            raise HTTPException(status_code=503, detail="OpenStreetMap shelter search is unavailable right now") from exc
 
     @app.get("/api/live/cyclones")
     def live_cyclones(refresh: bool = False):

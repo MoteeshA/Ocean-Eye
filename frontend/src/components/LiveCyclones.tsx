@@ -1,3 +1,4 @@
+import LandThreat from './LandThreat';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AttributionControl,
@@ -7,7 +8,11 @@ import {
   setWorkerUrl,
   type GeoJSONSource,
   type MapMouseEvent,
+  type RasterTileSource,
 } from 'maplibre-gl';
+import { BriefingPanel, MyPlacePanel, RiSignal, TwinsPanel, TWIN_COLORS, readWatch, type Place, type Shelter, type Twin } from './LiveInsights';
+import { impactAt } from '../lib/landThreat';
+import AppBar from './AppBar';
 import mapLibreWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { ArrowUpRight, Layers, LoaderCircle, RefreshCw, X } from 'lucide-react';
 import { api } from '../lib/api';
@@ -30,6 +35,7 @@ import {
 } from '../lib/liveCyclones';
 import { cycloneSymbol } from '../lib/cycloneSymbol';
 import ExplainCyclone, { type ExplanationContext } from './ExplainCyclone';
+import { IrAnalysisCard, Storm3D } from './IrInsight';
 import './LiveCyclones.css';
 
 setWorkerUrl(mapLibreWorker);
@@ -47,13 +53,10 @@ type LayerToggles = {
   ai: boolean;
   baseline: boolean;
   radii: boolean;
+  lowcoast: boolean;
 };
 
 type Props = {
-  onHistorical: () => void;
-  onNrtMonitor: () => void;
-  onSatelliteLab: () => void;
-  onMissionControl?: () => void;
   initialStormId?: string;
 };
 
@@ -226,7 +229,44 @@ function IntensityChart({ storm }: { storm: LiveStorm }) {
   );
 }
 
-function StormDetail({ storm, onClose }: { storm: LiveStorm; onClose: () => void }) {
+function timeSpan(storm: LiveStorm): { min: number; max: number } {
+  const t0 = Date.parse(storm.current.time);
+  const first = storm.track.length ? Date.parse(storm.track[0].time) : t0;
+  return { min: -Math.min(72, Math.max(0, Math.round((t0 - first) / 3600e3))), max: storm.forecast.reduce((m, f) => Math.max(m, f.tau_hours), 0) };
+}
+
+function positionAt(storm: LiveStorm, hours: number): { lat: number; lon: number; wind: number | null } | null {
+  const t0 = Date.parse(storm.current.time);
+  const pts = [...storm.track.map(p => ({ h: (Date.parse(p.time) - t0) / 3600e3, lat: p.latitude, lon: p.longitude, wind: p.wind_kt })),
+    { h: 0, lat: storm.current.latitude, lon: storm.current.longitude, wind: storm.current.wind_kt },
+    ...storm.forecast.map(f => ({ h: f.tau_hours, lat: f.latitude, lon: f.longitude, wind: f.wind_kt }))]
+    .filter((p, i, a) => a.findIndex(q => Math.abs(q.h - p.h) < 0.01) === i).sort((a, b) => a.h - b.h);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    if (hours >= a.h && hours <= b.h) {
+      const f = b.h === a.h ? 0 : (hours - a.h) / (b.h - a.h), dl = ((b.lon - a.lon + 540) % 360) - 180;
+      return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + dl * f, wind: a.wind == null || b.wind == null ? (a.wind ?? b.wind) : Math.round(a.wind + (b.wind - a.wind) * f) };
+    }
+  }
+  return null;
+}
+
+function TimeSlider({ storm, value, playing, onChange, onPlaying }: { storm: LiveStorm; value: number | null; playing: boolean; onChange: (h: number | null) => void; onPlaying: (p: boolean) => void }) {
+  const span = timeSpan(storm);
+  const h = value ?? 0;
+  const when = new Date(Date.parse(storm.current.time) + h * 3600e3);
+  return (
+    <div className="lc-time" aria-label="Storm time slider">
+      <button onClick={() => { if (!playing && (value == null || value >= span.max)) onChange(span.min); onPlaying(!playing); }}>{playing ? 'Pause' : 'Play'}</button>
+      <input type="range" min={span.min} max={span.max} step={1} value={h} aria-label="Hours from the latest fix" onChange={e => { onPlaying(false); const v = Number(e.target.value); onChange(v === 0 ? null : v); }} />
+      <span className="lc-time-label"><b>{h === 0 ? 'Now' : `${h > 0 ? '+' : ''}${h} h`}</b><small className={h < 0 ? 'past' : h > 0 ? 'future' : ''}>{h < 0 ? 'observed · infrared then' : h > 0 ? 'forecast' : formatUtc(storm.current.time, false)}{h !== 0 ? ` · ${when.toISOString().slice(5, 16).replace('T', ' ')}` : ''}</small></span>
+    </div>
+  );
+}
+
+type InsightHandlers = { place: Place | null; onPlace: (p: Place | null) => void; onTwins: (t: Twin[]) => void; onShelters: (s: Shelter[]) => void; onEye: (e: { latitude: number; longitude: number; radius_km: number | null } | null) => void };
+
+function StormDetail({ storm, onClose, onOpen3d, insight }: { storm: LiveStorm; onClose: () => void; onOpen3d: () => void; insight: InsightHandlers }) {
   const ai = storm.ai_track;
   const aiByLead = new Map((ai.points ?? []).map(p => [p.tau_hours, p]));
   const { change_24h_kt: change, trend, rapid_intensification: rapid } = storm.intensity;
@@ -261,6 +301,36 @@ function StormDetail({ storm, onClose }: { storm: LiveStorm; onClose: () => void
       <section className="lc-section">
         <h3>Intensity <span>{storm.wind_averaging}</span></h3>
         <IntensityChart storm={storm} />
+      </section>
+
+      <section className="lc-section">
+        <h3>Satellite <span>live infrared · NASA GIBS</span></h3>
+        <IrAnalysisCard key={storm.id} latitude={storm.current.latitude} longitude={storm.current.longitude} onOpen3d={onOpen3d} />
+      </section>
+
+      <section className="lc-section">
+        <h3>Rapid strengthening <span>warning-sign checklist</span></h3>
+        <RiSignal key={storm.id} storm={storm} onEye={insight.onEye} />
+      </section>
+
+      <section className="lc-section">
+        <h3>Who is in the path <span>closest approach on the {storm.agency.code} track</span></h3>
+        <LandThreat storm={storm} />
+      </section>
+
+      <section className="lc-section">
+        <h3>What if it hits my place? <span>arrival, strength, shelters</span></h3>
+        <MyPlacePanel storm={storm} place={insight.place} onPlace={insight.onPlace} onShelters={insight.onShelters} />
+      </section>
+
+      <section className="lc-section">
+        <h3>Storm twins <span>past storms most like this one</span></h3>
+        <TwinsPanel key={storm.id} storm={storm} onTwins={insight.onTwins} />
+      </section>
+
+      <section className="lc-section">
+        <h3>Briefing and alerts <span>6 languages · voice · WhatsApp</span></h3>
+        <BriefingPanel storm={storm} place={insight.place} />
       </section>
 
       <section className="lc-section">
@@ -313,7 +383,7 @@ function StormDetail({ storm, onClose }: { storm: LiveStorm; onClose: () => void
   );
 }
 
-export default function LiveCyclones({ onHistorical, onNrtMonitor, onSatelliteLab, onMissionControl, initialStormId }: Props) {
+export default function LiveCyclones({ initialStormId }: Props) {
   const mapNode = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const autoSelected = useRef(Boolean(initialStormId));
@@ -324,8 +394,15 @@ export default function LiveCyclones({ onHistorical, onNrtMonitor, onSatelliteLa
   const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState(initialStormId ?? '');
   const [layersOpen, setLayersOpen] = useState(false);
-  const [toggles, setToggles] = useState<LayerToggles>({ ir: true, truecolor: false, official: true, ai: true, baseline: false, radii: true });
+  const [toggles, setToggles] = useState<LayerToggles>({ ir: true, truecolor: false, official: true, ai: true, baseline: false, radii: true, lowcoast: false });
   const [irOpacity, setIrOpacity] = useState(0.65);
+  const [show3d, setShow3d] = useState(false);
+  const [twins, setTwins] = useState<Twin[]>([]);
+  const [place, setPlace] = useState<Place | null>(() => { try { return JSON.parse(localStorage.getItem('oe-my-place') ?? 'null'); } catch { return null; } });
+  const [shelters, setShelters] = useState<Shelter[]>([]);
+  const [eye, setEye] = useState<{ latitude: number; longitude: number; radius_km: number | null } | null>(null);
+  const [scrub, setScrub] = useState<number | null>(null);
+  const [scrubPlaying, setScrubPlaying] = useState(false);
   const [, setTick] = useState(0);
 
   const storms = useMemo(() => feed?.storms ?? [], [feed]);
@@ -457,6 +534,21 @@ export default function LiveCyclones({ onHistorical, onNrtMonitor, onSatelliteLa
         map.on('mouseenter', layer, () => { map.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = ''; });
       }
+      map.addSource('dem', { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 11, attribution: 'Elevation: Mapzen / AWS Terrain Tiles' });
+      map.addLayer({ id: 'lowcoast', type: 'color-relief', source: 'dem', layout: { visibility: 'none' },
+        paint: { 'color-relief-color': ['interpolate', ['linear'], ['elevation'], -0.5, 'rgba(0,0,0,0)', 0, 'rgba(70,160,255,0.75)', 3, 'rgba(70,160,255,0.6)', 6, 'rgba(70,160,255,0.38)', 10, 'rgba(70,160,255,0.12)', 10.5, 'rgba(0,0,0,0)'] } }, 'radii-fill');
+      map.addSource('insight', { type: 'geojson', data: emptyCollection() });
+      const k = (v: string) => ['==', ['get', 'kind'], v] as ['==', ['get', string], string];
+      map.addLayer({ id: 'twin-before', type: 'line', source: 'insight', filter: k('twin-before'), paint: { 'line-color': ['get', 'color'], 'line-width': 1.2, 'line-opacity': 0.45, 'line-dasharray': [1, 2] } });
+      map.addLayer({ id: 'twin-after', type: 'line', source: 'insight', filter: k('twin-after'), paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-opacity': 0.85 } });
+      map.addLayer({ id: 'twin-label', type: 'symbol', source: 'insight', filter: k('twin-end'), layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, 1], 'text-anchor': 'top' }, paint: { 'text-color': ['get', 'color'], 'text-halo-color': '#0b0d10', 'text-halo-width': 1.4 } });
+      map.addLayer({ id: 'eye-ring', type: 'line', source: 'insight', filter: k('eye'), paint: { 'line-color': '#ffffff', 'line-width': 2, 'line-dasharray': [2, 1] } });
+      map.addLayer({ id: 'shelters', type: 'circle', source: 'insight', filter: k('shelter'), paint: { 'circle-radius': 4, 'circle-color': ['case', ['==', ['get', 'type'], 'Hospital'], '#ff8fb1', '#5ed3c4'], 'circle-stroke-color': '#0b0d10', 'circle-stroke-width': 1 } });
+      map.addLayer({ id: 'place-line', type: 'line', source: 'insight', filter: k('place-line'), paint: { 'line-color': '#ffbe55', 'line-width': 1.2, 'line-dasharray': [2, 2] } });
+      map.addLayer({ id: 'place', type: 'circle', source: 'insight', filter: k('place'), paint: { 'circle-radius': 6, 'circle-color': '#ffbe55', 'circle-stroke-color': '#0b0d10', 'circle-stroke-width': 2 } });
+      map.addLayer({ id: 'place-label', type: 'symbol', source: 'insight', filter: k('place'), layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, 1.2], 'text-anchor': 'top' }, paint: { 'text-color': '#ffbe55', 'text-halo-color': '#0b0d10', 'text-halo-width': 1.6 } });
+      map.addLayer({ id: 'scrub', type: 'circle', source: 'insight', filter: k('scrub'), paint: { 'circle-radius': 9, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 3 } });
+      map.addLayer({ id: 'scrub-label', type: 'symbol', source: 'insight', filter: k('scrub'), layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, -1.6], 'text-anchor': 'bottom' }, paint: { 'text-color': '#eceef1', 'text-halo-color': '#0b0d10', 'text-halo-width': 1.6 } });
       setMapReady(true);
     });
     return () => { map.remove(); mapRef.current = null; setMapReady(false); };
@@ -505,6 +597,7 @@ export default function LiveCyclones({ onHistorical, onNrtMonitor, onSatelliteLa
     set(['ai-line', 'ai-points', 'ai-cones', 'ai-cones-line'], toggles.ai);
     set(['baseline-line'], toggles.baseline);
     set(['radii-fill', 'radii-line'], toggles.radii);
+    set(['lowcoast'], toggles.lowcoast);
   }, [toggles, mapReady]);
 
   // Fit to the selected storm, or to all storms; only when the selection or storm set changes.
@@ -527,6 +620,83 @@ export default function LiveCyclones({ onHistorical, onNrtMonitor, onSatelliteLa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, mapReady, stormKey]);
 
+  // Insight overlays: storm twins, my place, shelters, detected eye and the time-slider marker.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const f: GeoJSON.Feature[] = [];
+    twins.forEach((t, i) => {
+      const color = TWIN_COLORS[i % TWIN_COLORS.length];
+      if (t.path_before.length > 1) f.push({ type: 'Feature', properties: { kind: 'twin-before', color }, geometry: { type: 'LineString', coordinates: t.path_before } });
+      if (t.path_after.length > 1) f.push({ type: 'Feature', properties: { kind: 'twin-after', color }, geometry: { type: 'LineString', coordinates: t.path_after } });
+      const end = t.path_after[t.path_after.length - 1];
+      if (end) f.push({ type: 'Feature', properties: { kind: 'twin-end', color, label: `${t.name} ${t.season}` }, geometry: { type: 'Point', coordinates: end } });
+    });
+    if (eye) {
+      const r = Math.max(12, eye.radius_km ?? 15);
+      f.push({ type: 'Feature', properties: { kind: 'eye' }, geometry: { type: 'LineString', coordinates: Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return [eye.longitude + (r / (111.2 * Math.cos((eye.latitude * Math.PI) / 180))) * Math.cos(a), eye.latitude + (r / 111.2) * Math.sin(a)]; }) } });
+    }
+    for (const s of shelters) f.push({ type: 'Feature', properties: { kind: 'shelter', type: s.kind }, geometry: { type: 'Point', coordinates: [s.longitude, s.latitude] } });
+    if (place && selected) {
+      const im = impactAt(selected, place.lat, place.lon);
+      f.push({ type: 'Feature', properties: { kind: 'place', label: `${place.name} · ${im.closest_km.toLocaleString()} km` }, geometry: { type: 'Point', coordinates: [place.lon, place.lat] } });
+      const c = im.track.find(p => p.h === im.closest_hours);
+      if (c) f.push({ type: 'Feature', properties: { kind: 'place-line' }, geometry: { type: 'LineString', coordinates: [[place.lon, place.lat], [c.lon, c.lat]] } });
+    }
+    if (selected && scrub != null) {
+      const pos = positionAt(selected, scrub);
+      if (pos) f.push({ type: 'Feature', properties: { kind: 'scrub', color: scrub < 0 ? '#8ab4ff' : scrub > 0 ? '#c58bff' : '#ffffff', label: `${pos.wind ?? '–'} kt` }, geometry: { type: 'Point', coordinates: [pos.lon, pos.lat] } });
+    }
+    (map.getSource('insight') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: f });
+  }, [twins, eye, shelters, place, selected, scrub, mapReady]);
+
+  useEffect(() => { setTwins([]); setEye(null); setShelters([]); setScrub(null); setScrubPlaying(false); }, [selectedId]);
+
+  // Time slider: past positions show the infrared image from that hour.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || !imagery || !selected) return;
+    const ref = Date.parse(selected.current.time);
+    const when = scrub != null && scrub < 0 ? new Date(Math.floor((ref + scrub * 3600e3) / 600e3) * 600e3).toISOString().replace('.000', '') : null;
+    for (const layer of imagery.layers.filter(l => l.group === 'ir')) {
+      const src = map.getSource(`gibs-${layer.id}`) as RasterTileSource | undefined;
+      if (!src) continue;
+      const url = when ? layer.tile_url.replace(layer.time, when) : layer.tile_url;
+      if ((src as unknown as { tiles?: string[] }).tiles?.[0] !== url) src.setTiles([url]);
+    }
+  }, [scrub, imagery, mapReady, selected]);
+
+  useEffect(() => {
+    if (!scrubPlaying || !selected) return;
+    const span = timeSpan(selected);
+    const t = window.setInterval(() => setScrub(v => { const n = (v ?? span.min) + 3; if (n > span.max) { setScrubPlaying(false); return span.max; } return n; }), 350);
+    return () => clearInterval(t);
+  }, [scrubPlaying, selected]);
+
+  // Watched places: one browser alert per storm advisory that brings a forecast track within 400 km.
+  useEffect(() => {
+    if (!feed || !('Notification' in window) || Notification.permission !== 'granted') return;
+    const watch = readWatch();
+    if (!watch.length) return;
+    const sent: string[] = JSON.parse(localStorage.getItem('oe-watch-sent') ?? '[]');
+    for (const storm of feed.storms) for (const w of watch) {
+      const key = `${storm.id}|${storm.issued ?? storm.current.time}|${w.name}`;
+      if (sent.includes(key)) continue;
+      const im = impactAt(storm, w.lat, w.lon);
+      if (im.closest_km > 400) continue;
+      sent.push(key);
+      const n = new Notification(`${stormTitle(storm)} may pass ${im.closest_km} km from ${w.name}`, { body: `${im.wind_at_closest ?? '–'} kt near the closest point${im.gale_hours != null ? `; gale-force winds within ${im.gale_hours} h` : ''}. Follow official warnings.` });
+      n.onclick = () => { window.focus(); setSelectedId(storm.id); n.close(); };
+    }
+    localStorage.setItem('oe-watch-sent', JSON.stringify(sent.slice(-200)));
+  }, [feed]);
+
+  // Arriving from the globe flyover: open the 3D view once the storm is selected.
+  useEffect(() => {
+    if (!selected) return;
+    if (sessionStorage.getItem('oe-open3d') === selected.id) { sessionStorage.removeItem('oe-open3d'); setShow3d(true); }
+  }, [selected]);
+
   const toggle = (key: keyof LayerToggles) => setToggles(t => ({ ...t, [key]: !t[key] }));
   const minutes = feed ? Math.max(0, Math.round((Date.now() - Date.parse(feed.generated_at)) / 60000)) : null;
   const active = storms.filter(s => !s.final_warning);
@@ -536,21 +706,7 @@ export default function LiveCyclones({ onHistorical, onNrtMonitor, onSatelliteLa
 
   return (
     <div className="lc">
-      <header className="lc-bar">
-        <div className="lc-wordmark">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M12 9c0-3 2-5 6-6-1 3-2 5-6 6zM12 15c0 3-2 5-6 6 1-3 2-5 6-6z" />
-          </svg>
-          <span>Ocean-Eye</span>
-        </div>
-        <nav className="lc-tabs" aria-label="Workspaces">
-          <button aria-current="page">Live</button>
-          <button onClick={onHistorical}>Historical</button>
-          <button onClick={onNrtMonitor}>Indian Ocean</button>
-          <button onClick={onSatelliteLab}>Satellite lab</button>
-          {onMissionControl && <button onClick={onMissionControl}>Status</button>}
-        </nav>
+      <AppBar active="live">
         <div className="lc-sync">
           <span className={`lc-live ${error ? 'error' : ''}`}>{error ? 'Connection problem' : 'Live'}</span>
           <span className="lc-updated">{feed ? (minutes === 0 ? 'Updated just now' : `Updated ${minutes} min ago`) : 'Loading'}</span>
@@ -558,7 +714,7 @@ export default function LiveCyclones({ onHistorical, onNrtMonitor, onSatelliteLa
             {loading ? <LoaderCircle size={13} className="lc-spin" /> : <RefreshCw size={13} />} Refresh
           </button>
         </div>
-      </header>
+      </AppBar>
 
       <div className="lc-map" ref={mapNode} />
       {!mapReady && <div className="lc-map-loading" role="status"><LoaderCircle size={14} className="lc-spin" />Loading map</div>}
@@ -616,6 +772,9 @@ export default function LiveCyclones({ onHistorical, onNrtMonitor, onSatelliteLa
             <label><input type="checkbox" checked={toggles.ai} onChange={() => toggle('ai')} /> Ocean-Eye AI track <i className="lc-key ai" /></label>
             <label><input type="checkbox" checked={toggles.baseline} onChange={() => toggle('baseline')} /> Persistence <i className="lc-key baseline" /></label>
             <label><input type="checkbox" checked={toggles.radii} onChange={() => toggle('radii')} /> Wind radii <i className="lc-key radii" /></label>
+            <h3>Coast</h3>
+            <label><input type="checkbox" checked={toggles.lowcoast} onChange={() => toggle('lowcoast')} /> Low-lying land (0–10 m) <i className="lc-key lowcoast" /></label>
+            {toggles.lowcoast && <p>Land under 10 m elevation floods first in a storm surge. Zoom in for detail.</p>}
             {irLayers.length > 0 && <p>{irLayers.map(l => l.label.replace(' IR', '')).join(', ')} via NASA GIBS</p>}
           </div>
         )}
@@ -626,7 +785,9 @@ export default function LiveCyclones({ onHistorical, onNrtMonitor, onSatelliteLa
         <div className="lc-scale-labels">{SCALE.map(code => <span key={code}>{SCALE_LABEL[code]}</span>)}</div>
       </div>
 
-      {selected && <StormDetail storm={selected} onClose={() => setSelectedId('')} />}
+      {selected && <StormDetail storm={selected} onClose={() => setSelectedId('')} onOpen3d={() => setShow3d(true)} insight={{ place, onPlace: p => { setPlace(p); localStorage.setItem('oe-my-place', JSON.stringify(p)); }, onTwins: setTwins, onShelters: setShelters, onEye: setEye }} />}
+      {selected && <TimeSlider storm={selected} value={scrub} playing={scrubPlaying} onChange={setScrub} onPlaying={setScrubPlaying} />}
+      {selected && show3d && <Storm3D name={selected.name} latitude={selected.current.latitude} longitude={selected.current.longitude} onClose={() => setShow3d(false)} />}
     </div>
   );
 }

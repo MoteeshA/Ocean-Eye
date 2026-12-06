@@ -167,3 +167,23 @@ def test_chat_fallback_answers_from_live_facts():
     assert answer.provider == "deterministic"
     assert "west-northwest" in answer.answer
     assert "peak wind" not in answer.answer
+
+
+def test_nrt_gibs_picks_newest_daily_true_colour_layer():
+    import xml.etree.ElementTree as ET
+    from cycloneai.api.nrt import gibs_provider_label, pick_gibs_truecolor
+    caps = """<WMT_MS_Capabilities><Capability><Layer>
+      <Layer><Name>VIIRS_NOAA20_CorrectedReflectance_TrueColor_v2_NRT</Name>
+        <Extent name="time" default="2021-12-31">2020-04-25/2021-12-31/P1D</Extent></Layer>
+      <Layer><Name>VIIRS_SNPP_CorrectedReflectance_TrueColor_v2_NRT</Name>
+        <Extent name="time" default="2026-11-02">2015-11-24/2026-11-02/P1D</Extent></Layer>
+      <Layer><Name>VIIRS_NOAA21_CorrectedReflectance_TrueColor_v2.1_NRT</Name>
+        <Extent name="time" default="2026-12-05">2024-01-17/2026-12-05/P1D</Extent></Layer>
+      <Layer><Name>VIIRS_NOAA20_CorrectedReflectance_TrueColor_v2.1_NRT</Name>
+        <Extent name="time" default="2026-12-05">2017-11-30/2026-12-05/P1D</Extent></Layer>
+      <Layer><Name>VIIRS_NOAA20_CorrectedReflectance_TrueColor_Granule_v2.1_NRT</Name>
+        <Extent name="time" default="2026-12-05T01:48:00Z">x</Extent></Layer>
+    </Layer></Capability></WMT_MS_Capabilities>"""
+    layer, date = pick_gibs_truecolor(ET.fromstring(caps))
+    assert (layer, date) == ("VIIRS_NOAA20_CorrectedReflectance_TrueColor_v2.1_NRT", "2026-12-05")
+    assert gibs_provider_label(layer) == "NASA GIBS / VIIRS NOAA-20"

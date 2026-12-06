@@ -1,0 +1,422 @@
+/*
+ * Final layer over styles.css: the same quiet system as the live tracker
+ * (LiveCyclones.css). Solid panels and hairlines instead of frosted glass,
+ * tabular figures for every number, no decorative gradients on chrome.
+ */
+:root {
+  --bg: #0b0d10;
+  --panel: #121519;
+  --panel-solid: #121519;
+  --line: #222831;
+  --mint: #8ab4ff;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background: #0b0d10;
+}
+
+.glass-panel {
+  background: #121519 !important;
+  border: 1px solid #222831 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 8px !important;
+}
+
+.topbar,
+.nrt-topbar {
+  background: #0b0d10 !important;
+  border-bottom: 1px solid #222831 !important;
+  backdrop-filter: none !important;
+}
+
+.brand-mark {
+  background: none !important;
+  border: 0 !important;
+  color: #a2aab5 !important;
+  box-shadow: none !important;
+}
+
+.brand-word {
+  font: 600 15px 'Geist', 'Inter', system-ui, sans-serif !important;
+  letter-spacing: -0.01em !important;
+}
+
+.brand-word small {
+  display: none !important;
+}
+
+.maplibregl-ctrl-group {
+  background: #121519 !important;
+  border: 1px solid #222831 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.maplibregl-ctrl-attrib {
+  background: rgba(11, 13, 16, 0.8) !important;
+  color: #6d7681 !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: #a2aab5 !important;
+}
+
+* {
+  scrollbar-color: #2e3540 transparent;
+}
+
+:focus-visible {
+  outline: 2px solid #8ab4ff;
+  outline-offset: 2px;
+}
+
+/* Full-page workspaces sit below the shared bar (AppBar is 52px tall). */
+.mission-control,
+.catalog-shell {
+  position: absolute !important;
+  inset: 52px 0 0 0 !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  background: #0b0d10 !important;
+}
+
+.shadow-lab-shell,
+.intel-shell {
+  padding-top: 52px;
+}
+
+/* Indian Ocean workspace: shared 52px bar; the forecast card sits in the
+   map area instead of underneath the layers drawer. */
+.nrt-shell {
+  --nrt-header: 52px !important;
+}
+
+.nrt-shell .nrt-forecast.glass-panel {
+  left: calc(var(--nrt-left) + 16px) !important;
+  max-height: min(46vh, 420px) !important;
+}
+
+@media (max-width: 760px) {
+  .nrt-shell .nrt-forecast.glass-panel {
+    left: 8px !important;
+  }
+}
+
+/* Page titles: one size, one colour, everywhere (matches the home and live screens). */
+.mission-control h1,
+.intel-shell h1,
+.catalog-shell h1 {
+  font: 600 34px/1.12 'Geist', 'Inter', system-ui, sans-serif !important;
+  letter-spacing: -0.025em !important;
+  color: #eceef1 !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+.intel-shell h1 em,
+.mission-control h1 em {
+  color: inherit !important;
+  font-style: normal !important;
+}
+
+/* Cards: solid surfaces; colour only on the small status label. */
+.mission-hero-status,
+.mission-forecast,
+.mission-section,
+.mission-provider,
+.intel-shell section,
+.intel-shell article {
+  background: #121519 !important;
+  background-image: none !important;
+  border-color: #222831 !important;
+  box-shadow: none !important;
+}
+
+.mission-forecast strong,
+.mission-hero-status strong {
+  color: #eceef1 !important;
+}
+
+@media (max-width: 860px) {
+  .mission-control h1,
+  .intel-shell h1,
+  .catalog-shell h1 {
+    font-size: 24px !important;
+  }
+}
+
+/* Phones: the forecast card starts collapsed as a one-line summary; opened, it
+   spans the screen above the observation panel instead of squeezing beside it. */
+@media (max-width: 760px) {
+  .nrt-shell .nrt-forecast.glass-panel {
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    z-index: 12 !important;
+  }
+  .nrt-shell .nrt-forecast.glass-panel:not([open]) {
+    right: auto !important;
+    top: auto !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .nrt-shell .nrt-focus.glass-panel {
+    bottom: calc(var(--nrt-timeline) + 58px) !important;
+    max-height: calc(100% - var(--nrt-header) - var(--nrt-timeline) - 130px) !important;
+  }
+}
+
+/* Satellite lab: start-here row */
+.intel-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 14px;
+  margin: 0 0 14px;
+}
+
+.intel-start-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #222831;
+  border-radius: 10px;
+  background: #121519;
+}
+
+.intel-start-card header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.intel-start-card header b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.intel-start-card header small {
+  flex-basis: 100%;
+  color: #6d7681;
+  font-size: 12px;
+}
+
+.intel-start-card p {
+  margin: 0;
+  color: #a2aab5;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.intel-start-card .ir-card {
+  background: #0f1215;
+}
+
+.intel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.intel-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #222831;
+  border-radius: 15px;
+  background: #171b20;
+  color: #eceef1;
+  font: 500 13px 'Geist', 'Inter', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.intel-chips button[aria-pressed='true'] {
+  border-color: #eceef1;
+}
+
+.intel-chips i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.intel-chips small {
+  color: #6d7681;
+  font: 11.5px 'Geist Mono', ui-monospace, monospace;
+}
+
+.intel-start-btn {
+  height: 36px;
+  border: 1px solid #2e3540;
+  border-radius: 6px;
+  background: #171b20;
+  color: #eceef1;
+  font: 500 13px 'Geist', 'Inter', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.intel-start-btn:hover:not(:disabled) {
+  background: #1d222a;
+}
+
+.intel-start-btn.primary {
+  border-color: #eceef1;
+  background: #eceef1;
+  color: #0b0d10;
+}
+
+.intel-start-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.intel-start-status {
+  color: #8ab4ff !important;
+}
+
+.intel-start-fine,
+.intel-start-empty {
+  color: #6d7681;
+  font-size: 11.5px;
+}
+
+@media (max-width: 900px) {
+  .intel-start {
+    grid-template-columns: 1fr;
+  }
+}
+
+.track-map {
+  margin: 12px 0 0;
+}
+
+.track-map-canvas {
+  height: 280px;
+  border: 1px solid #222831;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.track-map figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 6px;
+  color: #a2aab5;
+  font-size: 12px;
+}
+
+.track-map figcaption i {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2px solid #eceef1;
+}
+
+.track-map figcaption i.fc {
+  border-top: 2px dashed #c58bff;
+}
+
+.track-map figcaption i.cone {
+  height: 10px;
+  width: 10px;
+  border: 1px solid #c58bff;
+  border-radius: 50%;
+  background: rgba(197, 139, 255, 0.12);
+}
+
+/* Solid surfaces everywhere: backdrop blur over WebGL canvases (globe, maps) stopped the page painting in Chromium. */
+*,
+*::before,
+*::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Status: worldwide summary */
+.mission-world {
+  margin: 0 0 14px;
+  padding: 16px;
+  border: 1px solid #222831;
+  border-radius: 10px;
+  background: #121519;
+}
+
+.mission-world-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.mission-world-head b {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.mission-world-head small {
+  color: #6d7681;
+  font-size: 12px;
+}
+
+.mission-world-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.mission-world-list button {
+  display: grid;
+  grid-template-columns: 10px 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #222831;
+  border-radius: 8px;
+  background: #171b20;
+  color: #eceef1;
+  font: 400 13px 'Geist', 'Inter', system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mission-world-list button:hover {
+  border-color: #2e3540;
+  background: #1d222a;
+}
+
+.mission-world-list i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.mission-world-list span {
+  display: flex;
+  flex-direction: column;
+}
+
+.mission-world-list span small {
+  color: #6d7681;
+  font-size: 12px;
+}
+
+.mission-world-list em {
+  font: normal 500 14px 'Geist Mono', ui-monospace, monospace;
+}

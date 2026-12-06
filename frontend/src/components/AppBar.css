@@ -1,0 +1,278 @@
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
+
+/* Shared workspace bar. Same metrics as the live tracker's bar (.lc-bar). */
+.app-bar {
+  position: absolute;
+  z-index: 40;
+  inset: 0 0 auto 0;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: 52px;
+  padding: 0 16px;
+  border-bottom: 1px solid #222831;
+  background: #0b0d10;
+  color: #eceef1;
+  font: 400 13px/1.45 'Geist', 'Inter', system-ui, sans-serif;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-bar *,
+.app-bar *::before,
+.app-bar *::after {
+  box-sizing: border-box;
+}
+
+.app-bar button {
+  font-family: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.app-bar-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #eceef1;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app-bar-wordmark svg {
+  color: #a2aab5;
+}
+
+.app-bar-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.app-bar-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.app-bar-tabs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: #a2aab5;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app-bar-tabs button:hover,
+.app-bar-tabs button[aria-current='page'] {
+  color: #eceef1;
+}
+
+.app-bar-tabs button[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  background: #eceef1;
+}
+
+.app-bar-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff5a4e;
+}
+
+.app-bar-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+  padding-left: 16px;
+}
+
+.app-bar-tools + .app-bar-search {
+  margin-left: 8px;
+}
+
+/* Tool buttons inside the bar (screens pass these as children). */
+.app-bar-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: #a2aab5;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app-bar-tool:hover {
+  border-color: #222831;
+  background: #121519;
+  color: #eceef1;
+}
+
+.app-bar-tool[aria-pressed='true'],
+.app-bar-tool[aria-expanded='true'],
+.app-bar-tool.on {
+  border-color: #2e3540;
+  background: #171b20;
+  color: #eceef1;
+}
+
+.app-bar-tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.app-bar-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #6d7681;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.app-bar-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: center;
+  margin-left: auto;
+  height: 32px;
+  padding: 0 8px 0 10px;
+  border: 1px solid #222831;
+  border-radius: 6px;
+  background: #121519;
+  color: #6d7681;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.app-bar-search:hover {
+  border-color: #2e3540;
+  color: #a2aab5;
+}
+
+.app-bar-search span {
+  min-width: 70px;
+  text-align: left;
+}
+
+.app-bar-search kbd {
+  padding: 1px 5px;
+  border: 1px solid #222831;
+  border-radius: 4px;
+  color: #6d7681;
+  font: 11px 'Geist Mono', ui-monospace, monospace;
+}
+
+/* Tabs never get squeezed; the screen's tools give up their labels first. */
+.app-bar-tabs {
+  flex-shrink: 0;
+}
+
+.app-bar-tools {
+  flex-shrink: 1;
+  overflow: hidden;
+}
+
+@media (max-width: 1599px) {
+  .app-bar-tool span.label {
+    display: none;
+  }
+  .app-bar-tool {
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 1279px) {
+  .app-bar-status {
+    display: none;
+  }
+}
+
+@media (max-width: 1180px) {
+  .app-bar-search span,
+  .app-bar-search kbd {
+    display: none;
+  }
+  .app-bar-search {
+    padding: 0 9px;
+  }
+}
+
+@media (max-width: 860px) {
+  .app-bar-tabs {
+    flex-shrink: 1;
+  }
+  .app-bar {
+    padding: 0 10px;
+  }
+  .app-bar-wordmark {
+    margin-right: 10px;
+  }
+  .app-bar-wordmark span {
+    display: none;
+  }
+  .app-bar-tabs {
+    flex: 1;
+    mask-image: linear-gradient(90deg, #000 85%, transparent);
+  }
+  .app-bar-tabs button {
+    padding: 0 8px;
+  }
+  .app-bar-tools {
+    padding-left: 6px;
+    gap: 2px;
+  }
+  .app-bar-tool {
+    padding: 0 8px;
+  }
+}
+
+/* Indian Ocean screen: one Layers button per layout. */
+.app-bar .nrt-mobile-layers {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .app-bar .nrt-mobile-layers {
+    display: inline-flex;
+  }
+  .app-bar .nrt-desktop-layers {
+    display: none;
+  }
+}
+
+/* Phones: workspace tabs come first; only essential tools stay in the bar. */
+@media (max-width: 760px) {
+  .app-bar-tools .app-bar-tool:not(.nrt-mobile-layers):not(.nrt-mobile-keep) {
+    display: none;
+  }
+}

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { zlibSync } from 'fflate';
 import App from './App';
 
-vi.mock('./components/EarthExplorer',()=>({default:({storms,currentStorms=[],onSelect,onHistorical,onNrt,mode}:any)=><section data-testid="earth-explorer"><h1>Earth Explorer</h1><button onClick={onHistorical}>HISTORICAL</button><button onClick={onNrt}>NEAR-REAL-TIME</button>{storms.map((s:any)=><button key={s.id} onClick={()=>onSelect(s.id)}>Select historical {s.name} {s.year}</button>)}{currentStorms.map((s:any)=><button key={s.id} onClick={()=>onSelect(s.id)}>Select current {s.name}</button>)}{mode==='nrt'&&<button onClick={()=>onSelect('')}>Explore current conditions</button>}</section>}));
+vi.mock('./components/EarthExplorer',()=>({default:({storms,currentStorms=[],onSelect,onHistorical,onNrt,mode}:any)=><section data-testid="earth-explorer"><h1>Earth Explorer</h1><button onClick={onHistorical}>Historical</button><button onClick={onNrt}>Near-real-time</button>{storms.map((s:any)=><button key={s.id} onClick={()=>onSelect(s.id)}>Select historical {s.name} {s.year}</button>)}{currentStorms.map((s:any)=><button key={s.id} onClick={()=>onSelect(s.id)}>Select current {s.name}</button>)}{mode==='nrt'&&<button onClick={()=>onSelect('')}>Explore current conditions</button>}</section>}));
 vi.mock('./components/StormMap',()=>({default:({replay,satellite,actual,actualProgress,viewMode,satelliteOpacity,forecastStage}:any)=><div data-testid="map" data-progress={actualProgress} data-mode={viewMode} data-opacity={satelliteOpacity} data-forecast-stage={forecastStage}><span>{replay?.forecast?.['+6h']?.track?.latitude??''}</span><span>{satellite?.channel??''}</span>{actual&&<span>ACTUAL FUTURE MAP LAYER</span>}</div>}));
 vi.mock('./components/StructureView',()=>({default:({emphasis,style,cameraView,motionEnabled,autoOrbit,centerMarker,resetKey}:any)=><div data-testid="structure-view" data-emphasis={emphasis} data-style={style} data-camera={cameraView} data-motion={String(motionEnabled)} data-auto-orbit={String(autoOrbit)} data-center-marker={String(centerMarker)} data-reset-key={resetKey}>Measured HURSAT surface · relative IR structure · not physical cloud height</div>}));
 vi.mock('./components/NearRealTimeView',()=>({default:({onHistorical,onGlobe}:any)=><section data-testid="nrt-view"><h1>Near-real-time observations</h1><button onClick={onHistorical}>Return to historical mode</button><button onClick={onGlobe}>Back to Earth</button></section>}));
@@ -44,13 +44,13 @@ afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 async function enterFocus(user:ReturnType<typeof userEvent.setup>,name='HUDHUD'){
  const year=storms.find(s=>s.storm_name===name)!.first_anchor.slice(0,4);
  await user.click(await screen.findByRole('button',{name:`Select historical ${name} ${year}`}));
- await screen.findByText(/HISTORICAL FORECAST/);
+ await screen.findByText(/Historical forecast/);
 }
 
 describe('Ocean-Eye replay interactions',()=>{
  it('switches to an isolated NRT view without invoking historical forecast routes',async()=>{
   const user=userEvent.setup();render(<App/>);await screen.findByText('Earth Explorer');
-  await user.click(screen.getByRole('button',{name:/NEAR-REAL-TIME/}));
+  await user.click(screen.getByRole('button',{name:/Near-real-time/}));
   await user.click(screen.getByRole('button',{name:'Explore current conditions'}));
   expect(await screen.findByTestId('nrt-view')).toBeInTheDocument();
   expect(fetchMock.mock.calls.some(c=>String(c[0]).includes('/api/forecast/'))).toBe(false);
@@ -68,42 +68,42 @@ describe('Ocean-Eye replay interactions',()=>{
  it('renders forecast and switches real HURSAT channel products',async()=>{
   const user=userEvent.setup();render(<App/>);await enterFocus(user);expect(screen.getByText('44 kt')).toBeInTheDocument();
   await user.click(screen.getByRole('button',{name:'WV'}));await waitFor(()=>expect(fetchMock.mock.calls.some(c=>String(c[0]).endsWith('/IRWVP'))).toBe(true));
-  await user.click(screen.getByText('OBSERVATION DETAILS'));expect(await screen.findByText(/NOAA HURSAT-B1 v06.*IRWVP/)).toBeInTheDocument();
+  await user.click(screen.getByText('Observation details'));expect(await screen.findByText(/NOAA HURSAT-B1 v06.*IRWVP/)).toBeInTheDocument();
  });
  it('keeps actual hidden until the reveal action and lets the presenter hide it',async()=>{
   const user=userEvent.setup();render(<App/>);await enterFocus(user);
   expect(screen.queryByText('ACTUAL FUTURE MAP LAYER')).not.toBeInTheDocument();expect(fetchMock.mock.calls.some(c=>String(c[0]).includes('/api/actual/'))).toBe(false);
-  await user.click(screen.getByRole('button',{name:/REVEAL ACTUAL PATH/}));expect(await screen.findByText('ACTUAL FUTURE MAP LAYER')).toBeInTheDocument();
+  await user.click(screen.getByRole('button',{name:/Reveal actual path/}));expect(await screen.findByText('ACTUAL FUTURE MAP LAYER')).toBeInTheDocument();
   expect(fetchMock.mock.calls.some(c=>String(c[0]).includes('/api/actual/HUD_ID/'))).toBe(true);expect(screen.getByText('105.2')).toBeInTheDocument();
-  await user.click(screen.getByRole('button',{name:'HIDE ACTUAL'}));expect(screen.queryByText('ACTUAL FUTURE MAP LAYER')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button',{name:'Hide actual'}));expect(screen.queryByText('ACTUAL FUTURE MAP LAYER')).not.toBeInTheDocument();
  });
  it('resets the presenter flow to Earth Explorer and clears a revealed actual path',async()=>{
-  const user=userEvent.setup();render(<App/>);await enterFocus(user);await user.click(screen.getByRole('button',{name:/REVEAL ACTUAL PATH/}));expect(await screen.findByText('ACTUAL FUTURE MAP LAYER')).toBeInTheDocument();
-  await user.click(screen.getByRole('button',{name:'RESET DEMO'}));expect(await screen.findByText('Earth Explorer')).toBeInTheDocument();expect(screen.queryByText('ACTUAL FUTURE MAP LAYER')).not.toBeInTheDocument();
+  const user=userEvent.setup();render(<App/>);await enterFocus(user);await user.click(screen.getByRole('button',{name:/Reveal actual path/}));expect(await screen.findByText('ACTUAL FUTURE MAP LAYER')).toBeInTheDocument();
+  await user.click(screen.getByRole('button',{name:'Reset demo'}));expect(await screen.findByText('Earth Explorer')).toBeInTheDocument();expect(screen.queryByText('ACTUAL FUTURE MAP LAYER')).not.toBeInTheDocument();
   expect(fetchMock.mock.calls.some(c=>String(c[0]).includes('/api/actual/'))).toBe(true);
  });
  it('presents Phase 5B as proxy research with its limitation, not current classification',async()=>{
-  const user=userEvent.setup();render(<App/>);await enterFocus(user);await user.click(screen.getByRole('button',{name:/EVIDENCE/}));
-  expect(await screen.findByText('PATTERN CLASSIFICATION RESEARCH')).toBeInTheDocument();expect(screen.getByText(/not independent physical-eye truth/i)).toBeInTheDocument();expect(screen.getByText(/seven-class model is wired to the classifier interface and awaits independent annotations/i)).toBeInTheDocument();
+  const user=userEvent.setup();render(<App/>);await enterFocus(user);await user.click(screen.getByRole('button',{name:/Evidence/}));
+  expect(await screen.findByText('Pattern classification research')).toBeInTheDocument();expect(screen.getByText(/not independent physical-eye truth/i)).toBeInTheDocument();expect(screen.getByText(/seven-class model is wired to the classifier interface and awaits independent annotations/i)).toBeInTheDocument();
  });
  it('loads measured 3D structure on demand and exposes analogue cases',async()=>{
   const user=userEvent.setup();render(<App/>);await enterFocus(user);
-  await user.click(screen.getByText('SIMILAR HISTORICAL CASES'));expect(await screen.findByText('NARGIS')).toBeInTheDocument();
-  await user.click(screen.getByRole('button',{name:/3D STRUCTURE/}));expect(await screen.findByTestId('structure-view')).toBeInTheDocument();
+  await user.click(screen.getByText('Similar historical cases'));expect(await screen.findByText('NARGIS')).toBeInTheDocument();
+  await user.click(screen.getByRole('button',{name:/3D structure/}));expect(await screen.findByTestId('structure-view')).toBeInTheDocument();
   expect(fetchMock.mock.calls.some(c=>String(c[0]).includes('/api/storm-structure/HUD_ID/'))).toBe(true);
  });
  it('offers shallow relative-IR emphasis, camera presets and honest rendering styles in 3D',async()=>{
-  const user=userEvent.setup();render(<App/>);await enterFocus(user);await user.click(screen.getByRole('button',{name:/3D STRUCTURE/}));const view=await screen.findByTestId('structure-view');
+  const user=userEvent.setup();render(<App/>);await enterFocus(user);await user.click(screen.getByRole('button',{name:/3D structure/}));const view=await screen.findByTestId('structure-view');
   expect(view).toHaveAttribute('data-emphasis','standard');expect(view).toHaveAttribute('data-style','immersive');expect(view).toHaveAttribute('data-camera','perspective');expect(view).toHaveTextContent(/not physical cloud height/i);
   expect(view).toHaveAttribute('data-motion','true');expect(view).toHaveAttribute('data-auto-orbit','true');expect(view).toHaveAttribute('data-center-marker','true');
   await user.click(screen.getByRole('button',{name:/ADVANCED/}));
-  await user.click(screen.getByRole('button',{name:'DISPLAY MOTION ON'}));expect(view).toHaveAttribute('data-motion','false');
+  await user.click(screen.getByRole('button',{name:'Display motion ON'}));expect(view).toHaveAttribute('data-motion','false');
   await user.click(screen.getByRole('button',{name:'ENHANCED'}));expect(view).toHaveAttribute('data-emphasis','enhanced');await user.click(screen.getByRole('button',{name:'TOP'}));expect(view).toHaveAttribute('data-camera','top');await user.click(screen.getByRole('button',{name:'SCIENTIFIC'}));expect(view).toHaveAttribute('data-style','scientific');
-  await user.click(screen.getByRole('button',{name:/CENTER MARKER ON/}));expect(view).toHaveAttribute('data-center-marker','false');
-  await user.click(screen.getByRole('button',{name:'RESET VIEW'}));expect(view).toHaveAttribute('data-camera','perspective');expect(view).toHaveAttribute('data-reset-key','1');
+  await user.click(screen.getByRole('button',{name:/Center marker ON/}));expect(view).toHaveAttribute('data-center-marker','false');
+  await user.click(screen.getByRole('button',{name:'Reset view'}));expect(view).toHaveAttribute('data-camera','perspective');expect(view).toHaveAttribute('data-reset-key','1');
  });
  it('keeps the camera state while real observed timeline frames load and exposes playback speeds',async()=>{
-  const user=userEvent.setup();render(<App/>);await enterFocus(user);await user.click(screen.getByRole('button',{name:/3D STRUCTURE/}));const view=await screen.findByTestId('structure-view');
+  const user=userEvent.setup();render(<App/>);await enterFocus(user);await user.click(screen.getByRole('button',{name:/3D structure/}));const view=await screen.findByTestId('structure-view');
   const cameraBefore=view.getAttribute('data-camera');const slider=screen.getByRole('slider',{name:'Select an observed anchor'});fireEvent.change(slider,{target:{value:'2'}});
   await waitFor(()=>expect(fetchMock.mock.calls.some(c=>String(c[0]).includes('/api/storm-structure/HUD_ID/'))).toBe(true));
   await waitFor(()=>expect(view).toHaveAttribute('data-camera',cameraBefore));
@@ -111,7 +111,7 @@ describe('Ocean-Eye replay interactions',()=>{
  });
  it('reports unavailable satellite channels and API errors without substituting imagery',async()=>{
   const user=userEvent.setup();render(<App/>);await enterFocus(user);await user.click(screen.getByRole('button',{name:'VIS'}));
-  await user.click(screen.getByText('OBSERVATION DETAILS'));expect(await screen.findByText(/Channel unavailable/)).toBeInTheDocument();expect(screen.getByTestId('map')).not.toHaveTextContent('IRWIN');
+  await user.click(screen.getByText('Observation details'));expect(await screen.findByText(/Channel unavailable/)).toBeInTheDocument();expect(screen.getByTestId('map')).not.toHaveTextContent('IRWIN');
  });
  it('shows service connection failure',async()=>{
   fetchMock.mockImplementation(async(input:RequestInfo|URL)=>pathFrom(input)==='/api/storms'?response({detail:'offline'},503):response({status:'ok'}));
@@ -122,7 +122,7 @@ describe('Ocean-Eye replay interactions',()=>{
   for(const name of ['SIDR','HUDHUD','MEGH'])expect(await screen.findByRole('button',{name:new RegExp(`Select historical ${name}`)})).toBeInTheDocument();
   expect(screen.queryByText(/FORMER TEST|COMPROMISED/i)).not.toBeInTheDocument();
   await enterFocus(user,'SIDR');expect(screen.getByLabelText('Select validation storm')).toHaveValue('SIDR_ID');
-  await user.click(screen.getByRole('button',{name:'EARTH EXPLORER'}));expect(await screen.findByText('Earth Explorer')).toBeInTheDocument();
+  await user.click(screen.getByRole('button',{name:'Earth explorer'}));expect(await screen.findByText('Earth Explorer')).toBeInTheDocument();
  });
  it('allows satellite opacity changes without changing the forecast payload',async()=>{
   const user=userEvent.setup();render(<App/>);await enterFocus(user);const before=screen.getByTestId('map').querySelector('span')?.textContent;
