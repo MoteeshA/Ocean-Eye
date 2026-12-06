@@ -1,0 +1,25 @@
+{
+ "source": "data/training/steering_cases.csv (storms 2021-10 onwards)",
+ "leads": {
+  "6": {
+   "p80_km": 45.3,
+   "cases": 738
+  },
+  "12": {
+   "p80_km": 98.2,
+   "cases": 738
+  },
+  "24": {
+   "p80_km": 244.2,
+   "cases": 738
+  },
+  "48": {
+   "p80_km": 598.8,
+   "cases": 738
+  },
+  "72": {
+   "p80_km": 987.0,
+   "cases": 738
+  }
+ }
+}

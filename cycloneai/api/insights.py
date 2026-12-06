@@ -135,17 +135,39 @@ def climatology(project_root: str | Path) -> dict[str, Any]:
     if key in _clim_cache:
         return _clim_cache[key]
     with connect(Path(project_root)) as con:
-        seasons: dict[int, dict[str, int]] = {}
-        for season, basin, peak in con.execute("SELECT season, basin, peak_wind_kt FROM storms"):
-            s = seasons.setdefault(season, {"storms": 0, "cyclones": 0, "major": 0, "NI": 0, "NI_cyclones": 0})
-            if peak is None or peak < 34:
-                continue
-            s["storms"] += 1
-            s["cyclones"] += peak >= 64
-            s["major"] += peak >= 96
+        # Strength from the per-position winds (agency of record for each basin, e.g. IMD for the
+        # North Indian Ocean). The storm-level "WMO peak" is missing for many storms, and a storm
+        # counts for the Indian Ocean if it reached 34 kt while inside it (so cross-basin storms like
+        # Bulbul 2019 count).
+        seasons: dict[int, dict[str, Any]] = {}
+        season_of = dict(con.execute("SELECT sid, season FROM storms"))
+        peak: dict[str, float] = {}
+        ni_peak: dict[str, float] = {}
+        wind_seen: dict[int, set[str]] = {}
+        for sid, basin, wind in con.execute("SELECT sid, basin, wind_kt FROM track_points WHERE wind_kt IS NOT NULL"):
+            peak[sid] = max(peak.get(sid, 0.0), wind)
+            yr = season_of.get(sid)
+            if yr is not None:
+                wind_seen.setdefault(yr, set()).add("NI" if basin == "NI" else "world")
             if basin == "NI":
+                ni_peak[sid] = max(ni_peak.get(sid, 0.0), wind)
+        for sid, season in season_of.items():
+            s = seasons.setdefault(season, {"storms": 0, "cyclones": 0, "major": 0, "NI": 0, "NI_cyclones": 0})
+            p = peak.get(sid)
+            if p is not None and p >= 34:
+                s["storms"] += 1
+                s["cyclones"] += p >= 64
+                s["major"] += p >= 96
+            q = ni_peak.get(sid)
+            if q is not None and q >= 34:
                 s["NI"] += 1
-                s["NI_cyclones"] += peak >= 64
+                s["NI_cyclones"] += q >= 64
+        for season, s in seasons.items():
+            seen = wind_seen.get(season, set())
+            s["has_wind_data"] = bool(seen)
+            s["ni_has_wind_data"] = "NI" in seen
+            if "NI" not in seen:
+                s["NI"] = s["NI_cyclones"] = None
         grid: dict[tuple[int, int], int] = {}
         months = [0] * 12
         ni_months = [0] * 12
@@ -162,12 +184,22 @@ def climatology(project_root: str | Path) -> dict[str, Any]:
             if basin == "NI":
                 ni_months[m] += 1
     years = sorted(seasons)
-    complete = [y for y in years if y < datetime.now(timezone.utc).year]
-    avg = {k: round(sum(seasons[y][k] for y in complete) / len(complete), 1) for k in ("storms", "cyclones", "major", "NI", "NI_cyclones")} if complete else {}
+    with connect(Path(project_root)) as con:
+        last_fix = con.execute("SELECT max(timestamp) FROM track_points").fetchone()[0] or ""
+    for y in years:
+        # The newest season is partial until the archive runs to the end of that year.
+        seasons[y]["partial"] = bool(last_fix) and y >= int(last_fix[:4]) and last_fix[5:10] < "12-31"
+    world_years = [y for y in years if not seasons[y]["partial"] and seasons[y]["has_wind_data"]]
+    ni_years = [y for y in years if not seasons[y]["partial"] and seasons[y]["ni_has_wind_data"]]
+    avg = {k: round(sum(seasons[y][k] for y in world_years) / len(world_years), 1) for k in ("storms", "cyclones", "major")} if world_years else {}
+    if ni_years:
+        avg.update({k: round(sum(seasons[y][k] for y in ni_years) / len(ni_years), 1) for k in ("NI", "NI_cyclones")})
     out = {"seasons": [{"season": y, **seasons[y]} for y in years], "average": avg,
            "genesis": [{"lat": gy * 5 + 2.5, "lon": gx * 5 + 2.5, "count": n} for (gy, gx), n in grid.items()],
            "months": months, "ni_months": ni_months,
-           "note": "Named-storm strength (34 kt+) by season from IBTrACS main tracks; genesis = first 34 kt fix, on a 5° grid."}
+           "note": ("Named-storm strength (34 kt+) by season from the per-position winds in IBTrACS main tracks "
+                    "(IMD 3-minute winds for the North Indian Ocean). Seasons without wind reports are left out "
+                    "of averages. Genesis = first 34 kt fix, on a 5° grid.")}
     _clim_cache[key] = out
     return out
 

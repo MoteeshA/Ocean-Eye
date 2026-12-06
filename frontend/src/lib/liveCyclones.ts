@@ -229,3 +229,27 @@ export function stormTitle(storm: LiveStorm): string {
   const isNumbered = /^\d|INVEST|^(ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN)/.test(storm.name);
   return isNumbered ? storm.code : storm.name.charAt(0) + storm.name.slice(1).toLowerCase();
 }
+
+/**
+ * When the agency issued the current warning and when the next one is expected.
+ * JTWC writes the issue time as "DD/HHMMZ"; NHC gives none, so the fix time plus 3 h is used.
+ * JTWC issues West Pacific warnings every 6 h and other basins every 12 h; NHC advises every 6 h.
+ */
+export function warningSchedule(storm: LiveStorm, now: Date = new Date()): { issued: Date | null; next: Date; hours: number } {
+  const fix = new Date(storm.current.time);
+  let issued: Date | null = null;
+  const m = /^(\d{2})\/(\d{2})(\d{2})Z$/.exec(storm.issued ?? '');
+  if (m) {
+    const d = new Date(Date.UTC(fix.getUTCFullYear(), fix.getUTCMonth(), Number(m[1]), Number(m[2]), Number(m[3])));
+    // A day number larger than the fix day by a lot means the previous month (e.g. fix 1st, issued 31st).
+    if (d.getTime() - fix.getTime() > 15 * 864e5) d.setUTCMonth(d.getUTCMonth() - 1);
+    if (fix.getTime() - d.getTime() > 15 * 864e5) d.setUTCMonth(d.getUTCMonth() + 1);
+    issued = d;
+  } else if (storm.agency.code === 'NHC') {
+    issued = new Date(fix.getTime() + 3 * 3600e3);
+  }
+  const hours = storm.agency.code === 'NHC' || storm.basin.code === 'W' ? 6 : 12;
+  let next = new Date((issued ?? fix).getTime() + hours * 3600e3);
+  while (next.getTime() < now.getTime() - hours * 3600e3) next = new Date(next.getTime() + hours * 3600e3);
+  return { issued, next, hours };
+}

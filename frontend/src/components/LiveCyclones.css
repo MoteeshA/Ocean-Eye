@@ -783,6 +783,9 @@
     border-radius: 12px 12px 0 0;
   }
   .lc:has(.lc-detail) .lc-layers { right: 12px; }
+  /* On small screens the storm sheet covers the lower map: keep the open Layers menu above it. */
+  .lc-layers { z-index: 13; }
+  .lc-layers-panel { max-height: calc(100dvh - 140px); overflow-y: auto; }
 }
 
 /* Who is in the path */
@@ -862,3 +865,294 @@
   font-size: 13px;
 }
 .lc-key.lowcoast { height: 8px; border: 0; background: rgba(70, 160, 255, 0.65); }
+
+/* Storm details tabs. Hidden tabs stay mounted so their map drawings remain. */
+.lc-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--lc-line);
+  background: var(--lc-panel);
+}
+
+.lc-tabs button {
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--lc-text-2);
+  font: 500 13px 'Geist', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.lc-tabs button:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--lc-text);
+}
+
+.lc-tabs button[aria-selected='true'] {
+  background: #eceef1;
+  color: #0b0d10;
+}
+
+.lc-detail [hidden] {
+  display: none !important;
+}
+
+/* Map key (above the category scale) */
+.lc-key {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--lc-line);
+}
+
+.lc-key-toggle {
+  display: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lc-text);
+  font: 600 12px 'Geist', system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lc-key ul {
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lc-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lc-text-2);
+  font-size: 11.5px;
+}
+
+.lc-key li > svg,
+.lc-key-patch {
+  flex: none;
+  width: 22px;
+}
+
+.lc-key-patch {
+  display: flex;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.lc-key-patch i {
+  flex: 1;
+}
+
+@media (max-width: 860px) {
+  /* Phones: show only the key, folded into a small button at the top-left. */
+  .lc-scale:has(.lc-key) {
+    display: block;
+    top: 64px;
+    bottom: auto;
+    left: 52px;
+    width: max-content;
+    max-width: calc(100% - 170px);
+    padding: 6px 10px;
+  }
+  .lc-scale .lc-scale-bar,
+  .lc-scale .lc-scale-labels { display: none; }
+  .lc-key { margin: 0; padding: 0; border: 0; }
+  .lc-key-toggle { display: block; }
+  .lc-key.open ul { margin-top: 6px; }
+  .lc-scale:has(.lc-key.open) {
+    z-index: 13;
+    width: 250px;
+    max-width: calc(100% - 64px);
+  }
+}
+
+.lc-row-warning {
+  color: var(--lc-text-3);
+  font-size: 11px;
+}
+
+/* Cloud video button, beside Layers */
+.lc-layers-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.lc-loop {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 6px 11px;
+  overflow: hidden;
+  border: 1px solid var(--lc-line);
+  border-radius: 6px;
+  background: var(--lc-panel);
+  color: var(--lc-text-2);
+  font: 500 12px 'Geist', system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lc-loop:hover { border-color: #313844; color: var(--lc-text); }
+.lc-loop.on { border-color: rgba(138, 180, 255, 0.55); color: var(--lc-text); }
+
+.lc-loop-time {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font: 600 12px 'Geist Mono', ui-monospace, monospace;
+}
+
+.lc-loop-time small {
+  color: var(--lc-text-3, #6d7681);
+  font: 500 11px 'Geist', system-ui, sans-serif;
+}
+
+.lc-loop-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  gap: 2px;
+  height: 2px;
+}
+
+.lc-loop-bar i { flex: 1; background: #2a313b; }
+.lc-loop-bar i.done { background: #8ab4ff; }
+
+/* Storm symbol: spinning eye ring with a soft ice-blue glow and a pulse (DOM markers over the map) */
+.lc-storm {
+  --size: 22px;
+  position: relative;
+  display: grid;
+  width: var(--size);
+  height: var(--size);
+  place-items: center;
+  cursor: pointer;
+}
+
+.lc-storm.selected { --size: 30px; }
+.lc-storm.dim { opacity: 0.6; }
+.lc-storm.final { opacity: 0.45; }
+
+.lc-storm-ring {
+  position: absolute;
+  inset: 0;
+  border: 2.5px solid #ffffff;
+  border-top-color: transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(95, 212, 255, 0.75), inset 0 0 6px rgba(95, 212, 255, 0.45);
+  animation: lc-storm-spin var(--spin, 3s) linear infinite;
+  animation-direction: var(--dir, normal);
+}
+
+.lc-storm-eye {
+  width: 30%;
+  height: 30%;
+  border-radius: 50%;
+  background: #eafbff;
+  box-shadow: 0 0 8px rgba(95, 212, 255, 0.95);
+}
+
+.lc-storm-pulse {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid rgba(120, 220, 255, 0.9);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: lc-storm-pulse 2.6s ease-out infinite;
+}
+
+.lc-storm.still .lc-storm-ring,
+.lc-storm.still .lc-storm-pulse { animation: none; }
+.lc-storm.still .lc-storm-pulse { display: none; }
+
+@keyframes lc-storm-spin { to { transform: rotate(360deg); } }
+
+@keyframes lc-storm-pulse {
+  0% { opacity: 0.85; transform: scale(1); }
+  100% { opacity: 0; transform: scale(3.2); }
+}
+
+@media (max-width: 860px) {
+  .lc-loop { padding: 6px 9px; }
+}
+
+.lc-key-ramp {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #b2bac5, #e2e9f0, #84d6ff, #529cff, #9680ff, #d6aaff, #faecff);
+}
+
+.lc-key-ramp.natural { background: linear-gradient(90deg, rgba(215, 222, 230, 0.35), #eef2f6, #ffffff); }
+
+.lc-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin: 2px 0 6px;
+  padding: 2px;
+  border: 1px solid var(--lc-line);
+  border-radius: 6px;
+  background: #0f1216;
+}
+
+.lc-seg button {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--lc-text-2);
+  font: 500 11.5px 'Geist', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.lc-seg button.on { background: #222831; color: var(--lc-text); }
+
+.lc-storm-label {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 9px);
+  display: grid;
+  padding: 4px 9px 5px;
+  border: 1px solid rgba(120, 220, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(8, 20, 36, 0.72);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  line-height: 1.15;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: auto;
+}
+
+.lc-storm-label b {
+  color: #f4f8fb;
+  font: 600 12.5px 'Geist', system-ui, sans-serif;
+}
+
+.lc-storm-label small {
+  color: #9fdcf5;
+  font: 500 10.5px 'Geist Mono', ui-monospace, monospace;
+}
+
+.lc-storm:not(.selected) .lc-storm-label b { font-size: 11.5px; }

@@ -1,0 +1,156 @@
+{
+ "model_id": "oceaneye-steering-track",
+ "model_version": "gfs-ring-ridge-v1",
+ "cases": 738,
+ "storms": 255,
+ "years": [
+  "2021-10-01",
+  "2025-10-28"
+ ],
+ "validation": "5-fold, whole storms held out (GroupKFold by storm id)",
+ "wind_source": "GFS upper-air winds via Open-Meteo (historical-forecast archive), frozen at the start time",
+ "leads": [
+  {
+   "lead_hours": 6,
+   "cases": 738,
+   "steering_mean_km": 28.9,
+   "ai_mean_km": 30.9,
+   "line_mean_km": 31.8,
+   "steering_median_km": 24.1,
+   "beats_line_share": 0.59,
+   "beats_ai_share": 0.56,
+   "improvement_vs_line_pct": 9.1,
+   "p80_radius_km": 43,
+   "weights": {
+    "ai_east": 0.792,
+    "ai_pole": -0.254,
+    "line_east": -0.073,
+    "line_pole": 0.047,
+    "deep_east": 0.054,
+    "deep_pole": 0.058,
+    "shallow_east": 0.142,
+    "shallow_pole": 0.01,
+    "deep_east_x_strength": 0.218,
+    "deep_pole_x_strength": 0.168
+   }
+  },
+  {
+   "lead_hours": 12,
+   "cases": 738,
+   "steering_mean_km": 62.0,
+   "ai_mean_km": 69.2,
+   "line_mean_km": 72.3,
+   "steering_median_km": 53.3,
+   "beats_line_share": 0.62,
+   "beats_ai_share": 0.59,
+   "improvement_vs_line_pct": 14.2,
+   "p80_radius_km": 90,
+   "weights": {
+    "ai_east": 0.549,
+    "ai_pole": 0.1,
+    "line_east": 0.057,
+    "line_pole": -0.249,
+    "deep_east": 0.145,
+    "deep_pole": 0.015,
+    "shallow_east": 0.193,
+    "shallow_pole": 0.047,
+    "deep_east_x_strength": 0.16,
+    "deep_pole_x_strength": 0.176
+   }
+  },
+  {
+   "lead_hours": 24,
+   "cases": 738,
+   "steering_mean_km": 149.9,
+   "ai_mean_km": 165.7,
+   "line_mean_km": 179.7,
+   "steering_median_km": 125.0,
+   "beats_line_share": 0.63,
+   "beats_ai_share": 0.59,
+   "improvement_vs_line_pct": 16.6,
+   "p80_radius_km": 218,
+   "weights": {
+    "ai_east": 0.763,
+    "ai_pole": 0.256,
+    "line_east": -0.197,
+    "line_pole": -0.364,
+    "deep_east": 0.167,
+    "deep_pole": -0.082,
+    "shallow_east": 0.196,
+    "shallow_pole": 0.121,
+    "deep_east_x_strength": 0.196,
+    "deep_pole_x_strength": 0.192
+   }
+  },
+  {
+   "lead_hours": 48,
+   "cases": 738,
+   "steering_mean_km": 379.5,
+   "ai_mean_km": 409.0,
+   "line_mean_km": 466.3,
+   "steering_median_km": 320.7,
+   "beats_line_share": 0.65,
+   "beats_ai_share": 0.57,
+   "improvement_vs_line_pct": 18.6,
+   "p80_radius_km": 558,
+   "weights": {
+    "ai_east": 0.538,
+    "ai_pole": 0.8,
+    "line_east": -0.029,
+    "line_pole": -0.506,
+    "deep_east": 0.171,
+    "deep_pole": -0.186,
+    "shallow_east": 0.212,
+    "shallow_pole": 0.25,
+    "deep_east_x_strength": 0.153,
+    "deep_pole_x_strength": 0.243
+   }
+  },
+  {
+   "lead_hours": 72,
+   "cases": 738,
+   "steering_mean_km": 679.5,
+   "ai_mean_km": 714.0,
+   "line_mean_km": 837.7,
+   "steering_median_km": 579.9,
+   "beats_line_share": 0.63,
+   "beats_ai_share": 0.53,
+   "improvement_vs_line_pct": 18.9,
+   "p80_radius_km": 982,
+   "weights": {
+    "ai_east": 0.763,
+    "ai_pole": 0.587,
+    "line_east": -0.036,
+    "line_pole": -0.266,
+    "deep_east": 0.059,
+    "deep_pole": -0.379,
+    "shallow_east": 0.187,
+    "shallow_pole": 0.401,
+    "deep_east_x_strength": 0.143,
+    "deep_pole_x_strength": 0.413
+   }
+  }
+ ],
+ "ai_forecast_p80_km": {
+  "6": {
+   "p80_km": 45.3,
+   "cases": 738
+  },
+  "12": {
+   "p80_km": 98.2,
+   "cases": 738
+  },
+  "24": {
+   "p80_km": 244.2,
+   "cases": 738
+  },
+  "48": {
+   "p80_km": 598.8,
+   "cases": 738
+  },
+  "72": {
+   "p80_km": 987.0,
+   "cases": 738
+  }
+ }
+}

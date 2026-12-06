@@ -1,0 +1,423 @@
+/* Cloud reader */
+.fa-cloud-head {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.fa-cloud-head > div {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  padding: 10px 12px;
+  border: 1px solid #222831;
+  border-radius: 8px;
+  background: #0e1114;
+}
+
+.fa-cloud-head small,
+.fa-cloud-head span {
+  color: #6d7681;
+  font-size: 11.5px;
+}
+
+.fa-cloud-head b {
+  color: #c58bff;
+  font: 600 22px 'Geist Mono', ui-monospace, monospace;
+}
+
+.fa-cloud-head .fa-official b {
+  color: #eceef1;
+}
+
+.fa-scale {
+  position: relative;
+  height: 30px;
+  margin: 0 4px 10px;
+  border-top: 4px solid #222831;
+  border-radius: 2px;
+}
+
+.fa-scale i {
+  position: absolute;
+  top: -4px;
+  height: 4px;
+}
+
+.fa-scale .fa-band {
+  background: rgba(197, 139, 255, 0.35);
+}
+
+.fa-scale .fa-ai,
+.fa-scale .fa-off {
+  top: -9px;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: #c58bff;
+  transform: translateX(-1px);
+}
+
+.fa-scale .fa-off {
+  background: #eceef1;
+}
+
+.fa-scale span {
+  position: absolute;
+  top: 6px;
+  color: #6d7681;
+  font: 10.5px 'Geist Mono', ui-monospace, monospace;
+  transform: translateX(-50%);
+}
+
+/* People at risk */
+.fa-big {
+  margin: 0 0 6px;
+  color: #c4cad2;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fa-big b {
+  display: block;
+  color: #eceef1;
+  font: 600 24px 'Geist Mono', ui-monospace, monospace;
+}
+
+.fa-zones {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fa-zones li {
+  display: grid;
+  grid-template-columns: 1fr 70px 60px;
+  align-items: center;
+  gap: 10px;
+}
+
+.fa-zones span {
+  display: grid;
+}
+
+.fa-zones b {
+  color: #eceef1;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.fa-zones small {
+  color: #6d7681;
+  font-size: 11px;
+}
+
+.fa-zones i {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #222831;
+}
+
+.fa-zones s {
+  display: block;
+  height: 100%;
+}
+
+.fa-zones em {
+  color: #eceef1;
+  font: normal 12.5px 'Geist Mono', ui-monospace, monospace;
+  text-align: right;
+}
+
+.fa-towns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+}
+
+.fa-towns div {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+}
+
+.fa-towns i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.fa-towns b {
+  overflow: hidden;
+  color: #c4cad2;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fa-towns small {
+  color: #6d7681;
+  font-weight: 400;
+}
+
+.fa-towns em {
+  color: #a2aab5;
+  font: normal 11.5px 'Geist Mono', ui-monospace, monospace;
+}
+
+/* Steering */
+.fa-steer-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.fa-steer-head .li-lead {
+  margin: 0;
+}
+
+.fa-arrow {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+
+.fa-arrow circle {
+  fill: #0e1114;
+  stroke: #222831;
+}
+
+.fa-arrow path {
+  fill: none;
+  stroke: #4fd1a5;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 520px) {
+  .fa-towns {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Storm archive placement */
+.catalog-impact {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #222831;
+}
+
+.catalog-impact h3 {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 10px;
+  color: #eceef1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.catalog-impact h3 span {
+  color: #6d7681;
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.catalog-impact .fa-towns {
+  grid-template-columns: 1fr;
+}
+
+.catalog-impact .fa-zones li {
+  grid-template-columns: 1fr 50px 52px;
+}
+
+/* Status page report cards */
+.fa-models {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.fa-models article {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid #222831;
+  border-radius: 10px;
+  background: #121519;
+}
+
+.fa-models article > b {
+  color: #eceef1;
+  font: 600 24px 'Geist Mono', ui-monospace, monospace;
+}
+
+.fa-models article > b small {
+  color: #a2aab5;
+  font: 400 13px 'Geist', system-ui, sans-serif;
+}
+
+.fa-models p {
+  margin: 0;
+  color: #a2aab5;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.fa-tag {
+  color: #c58bff;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.fa-tag.green {
+  color: #4fd1a5;
+}
+
+.fa-scatter {
+  width: 150px;
+  height: 150px;
+  margin-top: 4px;
+  border: 1px solid #222831;
+  border-radius: 6px;
+  background: #0e1114;
+}
+
+.fa-scatter line {
+  stroke: #3a4350;
+  stroke-dasharray: 2 2;
+}
+
+.fa-scatter circle {
+  fill: #c58bff;
+  opacity: 0.6;
+}
+
+/* Wind-zone key on the Storm archive map */
+.catalog-zone-key {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 30px;
+  display: grid;
+  gap: 4px;
+  padding: 9px 11px;
+  border: 1px solid #222831;
+  border-radius: 8px;
+  background: rgba(18, 21, 25, 0.94);
+  color: #a2aab5;
+  font-size: 11.5px;
+}
+
+.catalog-zone-key b {
+  color: #eceef1;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.catalog-zone-key span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.catalog-zone-key i {
+  width: 14px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.catalog-zone-key i.dot {
+  width: 9px;
+  height: 9px;
+  margin: 0 2.5px;
+  border-radius: 50%;
+}
+
+/* Cloud reader trend */
+.fa-trend {
+  margin: 4px 0 8px;
+}
+
+.fa-trend svg {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+}
+
+.fa-trend text {
+  fill: #6d7681;
+  font: 9.5px 'Geist Mono', ui-monospace, monospace;
+}
+
+.fa-trend .grid {
+  stroke: #222831;
+}
+
+.fa-trend .official {
+  stroke: #eceef1;
+  stroke-dasharray: 4 3;
+  stroke-width: 1.3;
+}
+
+.fa-trend .avg {
+  stroke: #c58bff;
+  stroke-width: 2;
+}
+
+.fa-trend .path {
+  fill: none;
+  stroke: rgba(197, 139, 255, 0.45);
+  stroke-width: 1.3;
+}
+
+.fa-trend circle {
+  fill: #c58bff;
+  stroke: #121519;
+  stroke-width: 1.5;
+}
+
+.fa-trend figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: #a2aab5;
+  font-size: 11px;
+}
+
+.fa-trend figcaption span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fa-trend figcaption i {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+}
+
+.fa-trend figcaption i.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c58bff;
+}
+
+.fa-trend figcaption i.avg {
+  background: #c58bff;
+}
+
+.fa-trend figcaption i.off {
+  background: repeating-linear-gradient(90deg, #eceef1 0 4px, transparent 4px 7px);
+}

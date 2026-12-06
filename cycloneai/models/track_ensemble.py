@@ -47,6 +47,17 @@ def _load(root, model_mtime, metrics_mtime):
         return joblib.load(path), manifest
 
 
+FORECAST_P80 = Path('artifacts/global_track/forecast_level_p80.json')
+
+
+def _forecast_p80(root: Path) -> dict:
+    path = root / FORECAST_P80
+    try:
+        return json.loads(path.read_text()).get('leads', {}) if path.is_file() else {}
+    except (OSError, ValueError):
+        return {}
+
+
 def forecast(fixes, project_root, issued_at=None):
     from .global_track import _features, _constant_velocity_track, MODEL_ID
     ordered = sorted(fixes, key=lambda p: datetime.fromisoformat(p['observation_time'].replace('Z', '+00:00')))[-4:]
@@ -63,15 +74,24 @@ def forecast(fixes, project_root, issued_at=None):
         lat, lon = destination(anchor['latitude'], anchor['longitude'], east, north)
         evidence = manifest['evaluation'][str(lead)]
         cal = manifest['calibration'][str(lead)]
+        per_forecast = _forecast_p80(root).get(str(lead))
+        uncertainty = {'method': 'Separate calibration storms; finite-sample 80% quantile of per-storm maximum radial errors',
+                'p80_radius_km': cal['storm_max_p80_km'], 'calibration_storms': cal['storm_count'],
+                'calibrated_probability': False, 'retrospective_calibration': True,
+                'evaluation_storm_coverage': evidence['storm_coverage'],
+                'note': 'Retrospective storm-level calibration. Live coverage is not established; temporal distribution shift can invalidate coverage.'}
+        if per_forecast:
+            # Circle for one forecast point: 80% of single held-out forecasts (2021+ storms, after the
+            # model's training cut-off) landed inside it. The storm-level radius is kept for reference.
+            uncertainty.update({'p80_radius_km': per_forecast['p80_km'], 'storm_level_p80_km': cal['storm_max_p80_km'],
+                'method': '80% quantile of single-forecast errors on held-out 2021+ storms',
+                'forecast_level_cases': per_forecast['cases'],
+                'note': 'Per-forecast 80% circle measured on storms after the training cut-off. Live coverage is not guaranteed.'})
         points.append({'horizon_hours': lead, 'valid_time': (stamp + timedelta(hours=lead)).isoformat().replace('+00:00', 'Z'),
             'predicted_latitude': lat, 'predicted_longitude': lon,
             'ensemble_members': [dict(zip(('latitude', 'longitude'), destination(anchor['latitude'], anchor['longitude'], *m))) for m in members],
             'ensemble_spread_km': float(np.sqrt(np.mean(np.sum((members-members.mean(axis=0))**2, axis=1)))),
-            'uncertainty': {'method': 'Separate calibration storms; finite-sample 80% quantile of per-storm maximum radial errors',
-                'p80_radius_km': cal['storm_max_p80_km'], 'calibration_storms': cal['storm_count'],
-                'calibrated_probability': False, 'retrospective_calibration': True,
-                'evaluation_storm_coverage': evidence['storm_coverage'],
-                'note': 'Retrospective storm-level calibration. Live coverage is not established; temporal distribution shift can invalidate coverage.'},
+            'uncertainty': uncertainty,
             'retrospective_median_error_km': evidence['median_error_km']})
         comparison.append({'horizon_hours': lead, 'retrospective_mean_error_km': evidence['mean_storm_error_km'],
             'constant_velocity_retrospective_mean_error_km': evidence['cv_mean_storm_error_km'],

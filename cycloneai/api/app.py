@@ -25,6 +25,10 @@ from cycloneai.live.facts import storm_facts
 from cycloneai.live.imagery import current_layers as current_imagery_layers
 from .insights import climatology as catalog_climatology, shelters as nearby_shelters, storm_twins
 from .hindcast import benchmark as hindcast_benchmark, hindcast as catalog_hindcast
+from .people_at_risk import (hospitals as zone_hospitals, landward_line, live_points as impact_live_points,
+                             people_at_risk, track_points as impact_track_points)
+from cycloneai.models.ir_intensity import estimate as ir_intensity_estimate, load as load_ir_intensity
+from cycloneai.models.steering import forecast as steering_forecast, load as load_steering
 from .catalog import catalog_meta, list_storms as list_catalog_storms, storm_detail as catalog_storm_detail
 from .similarity import provider_similarity
 from datetime import datetime, timezone
@@ -446,9 +450,35 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
 
     @app.get("/api/nrt/ir/analysis")
     def nrt_ir_analysis(center_lat: float, center_lon: float):
-        try: return HimawariIR(nrt_cache).analysis(center_lat, center_lon)
+        try: result = HimawariIR(nrt_cache).analysis(center_lat, center_lon)
         except ValueError as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
         except Exception as exc: raise HTTPException(status_code=503, detail=f"Himawari IR unavailable: {exc}") from exc
+        # The cloud-reading model: wind estimated from the picture alone, for each recent frame.
+        # Single pictures are noisy, so the headline is the average over the recent hourly frames
+        # (forecasters smooth Dvorak estimates the same way).
+        est = ir_intensity_estimate(project_root, result["latest"], center_lat)
+        if est.get("status") == "OK":
+            history = [{"time": h.get("time"), "wind_kt": e["wind_kt"]}
+                       for h in result.get("history", [])
+                       if (e := ir_intensity_estimate(project_root, h, center_lat)).get("status") == "OK"]
+            if len(history) >= 2:
+                mean = round(sum(x["wind_kt"] for x in history) / len(history))
+                shift = mean - est["wind_kt"]
+                est.update(latest_frame_kt=est["wind_kt"], wind_kt=mean,
+                           range_kt=[max(15, est["range_kt"][0] + shift), est["range_kt"][1] + shift],
+                           frames_averaged=len(history))
+                from cycloneai.models.ir_intensity import category as ir_category
+                est["category"] = ir_category(mean)
+            est["history"] = history
+        result["ai_intensity"] = est
+        return result
+
+    @app.get("/api/models/ir-intensity")
+    def ir_intensity_report():
+        bundle = load_ir_intensity(project_root)
+        if bundle is None:
+            raise HTTPException(status_code=404, detail="The cloud-reading model has not been trained yet")
+        return bundle["report"]
 
     demo_dir = project_root / "demo_final" / "upload_samples" / "GONU_COMPLETE_DEMO"
 
@@ -835,6 +865,60 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
             raise HTTPException(status_code=404, detail="Unknown live storm") from exc
         return storm_twins(project_root, storm)
 
+    @app.get("/api/live/cyclones/{storm_id}/impact")
+    def live_storm_impact(storm_id: str):
+        """People living inside the storm's forecast gale, storm-force and hurricane-force wind zones."""
+        try:
+            storm = live_feed.storm(storm_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Unknown live storm") from exc
+        return people_at_risk(project_root, impact_live_points(storm), label=storm.get("name") or storm_id)
+
+    @app.get("/api/catalog/storms/{sid}/impact")
+    def catalog_storm_impact(sid: str):
+        try:
+            storm = catalog_storm_detail(project_root, sid)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Unknown storm") from exc
+        return people_at_risk(project_root, impact_track_points(storm["track"]), label=storm.get("name") or sid)
+
+    @app.get("/api/impact/hospitals")
+    def impact_hospitals(storm_id: Optional[str] = None, sid: Optional[str] = None):
+        """Hospitals near the land-crossing part of a live or archived track (OpenStreetMap; slow, cached)."""
+        try:
+            if storm_id:
+                points = impact_live_points(live_feed.storm(storm_id))
+            elif sid:
+                points = impact_track_points(catalog_storm_detail(project_root, sid)["track"])
+            else:
+                raise HTTPException(status_code=422, detail="Give storm_id or sid")
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Unknown storm") from exc
+        line = landward_line(points, project_root)
+        try:
+            return {**zone_hospitals(line, 80.0), "radius_km": 80, "near_land_points": len(line)}
+        except (requests.RequestException, ValueError) as exc:
+            raise HTTPException(status_code=503, detail="OpenStreetMap hospital search is unavailable right now") from exc
+
+    @app.get("/api/live/cyclones/{storm_id}/steering")
+    def live_storm_steering(storm_id: str):
+        """Track forecast that adds the GFS steering winds to the track AI."""
+        try:
+            storm = live_feed.storm(storm_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Unknown live storm") from exc
+        fixes = (storm.get("ai_track") or {}).get("input_fixes") or []
+        if len(fixes) < 4:
+            return {"status": "INSUFFICIENT_TRACK", "reason": "Needs four six-hourly fixes."}
+        return steering_forecast(project_root, fixes)
+
+    @app.get("/api/models/steering")
+    def steering_report():
+        bundle = load_steering(project_root)
+        if bundle is None:
+            raise HTTPException(status_code=404, detail="The steering-wind model has not been trained yet")
+        return bundle["report"]
+
     @app.get("/api/catalog/climatology")
     def historical_climatology():
         return catalog_climatology(project_root)
@@ -856,6 +940,20 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
     @app.get("/api/live/cyclones/{storm_id}")
     def live_cyclone(storm_id: str):
         return call(live_feed.storm, storm_id)
+
+    @app.get("/api/live/ir-tile/{layer}/{time}/{z}/{y}/{x}.png")
+    def live_ir_tile(layer: str, time: str, z: int, y: int, x: int, style: str = "natural"):
+        """GIBS infrared tile repainted in Ocean-Eye's calm palette (see api/ir_tiles.py)."""
+        from fastapi.responses import Response
+        from cycloneai.api import ir_tiles
+        if not ir_tiles.valid(layer, time, z, y, x):
+            raise HTTPException(status_code=404, detail="Unknown infrared tile")
+        try:
+            data = ir_tiles.tile(nrt_cache, layer, time, z, y, x, style)
+        except Exception:
+            data = ir_tiles._empty_png()
+            return Response(data, media_type="image/png", headers={"Cache-Control": "no-store"})
+        return Response(data, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
     @app.get("/api/live/imagery")
     def live_imagery():

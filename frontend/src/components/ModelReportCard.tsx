@@ -51,7 +51,7 @@ export default function ModelReportCard({ onOpenStorm }: { onOpenStorm?: (id: st
           );
         })}
       </div>
-      <p className="hc-note">Most of the 80% circles contain the real position, which means they are wider than they need to be. {data.method}</p>
+      <p className="hc-note">{(() => { const c = data.leads.map(l => l.inside_p80_share); const avg = c.reduce((a, b) => a + b, 0) / Math.max(1, c.length); return avg > 0.95 ? 'Almost every real position fell inside the 80% circles, so they are wider than they need to be.' : avg < 0.7 ? 'Fewer real positions fell inside the 80% circles than promised, so treat them as too narrow.' : `On average ${Math.round(avg * 100)}% of real positions fell inside the 80% circles, close to what they promise.`; })()} {data.method}</p>
     </section>
   );
 }

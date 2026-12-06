@@ -3,7 +3,7 @@ import { Map as MapLibreMap, type StyleSpecification } from 'maplibre-gl';
 import { api } from '../lib/api';
 import './SeasonDashboard.css';
 
-type Season = { season: number; storms: number; cyclones: number; major: number; NI: number; NI_cyclones: number };
+type Season = { season: number; storms: number; cyclones: number; major: number; NI: number | null; NI_cyclones: number | null; partial?: boolean };
 type Clim = { seasons: Season[]; average: Record<string, number>; genesis: { lat: number; lon: number; count: number }[]; months: number[]; ni_months: number[]; note: string };
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 const STYLE: StyleSpecification = {
@@ -45,10 +45,10 @@ export default function SeasonDashboard() {
   const view = useMemo(() => {
     if (!data) return null;
     const key = scope === 'world' ? 'storms' : 'NI', sub = scope === 'world' ? 'cyclones' : 'NI_cyclones';
-    const max = Math.max(...data.seasons.map(s => s[key]));
-    const busiest = [...data.seasons].filter(s => s.season < 2025).sort((a, b) => b[key] - a[key])[0];
-    const recent = data.seasons.filter(s => s.season >= 2015 && s.season < 2025);
-    const recentAvg = recent.reduce((a, s) => a + s[key], 0) / Math.max(1, recent.length);
+    const max = Math.max(1, ...data.seasons.map(s => s[key] ?? 0));
+    const busiest = [...data.seasons].filter(s => !s.partial && s[key] != null).sort((a, b) => (b[key] ?? 0) - (a[key] ?? 0))[0];
+    const recent = data.seasons.filter(s => s.season >= 2015 && !s.partial && s[key] != null);
+    const recentAvg = recent.reduce((a, s) => a + (s[key] ?? 0), 0) / Math.max(1, recent.length);
     return { key, sub, max, busiest, recentAvg, months: scope === 'world' ? data.months : data.ni_months };
   }, [data, scope]);
   if (error) return <section className="sd"><p className="sd-muted">Season statistics unavailable: {error}</p></section>;
@@ -56,7 +56,7 @@ export default function SeasonDashboard() {
   const avg = scope === 'world' ? data.average.storms : data.average.NI;
   const mMax = Math.max(...view.months);
   const k = view.key as keyof Season, sk = view.sub as keyof Season;
-  const show = hover ?? data.seasons[data.seasons.length - 2];
+  const show = hover ?? [...data.seasons].reverse().find(s => !s.partial) ?? data.seasons[data.seasons.length - 1];
   return (
     <section className="sd" aria-label="Cyclone seasons since 1980">
       <header>
@@ -69,8 +69,8 @@ export default function SeasonDashboard() {
       <div className="sd-stats">
         <div><b>{avg}</b><small>named storms a year on average</small></div>
         <div><b>{view.recentAvg.toFixed(1)}</b><small>a year in 2015–2024</small></div>
-        <div><b>{view.busiest.season}</b><small>busiest season ({view.busiest[k]} storms)</small></div>
-        <div><b>{show.season}</b><small>{show[k]} storms · {show[sk]} cyclone strength</small></div>
+        <div><b>{view.busiest?.season ?? '–'}</b><small>busiest season ({view.busiest?.[k] ?? '–'} storms)</small></div>
+        <div><b>{show.season}</b><small>{show[k] == null ? 'no wind reports this season' : `${show[k]} storms · ${show[sk]} cyclone strength${show.partial ? ' (partial year)' : ''}`}</small></div>
       </div>
       <div className="sd-years" onMouseLeave={() => setHover(null)}>
         <svg viewBox={`0 0 ${data.seasons.length * 10} 100`} preserveAspectRatio="none" aria-label="Storms per season">

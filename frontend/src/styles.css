@@ -1095,3 +1095,7 @@ button,.mode-tabs button,.nav-button{transition:background-color .16s ease,borde
 @media(prefers-reduced-motion:reduce){.globe-live-dot{animation:none}}
 /* Keep the historical-data notice clear of the globe navigation. */
 .globe-api-error{top:auto!important;bottom:96px;max-width:min(760px,calc(100vw - 32px))}
+/* Storm archive on narrow screens: once a storm is open, the map gets the space and the list hides behind "All storms". */
+.catalog-back{display:none;align-items:center;gap:6px;margin:0 0 10px;padding:6px 10px;border:1px solid #30343a;border-radius:7px;background:#1d2024;color:#ecedef;font:500 12.5px var(--display);cursor:pointer}
+@media(max-width:1050px){.catalog-layout.has-detail{grid-template-columns:minmax(0,1fr)}.catalog-layout.has-detail .catalog-search{display:none}.catalog-layout.has-detail .catalog-view{grid-template-rows:minmax(55vh,1fr) auto}.catalog-layout.has-detail .catalog-visual{min-height:55vh}.catalog-layout.has-detail .catalog-detail{max-height:none}.catalog-back{display:inline-flex}}
+@media(max-width:700px){.catalog-layout.has-detail .catalog-visual{height:55vh}}
