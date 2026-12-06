@@ -429,8 +429,8 @@ class HimawariIR:
                 "observation_time": _iso(latest), "age_seconds": int(age),
                 "status": "AVAILABLE" if age < 3 * 3600 else "STALE",
                 "coverage": {"west": west, "south": south, "east": east, "north": north, "disk_west": DISK_WEST},
-                "image_url": f"/api/nrt/ir/image?time={_iso(latest)}&v=2",
-                "frames": [{"time": _iso(t), "image_url": f"/api/nrt/ir/image?time={_iso(t)}&v=2"} for t in times],
+                "image_url": f"/api/nrt/ir/image?time={_iso(latest)}&v=3",
+                "frames": [{"time": _iso(t), "image_url": f"/api/nrt/ir/image?time={_iso(t)}&v=3"} for t in times],
                 "note": METHOD}
 
     def region_png(self, when: str) -> bytes:

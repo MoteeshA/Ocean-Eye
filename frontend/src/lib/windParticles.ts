@@ -63,7 +63,7 @@ function spawn(storm: VortexStorm, index: number): Particle {
 
 /** Starts the animation; returns a function that stops it and removes the canvas. */
 export function startWindParticles(map: MapLibreMap, storms: VortexStorm[]): () => void {
-  if (!storms.length) return () => {};
+  if (!storms.length || typeof map.getCanvasContainer !== 'function') return () => {};
   const host = map.getCanvasContainer();
   const canvas = document.createElement('canvas');
   canvas.className = 'lc-wind-canvas';

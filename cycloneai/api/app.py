@@ -1,6 +1,8 @@
 """FastAPI application for the CycloneAI Phase 4A historical replay backend."""
 from __future__ import annotations
 
+import re
+
 from pathlib import Path
 from typing import Optional, Any
 import copy
@@ -435,11 +437,20 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
         except Exception as exc: raise HTTPException(status_code=503, detail=f"Himawari IR unavailable: {exc}") from exc
 
     @app.get("/api/nrt/ir/image")
-    def nrt_ir_image(time: str):
+    def nrt_ir_image(time: str, style: str = "natural"):
+        """Indian Ocean infrared picture; repainted (natural white cloud by default, like the Live map)."""
         from fastapi.responses import Response
+        from cycloneai.api import ir_tiles
         try: png=HimawariIR(nrt_cache).region_png(time)
         except ValueError as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
         except Exception as exc: raise HTTPException(status_code=503, detail=str(exc)) from exc
+        if style in ir_tiles.PALETTES:
+            cached=nrt_cache/"ir_regions"/f"{re.sub(r'[^0-9TZ]', '', time)}_{style}.png"
+            if cached.is_file(): png=cached.read_bytes()
+            else:
+                png=ir_tiles.repaint(png, style, 6)
+                cached.parent.mkdir(parents=True, exist_ok=True); cached.write_bytes(png)
+                for old in sorted(cached.parent.glob("*.png"), key=lambda q: q.stat().st_mtime)[:-60]: old.unlink(missing_ok=True)
         return Response(png, media_type="image/png", headers={"Cache-Control": "public, max-age=86400, immutable"})
 
     @app.get("/api/nrt/ir/sequence")

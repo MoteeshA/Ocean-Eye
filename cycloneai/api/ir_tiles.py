@@ -123,6 +123,18 @@ def coldest_greys(png: bytes, bt: np.ndarray, z: int) -> np.ndarray:
     return out
 
 
+def repaint(png: bytes, style: str = "natural", z: int = 6) -> bytes:
+    """Any GIBS Band 13 picture (tile or regional image) repainted in an Ocean-Eye palette."""
+    style = style if style in PALETTES else "natural"
+    bt = decode_brightness_temperature(png)
+    bt = coldest_greys(png, bt, z)
+    if np.isfinite(bt).any():
+        bt = _smooth(bt)
+    buf = io.BytesIO()
+    Image.fromarray(paint(bt, style), "RGBA").save(buf, format="PNG", optimize=False)
+    return buf.getvalue()
+
+
 def _empty_png() -> bytes:
     buf = io.BytesIO()
     Image.new("RGBA", (256, 256), (0, 0, 0, 0)).save(buf, format="PNG")
@@ -148,13 +160,7 @@ def tile(cache_dir: Path, layer: str, time: str, z: int, y: int, x: int, style: 
         resp = _SESSION.get(GIBS_TILE.format(layer=layer, time=time, z=z, y=y, x=x), timeout=20)
         if resp.status_code != 200 or not resp.content.startswith(b"\x89PNG"):
             return _empty_png()
-        bt = decode_brightness_temperature(resp.content)
-        bt = coldest_greys(resp.content, bt, z)
-        if np.isfinite(bt).any():
-            bt = _smooth(bt)
-        buf = io.BytesIO()
-        Image.fromarray(paint(bt, style), "RGBA").save(buf, format="PNG", optimize=False)
-        data = buf.getvalue()
+        data = repaint(resp.content, style, z)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
         _prune(path.parent)

@@ -1,6 +1,6 @@
-import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
-import { categoryCode, categoryColor, CATEGORY_COLORS, unwrapLongitudes, type LiveStorm } from './liveCyclones';
-import { cycloneSymbol } from './cycloneSymbol';
+import type { GeoJSONSource, Map as MapLibreMap, Marker } from 'maplibre-gl';
+import { addCometTrack, addDottedForecast, categoryShort, stormMarker } from './oceanStyle';
+import { categoryCode, categoryColor, unwrapLongitudes, type LiveStorm } from './liveCyclones';
 
 /** Region box as [west, south, east, north]. */
 export type Bounds = [number, number, number, number];
@@ -16,7 +16,7 @@ export function stormsInBounds(storms: LiveStorm[], [west, south, east, north]: 
 
 const SOURCE = 'oe-live-storms';
 const LINES = 'oe-live-storm-lines';
-const LAYERS = ['oe-live-track', 'oe-live-official', 'oe-live-ai', 'oe-live-centers'];
+const LAYERS = ['oe-live-track-glow', 'oe-live-track', 'oe-live-official-glow', 'oe-live-official', 'oe-live-ai', 'oe-live-centers'];
 
 type Feature = GeoJSON.Feature<GeoJSON.Geometry, Record<string, unknown>>;
 
@@ -36,7 +36,7 @@ function features(storms: LiveStorm[]) {
   for (const storm of storms) {
     const color = categoryColor(storm.current.wind_kt);
     const here = { latitude: storm.current.latitude, longitude: storm.current.longitude };
-    const track = line(storm.track, 'track', color);
+    const track = line([...storm.track, here], 'track', color);
     if (track) lines.push(track);
     const official = line([here, ...storm.forecast], 'official', '#eceef1');
     if (official) lines.push(official);
@@ -62,27 +62,15 @@ function features(storms: LiveStorm[]) {
   };
 }
 
-function ensureIcons(map: MapLibreMap) {
-  for (const code of Object.keys(CATEGORY_COLORS)) {
-    for (const hemi of ['n', 's'] as const) {
-      const id = `oe-cyclone-${code}-${hemi}`;
-      if (map.hasImage(id)) continue;
-      const image = cycloneSymbol(CATEGORY_COLORS[code], hemi === 's', 64);
-      if (image) map.addImage(id, image, { pixelRatio: 2 });
-    }
-  }
-}
-
 /**
  * Draw live agency storms (observed track, official forecast, Ocean-Eye AI
- * track and a category-coloured cyclone symbol) on any MapLibre map.
+ * track and a spinning eye-ring marker) on any MapLibre map, in the shared ocean style.
  * Idempotent: safe to call again with new data. Call once the style has loaded.
  */
 const drawn = new WeakSet<MapLibreMap>();
 
 export function drawLiveStorms(map: MapLibreMap, storms: LiveStorm[], glyphs = true) {
   if (!storms.length && !drawn.has(map)) return;
-  ensureIcons(map);
   const data = features(storms);
   const lineSource = map.getSource(LINES) as GeoJSONSource | undefined;
   const centerSource = map.getSource(SOURCE) as GeoJSONSource | undefined;
@@ -90,42 +78,36 @@ export function drawLiveStorms(map: MapLibreMap, storms: LiveStorm[], glyphs = t
     lineSource.setData(data.lines);
     centerSource.setData(data.centers);
     for (const id of LAYERS) if (map.getLayer(id)) map.moveLayer(id);
+    placeMarkers(map, storms, glyphs);
     return;
   }
   drawn.add(map);
-  map.addSource(LINES, { type: 'geojson', data: data.lines });
+  map.addSource(LINES, { type: 'geojson', data: data.lines, lineMetrics: true });
   map.addSource(SOURCE, { type: 'geojson', data: data.centers });
-  map.addLayer({
-    id: 'oe-live-track', type: 'line', source: LINES, filter: ['==', ['get', 'kind'], 'track'],
-    layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: { 'line-color': ['get', 'color'], 'line-width': 2.5 },
-  });
-  map.addLayer({
-    id: 'oe-live-official', type: 'line', source: LINES, filter: ['==', ['get', 'kind'], 'official'],
-    paint: { 'line-color': '#eceef1', 'line-width': 1.6, 'line-dasharray': [2, 2] },
-  });
+  addCometTrack(map, 'oe-live-track', LINES, ['==', ['get', 'kind'], 'track'], 2.8);
+  addDottedForecast(map, 'oe-live-official', LINES, ['==', ['get', 'kind'], 'official'], 2.8);
   map.addLayer({
     id: 'oe-live-ai', type: 'line', source: LINES, filter: ['==', ['get', 'kind'], 'ai'],
-    paint: { 'line-color': '#c58bff', 'line-width': 1.8, 'line-dasharray': [1, 1.5] },
+    paint: { 'line-color': '#c58bff', 'line-width': 1.6, 'line-opacity': 0.85 },
   });
+  // Invisible hit target for clicks; the visible symbol is the eye-ring marker.
   map.addLayer({
-    id: 'oe-live-centers', type: 'symbol', source: SOURCE,
-    layout: {
-      'icon-image': ['get', 'icon'],
-      'icon-size': 0.75,
-      'icon-allow-overlap': true,
-      ...(glyphs ? {
-        'text-field': ['format', ['get', 'label'], { 'font-scale': 1 }, '\n', {}, ['get', 'detail'], { 'font-scale': 0.82 }],
-        'text-font': ['Noto Sans Bold'],
-        'text-size': 12,
-        'text-offset': [1.6, 0],
-        'text-anchor': 'left',
-        'text-justify': 'left',
-        'text-allow-overlap': true,
-      } : {}),
-    },
-    paint: { 'text-color': '#eceef1', 'text-halo-color': 'rgba(11,13,16,0.9)', 'text-halo-width': 1.4 },
+    id: 'oe-live-centers', type: 'circle', source: SOURCE,
+    paint: { 'circle-radius': 14, 'circle-opacity': 0 },
   });
+  placeMarkers(map, storms, glyphs);
+}
+
+const markersOn = new WeakMap<MapLibreMap, (Marker | null)[]>();
+
+function placeMarkers(map: MapLibreMap, storms: LiveStorm[], labels: boolean) {
+  for (const m of markersOn.get(map) ?? []) m?.remove();
+  markersOn.set(map, storms.map(storm => stormMarker(map, {
+    latitude: storm.current.latitude, longitude: storm.current.longitude, windKt: storm.current.wind_kt,
+    title: labels ? `${storm.name.charAt(0)}${storm.name.slice(1).toLowerCase()}` : undefined,
+    subtitle: `${categoryShort(storm.current.wind_kt)} · ${storm.current.wind_kt ?? '–'} kt · ${storm.agency.code}`,
+    faded: storm.final_warning, pulse: !storm.final_warning,
+  })));
 }
 
 export const LIVE_STORM_CLICK_LAYER = 'oe-live-centers';

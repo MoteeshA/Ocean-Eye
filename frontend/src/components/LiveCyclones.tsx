@@ -5,11 +5,9 @@ import {
   AttributionControl,
   LngLatBounds,
   Map as MapLibreMap,
-  Marker,
   NavigationControl,
   setWorkerUrl,
   type GeoJSONSource,
-  type ExpressionSpecification,
   type ImageSource,
   type MapMouseEvent,
   type RasterTileSource,
@@ -41,6 +39,7 @@ import {
 } from '../lib/liveCyclones';
 import { cycloneSymbol } from '../lib/cycloneSymbol';
 import { startWindParticles } from '../lib/windParticles';
+import { addOceanRelief, categoryShort, COMET_TAIL, stormMarker } from '../lib/oceanStyle';
 import ExplainCyclone, { type ExplanationContext } from './ExplainCyclone';
 import { IrAnalysisCard, Storm3D } from './IrInsight';
 import { CloudReader, PeopleAtRisk, SteeringPanel, type Hospital, type ImpactOverlay, type Steering } from './FutureAI';
@@ -588,18 +587,7 @@ export default function LiveCyclones({ initialStormId }: Props) {
         }
       }
 
-      // Ocean look: NASA Blue Marble relief with sea-floor depth under everything, in place of
-      // the flat dark water and land fills.
-      const firstLayer = (map.getStyle().layers ?? []).find(l => l.type !== 'background')?.id;
-      map.addSource('relief', {
-        type: 'raster', tileSize: 256, maxzoom: 8,
-        tiles: ['https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/2004-08-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg'],
-        attribution: 'NASA Blue Marble',
-      });
-      map.addLayer({ id: 'relief', type: 'raster', source: 'relief', paint: { 'raster-brightness-max': 0.9, 'raster-saturation': 0.25, 'raster-contrast': 0.05 } }, firstLayer);
-      for (const layer of map.getStyle().layers ?? []) {
-        if (layer.type === 'fill' && layer.id !== 'relief') map.setLayoutProperty(layer.id, 'visibility', 'none');
-      }
+      addOceanRelief(map);
 
       for (const id of SOURCE_SOURCES) map.addSource(id, { type: 'geojson', data: emptyCollection(), lineMetrics: id === 'tracks' });
       const focusOpacity = (on: number, off: number) => ['case', ['==', ['get', 'focus'], 1], on, off] as unknown as number;
@@ -612,7 +600,7 @@ export default function LiveCyclones({ initialStormId }: Props) {
       map.addLayer({ id: 'radii-line', type: 'line', source: 'radii', paint: { 'line-color': radiiColor, 'line-width': 1, 'line-opacity': focusOpacity(0.8, 0.3) } });
       map.addLayer({ id: 'baseline-line', type: 'line', source: 'baseline', paint: { 'line-color': '#8b949e', 'line-width': 1.25, 'line-dasharray': [1, 2.5] } });
       // Past track: a glowing ice-blue comet tail, faint where the storm was long ago, bright at "now".
-      const tail = ['interpolate', ['linear'], ['line-progress'], 0, 'rgba(95,212,255,0)', 0.3, 'rgba(95,212,255,0.35)', 0.8, 'rgba(95,212,255,0.95)', 1, '#eafbff'] as unknown as ExpressionSpecification;
+      const tail = COMET_TAIL;
       map.addLayer({
         id: 'tracks-glow', type: 'line', source: 'tracks', layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-gradient': tail, 'line-width': selectedWidth(14, 9), 'line-blur': 9, 'line-opacity': focusOpacity(0.45, 0.15) },
@@ -790,24 +778,13 @@ export default function LiveCyclones({ initialStormId }: Props) {
     if (!map || !mapReady) return;
     map.setPaintProperty('centers', 'icon-opacity', 0);
     map.setPaintProperty('centers', 'text-opacity', 0); // the name sits in the marker's pill instead
-    const markers = storms.map(storm => {
-      const southern = storm.current.latitude < 0;
-      const wind = storm.current.wind_kt ?? 30;
-      const isSel = storm.id === selectedId;
-      const el = document.createElement('div');
-      el.className = `lc-storm ${isSel ? 'selected' : ''} ${selectedId && !isSel ? 'dim' : ''} ${motion ? '' : 'still'} ${storm.final_warning ? 'final' : ''}`;
-      el.style.setProperty('--spin', `${Math.max(1.4, 6 - wind / 30).toFixed(2)}s`);
-      el.style.setProperty('--dir', southern ? 'normal' : 'reverse');
-      const code = categoryCode(storm.current.wind_kt);
-      const cat = code.startsWith('C') ? `Cat ${code.slice(1)}` : code;
-      el.innerHTML = `${isSel || !selectedId ? '<i class="lc-storm-pulse"></i>' : ''}<span class="lc-storm-ring"></span><span class="lc-storm-eye"></span>`
-        + `<span class="lc-storm-label"><b></b><small>${cat} · ${storm.current.wind_kt ?? '–'} kt</small></span>`;
-      (el.querySelector('.lc-storm-label b') as HTMLElement).textContent = stormTitle(storm);
-      el.setAttribute('aria-hidden', 'true');
-      el.addEventListener('click', () => setSelectedId(storm.id));
-      return new Marker({ element: el }).setLngLat([storm.current.longitude, storm.current.latitude]).addTo(map);
-    });
-    return () => markers.forEach(m => m.remove());
+    const markers = storms.map(storm => stormMarker(map, {
+      latitude: storm.current.latitude, longitude: storm.current.longitude, windKt: storm.current.wind_kt,
+      title: stormTitle(storm), subtitle: `${categoryShort(storm.current.wind_kt)} · ${storm.current.wind_kt ?? '–'} kt`,
+      selected: storm.id === selectedId, dim: Boolean(selectedId) && storm.id !== selectedId, faded: storm.final_warning,
+      pulse: storm.id === selectedId || !selectedId, still: !motion, onClick: () => setSelectedId(storm.id),
+    }));
+    return () => markers.forEach(m => m?.remove());
   }, [storms, selectedId, motion, mapReady]);
 
   // Forecast dots flow forward along the official line.
