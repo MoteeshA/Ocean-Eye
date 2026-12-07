@@ -421,3 +421,36 @@
 .fa-trend figcaption i.off {
   background: repeating-linear-gradient(90deg, #eceef1 0 4px, transparent 4px 7px);
 }
+
+/* Storm surge */
+.fa-surge-head { display: flex; gap: 12px; align-items: center; }
+.fa-wave { flex: none; width: 56px; height: 56px; border-radius: 8px; background: #0e1114; border: 1px solid #222831; }
+.fa-wave line { stroke: #2a313b; stroke-width: 0.6; stroke-dasharray: 2 2; }
+.fa-wave rect { opacity: 0.85; }
+.fa-wave .fa-house { fill: none; stroke: #eceef1; stroke-width: 1.6; stroke-linejoin: round; }
+.fa-surge .fa-zones em small { color: #8a93a0; font-size: 11px; }
+.fa-big strong { color: #eceef1; font-weight: 600; }
+
+/* Strength forecast */
+.fa-strength-chart { width: 100%; height: auto; margin: 4px 0 2px; }
+.fa-strength-chart text { fill: #6f7884; font: 10px 'Geist Mono', ui-monospace, monospace; text-anchor: end; }
+.fa-strength-chart text.axis { text-anchor: middle; }
+.fa-strength-chart .grid { stroke: #1f252d; stroke-width: 1; }
+.fa-strength-chart .now { stroke: #3a434f; stroke-dasharray: 3 3; }
+.fa-strength-chart .band { fill: rgba(95, 212, 255, 0.16); stroke: none; }
+.fa-strength-chart .past { fill: none; stroke: #8a93a0; stroke-width: 2; }
+.fa-strength-chart .official { fill: none; stroke: #eceef1; stroke-width: 1.6; stroke-dasharray: 1 4; stroke-linecap: round; }
+.fa-strength-chart .ours { fill: none; stroke: #5fd4ff; stroke-width: 2.4; stroke-linecap: round; }
+.fa-strength-chart .ours-dot { fill: #eafbff; stroke: #0b0d10; stroke-width: 1; }
+.fa-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; color: #8a93a0; font-size: 11px; }
+.fa-legend i { display: inline-block; width: 16px; height: 0; margin-right: 5px; vertical-align: middle; border-top: 2.4px solid #5fd4ff; }
+.fa-legend i.official { border-top: 2px dotted #eceef1; }
+.fa-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin: 10px 0 8px; }
+.fa-chips span { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border-radius: 8px; background: #0e1114; border: 1px solid #222831; }
+.fa-chips small { color: #8a93a0; font-size: 10.5px; }
+.fa-chips b { color: #eceef1; font: 600 14px 'Geist Mono', ui-monospace, monospace; }
+.fa-chips .good { border-color: rgba(79, 209, 165, 0.45); }
+.fa-chips .good b { color: #4fd1a5; }
+.fa-chips .bad { border-color: rgba(255, 120, 70, 0.45); }
+.fa-chips .bad b { color: #ff9b70; }
+.fa-reasons { margin: 0 0 8px; padding-left: 18px; color: #c4cad2; font-size: 12.5px; line-height: 1.5; }

@@ -1,0 +1,55 @@
+{
+ "model_id": "oceaneye-strength",
+ "model_version": "shear-sst-hgb-v1",
+ "features": [
+  "wind_kt",
+  "dv12",
+  "dv24",
+  "abs_lat",
+  "speed_kmh",
+  "sst_c",
+  "potential_kt",
+  "shear_kt",
+  "land24",
+  "land48",
+  "month_sin",
+  "month_cos"
+ ],
+ "cases": 2020,
+ "storms": 330,
+ "years": [
+  "2021-10-01",
+  "2025-10-31"
+ ],
+ "validation": "5-fold, whole storms held out (GroupKFold by storm id)",
+ "sources": "IBTrACS best tracks; sea temperature from Open-Meteo marine (ECMWF), 850/200 hPa winds from Open-Meteo GFS archive",
+ "leads": [
+  {
+   "lead_hours": 24,
+   "cases": 2020,
+   "model_mae_kt": 8.9,
+   "persistence_mae_kt": 12.1,
+   "rule_of_thumb_mae_kt": 11.6,
+   "improvement_vs_persistence_pct": 26.6,
+   "trend_right_share": 0.62,
+   "p80_kt": 14.1,
+   "ri_cases": 103,
+   "ri": {
+    "base_rate": 0.051,
+    "auc": 0.855,
+    "brier": 0.0435,
+    "brier_climatology": 0.0484
+   }
+  },
+  {
+   "lead_hours": 48,
+   "cases": 1553,
+   "model_mae_kt": 15.0,
+   "persistence_mae_kt": 19.5,
+   "rule_of_thumb_mae_kt": 17.9,
+   "improvement_vs_persistence_pct": 22.8,
+   "trend_right_share": 0.65,
+   "p80_kt": 24.0
+  }
+ ]
+}

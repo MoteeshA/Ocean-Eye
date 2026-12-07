@@ -42,7 +42,8 @@ import { startWindParticles } from '../lib/windParticles';
 import { addOceanRelief, categoryShort, COMET_TAIL, stormMarker } from '../lib/oceanStyle';
 import ExplainCyclone, { type ExplanationContext } from './ExplainCyclone';
 import { IrAnalysisCard, Storm3D } from './IrInsight';
-import { CloudReader, PeopleAtRisk, SteeringPanel, type Hospital, type ImpactOverlay, type Steering } from './FutureAI';
+import { CloudReader, PeopleAtRisk, SteeringPanel, StrengthPanel, SurgePanel, type Hospital, type ImpactOverlay, type Steering, type SurgePoint } from './FutureAI';
+import { setSurgeCoast } from '../lib/surgeLayer';
 import './LiveCyclones.css';
 
 setWorkerUrl(mapLibreWorker);
@@ -307,7 +308,7 @@ function TimeSlider({ storm, value, playing, onChange, onPlaying }: { storm: Liv
 }
 
 type InsightHandlers = { place: Place | null; onPlace: (p: Place | null) => void; onTwins: (t: Twin[]) => void; onShelters: (s: Shelter[]) => void; onEye: (e: { latitude: number; longitude: number; radius_km: number | null } | null) => void;
-  onImpact: (o: ImpactOverlay | null) => void; onHospitals: (h: Hospital[]) => void; onSteer: (s: Steering | null) => void };
+  onImpact: (o: ImpactOverlay | null) => void; onHospitals: (h: Hospital[]) => void; onSteer: (s: Steering | null) => void; onSurge: (c: SurgePoint[]) => void };
 
 const clock = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
 const dayClock = (d: Date) => {
@@ -444,6 +445,11 @@ function StormDetail({ storm, onClose, onOpen3d, insight }: { storm: LiveStorm; 
       </section>
 
       <section hidden={tab !== 'risk'} className="lc-section">
+        <h3>Storm surge <span>how high the sea could rise on the coast</span></h3>
+        <SurgePanel key={storm.id} url={`/api/live/cyclones/${encodeURIComponent(storm.id)}/surge`} onCoast={insight.onSurge} />
+      </section>
+
+      <section hidden={tab !== 'risk'} className="lc-section">
         <h3>Who is in the path <span>closest approach on the {storm.agency.code} track</span></h3>
         <LandThreat storm={storm} />
       </section>
@@ -456,6 +462,11 @@ function StormDetail({ storm, onClose, onOpen3d, insight }: { storm: LiveStorm; 
       <section hidden={tab !== 'ai'} className="lc-section fa-ai-section">
         <h3>AI reads the clouds <span>wind estimated from the satellite picture alone</span></h3>
         <CloudReader key={storm.id} latitude={storm.current.latitude} longitude={storm.current.longitude} officialKt={storm.current.wind_kt} agency={storm.agency.code} />
+      </section>
+
+      <section hidden={tab !== 'ai'} className="lc-section">
+        <h3>Stronger or weaker? <span>wind in 24 and 48 hours · sea warmth, shear, land</span></h3>
+        <StrengthPanel key={storm.id} storm={storm} />
       </section>
 
       <section hidden={tab !== 'ai'} className="lc-section">
@@ -510,6 +521,7 @@ export default function LiveCyclones({ initialStormId }: Props) {
   const [impactOverlay, setImpactOverlay] = useState<ImpactOverlay | null>(null);
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [steer, setSteer] = useState<Steering | null>(null);
+  const [surge, setSurge] = useState<SurgePoint[]>([]);
   const [scrubPlaying, setScrubPlaying] = useState(false);
   const [motion, setMotion] = useState(motionDefault);
   const [cloudStyle, setCloudStyle] = useState<CloudStyle>(() => (localStorage.getItem('oe-cloud-style') === 'enhanced' ? 'enhanced' : 'natural'));
@@ -937,7 +949,13 @@ export default function LiveCyclones({ initialStormId }: Props) {
     }
   }, [impactOverlay, mapReady]);
 
-  useEffect(() => { setTwins([]); setEye(null); setShelters([]); setScrub(null); setScrubPlaying(false); setImpactOverlay(null); setHospitals([]); setSteer(null); }, [selectedId]);
+  // Coast coloured by estimated storm surge.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map && mapReady) setSurgeCoast(map, surge, map.getLayer('radii-fill') ? 'radii-fill' : undefined);
+  }, [surge, mapReady]);
+
+  useEffect(() => { setTwins([]); setEye(null); setShelters([]); setScrub(null); setScrubPlaying(false); setImpactOverlay(null); setHospitals([]); setSteer(null); setSurge([]); }, [selectedId]);
 
   // Time slider: past positions show the infrared image from that hour.
   useEffect(() => {
@@ -1094,6 +1112,7 @@ export default function LiveCyclones({ initialStormId }: Props) {
           ...(steer ? [{ id: 'steer', label: 'AI + steering winds (arrows = winds)', swatch: line('#4fd1a5', '4 2') }] : []),
           ...(toggles.baseline ? [{ id: 'line', label: 'Straight-line guess', swatch: line('#8b949e', '1 3', 2) }] : []),
           ...(toggles.radii && selected ? [{ id: 'radii', label: 'Wind now: gale · storm · hurricane', swatch: patch(['#ffe08a', '#ffb04a', '#ff6b5e']) }] : []),
+          ...(surge.length ? [{ id: 'surge', label: 'Storm surge on the coast: 0.5 · 1 · 2 · 3 m+', swatch: patch(['#3fc6ff', '#4f7dff', '#b05cff', '#ff4fa3']) }] : []),
           ...(impactOverlay ? [{ id: 'zones', label: 'Forecast wind zones (people at risk)', swatch: patch(['#ffbe55', '#ff7846', '#ff465a']) }] : []),
           ...(twins.length ? [{ id: 'twins', label: 'Past twin storms (dotted = before)', swatch: patch(TWIN_COLORS) }] : []),
           ...(place ? [{ id: 'place', label: 'My place', swatch: dot('#ffbe55') }] : []),
@@ -1105,7 +1124,7 @@ export default function LiveCyclones({ initialStormId }: Props) {
         <div className="lc-scale-labels">{SCALE.map(code => <span key={code}>{SCALE_LABEL[code]}</span>)}</div>
       </div>
 
-      {selected && <StormDetail storm={selected} onClose={() => setSelectedId('')} onOpen3d={() => setShow3d(true)} insight={{ place, onPlace: p => { setPlace(p); localStorage.setItem('oe-my-place', JSON.stringify(p)); }, onTwins: setTwins, onShelters: setShelters, onEye: setEye, onImpact: setImpactOverlay, onHospitals: setHospitals, onSteer: setSteer }} />}
+      {selected && <StormDetail storm={selected} onClose={() => setSelectedId('')} onOpen3d={() => setShow3d(true)} insight={{ place, onPlace: p => { setPlace(p); localStorage.setItem('oe-my-place', JSON.stringify(p)); }, onTwins: setTwins, onShelters: setShelters, onEye: setEye, onImpact: setImpactOverlay, onHospitals: setHospitals, onSteer: setSteer, onSurge: setSurge }} />}
       {selected && <TimeSlider storm={selected} value={scrub} playing={scrubPlaying} onChange={h => { setLoopOn(false); setScrub(h); }} onPlaying={p => { if (p) setLoopOn(false); setScrubPlaying(p); }} />}
       {selected && show3d && <Storm3D name={selected.name} latitude={selected.current.latitude} longitude={selected.current.longitude} onClose={() => setShow3d(false)} />}
     </div>

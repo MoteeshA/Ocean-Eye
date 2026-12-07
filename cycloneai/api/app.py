@@ -31,6 +31,8 @@ from .people_at_risk import (hospitals as zone_hospitals, landward_line, live_po
                              people_at_risk, track_points as impact_track_points)
 from cycloneai.models.ir_intensity import estimate as ir_intensity_estimate, load as load_ir_intensity
 from cycloneai.models.steering import forecast as steering_forecast, load as load_steering
+from .storm_surge import ACCURACY as SURGE_ACCURACY, storm_surge
+from cycloneai.models.intensity import forecast as strength_forecast, load as load_strength
 from .catalog import catalog_meta, list_storms as list_catalog_storms, storm_detail as catalog_storm_detail
 from .similarity import provider_similarity
 from datetime import datetime, timezone
@@ -893,6 +895,24 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
             raise HTTPException(status_code=404, detail="Unknown storm") from exc
         return people_at_risk(project_root, impact_track_points(storm["track"]), label=storm.get("name") or sid)
 
+    @app.get("/api/live/cyclones/{storm_id}/surge")
+    def live_storm_surge(storm_id: str):
+        """Rough peak storm surge along the coast from the official forecast track."""
+        try:
+            storm = live_feed.storm(storm_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Unknown live storm") from exc
+        return storm_surge(project_root, impact_live_points(storm), now=datetime.now(timezone.utc),
+                           label=storm.get("name") or storm_id)
+
+    @app.get("/api/catalog/storms/{sid}/surge")
+    def catalog_storm_surge(sid: str):
+        try:
+            storm = catalog_storm_detail(project_root, sid)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Unknown storm") from exc
+        return storm_surge(project_root, impact_track_points(storm["track"]), label=storm.get("name") or sid)
+
     @app.get("/api/impact/hospitals")
     def impact_hospitals(storm_id: Optional[str] = None, sid: Optional[str] = None):
         """Hospitals near the land-crossing part of a live or archived track (OpenStreetMap; slow, cached)."""
@@ -922,6 +942,26 @@ def create_app(root: str | Path | None = None, service: ReplayService | None = N
         if len(fixes) < 4:
             return {"status": "INSUFFICIENT_TRACK", "reason": "Needs four six-hourly fixes."}
         return steering_forecast(project_root, fixes)
+
+    @app.get("/api/live/cyclones/{storm_id}/strength")
+    def live_storm_strength(storm_id: str):
+        """Will it strengthen or weaken? Wind change over 24 and 48 hours from sea warmth, shear and land."""
+        try:
+            storm = live_feed.storm(storm_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Unknown live storm") from exc
+        return strength_forecast(project_root, storm)
+
+    @app.get("/api/models/surge")
+    def surge_report():
+        return SURGE_ACCURACY
+
+    @app.get("/api/models/strength")
+    def strength_report():
+        bundle = load_strength(project_root)
+        if bundle is None:
+            raise HTTPException(status_code=404, detail="The strength model has not been trained yet")
+        return bundle["report"]
 
     @app.get("/api/models/steering")
     def steering_report():

@@ -228,10 +228,21 @@ export function SteeringPanel({ storm, onSteer }: { storm: LiveStorm; onSteer: (
 type IrReport = { samples: number; storms: number; mae_kt: number; climatology_mae_kt: number; within_15kt: number; range_coverage_80: number; scatter: [number, number][]; by_strength: { label: string; count: number; mae_kt: number; bias_kt: number }[] };
 type SteerReport = { cases: number; storms: number; years: [string, string]; leads: { lead_hours: number; steering_mean_km: number; ai_mean_km: number; line_mean_km: number; improvement_vs_line_pct: number; beats_line_share: number }[] };
 
+type StrengthReport = { cases: number; storms: number; years: [string, string]; leads: { lead_hours: number; model_mae_kt: number; persistence_mae_kt: number; rule_of_thumb_mae_kt: number; improvement_vs_persistence_pct: number; ri?: { auc: number; base_rate: number } }[] };
+type SurgeReport = { storms: number; mean_error_m: number; within_half_pct: number; checked: [string, number, number][] };
+
 export function NewModelsCard() {
   const [ir, setIr] = useState<IrReport | null | false>(null);
   const [st, setSt] = useState<SteerReport | null | false>(null);
+  const [sg, setSg] = useState<StrengthReport | null | false>(null);
+  const [su, setSu] = useState<SurgeReport | null | false>(null);
   useEffect(() => {
+    api<StrengthReport>('/api/models/strength')
+      .then(d => setSg(Array.isArray(d?.leads) && d.leads.length > 0 && typeof d.cases === 'number' ? d : false))
+      .catch(() => setSg(false));
+    api<SurgeReport>('/api/models/surge')
+      .then(d => setSu(Array.isArray(d?.checked) && d.checked.length > 0 ? d : false))
+      .catch(() => setSu(false));
     api<IrReport>('/api/models/ir-intensity')
       .then(d => setIr(typeof d?.mae_kt === 'number' && typeof d.samples === 'number' && Array.isArray(d.scatter) && Array.isArray(d.by_strength) ? d : false))
       .catch(() => setIr(false));
@@ -273,6 +284,186 @@ export function NewModelsCard() {
           </>
         )}
       </article>
+      <article>
+        <span className="fa-tag">Stronger or weaker?</span>
+        {sg === null ? <p className="li-muted">Loading…</p> : sg === false ? <p className="li-muted">Still training on past storms.</p> : (
+          <>
+            <b>{sg.leads.find(l => l.lead_hours === 24)?.improvement_vs_persistence_pct ?? '–'}% <small>better than "no change" at 24&nbsp;h</small></b>
+            <p>Wind change from sea temperature, wind shear, land ahead and recent trend. Tested on {sg.cases.toLocaleString()} cases from {sg.storms} storms ({sg.years[0].slice(0, 4)}–{sg.years[1].slice(0, 4)}) it was not trained on.</p>
+            <table className="lc-table">
+              <thead><tr><th>Lead</th><th>Strength AI</th><th>No change</th><th>Rule of thumb</th></tr></thead>
+              <tbody>{sg.leads.map(l => (
+                <tr key={l.lead_hours}><td>{l.lead_hours} h</td><td><b>{l.model_mae_kt} kt</b></td><td>{l.persistence_mae_kt} kt</td><td>{l.rule_of_thumb_mae_kt} kt</td></tr>
+              ))}</tbody>
+            </table>
+            {sg.leads[0]?.ri && <small className="li-note">Average wind error. Rapid-strengthening warning: picks out the storms that do it {Math.round(sg.leads[0].ri.auc * 100)}% of the time when shown one that does and one that doesn't (AUC).</small>}
+          </>
+        )}
+      </article>
+      <article>
+        <span className="fa-tag green">Storm surge</span>
+        {su === null ? <p className="li-muted">Loading…</p> : su === false ? <p className="li-muted">Not available.</p> : (
+          <>
+            <b>±{su.mean_error_m} m <small>average error on {su.storms} famous storms</small></b>
+            <p>Within half of the measured peak for {su.within_half_pct}% of them. Narrow bays (Haiyan's Leyte Gulf) go higher than an 11 km grid can see.</p>
+            <table className="lc-table">
+              <thead><tr><th>Storm</th><th>Measured</th><th>Estimate</th></tr></thead>
+              <tbody>{su.checked.slice(0, 8).map(([n, m, e]) => (
+                <tr key={n}><td>{n}</td><td>{m} m</td><td><b>{e} m</b></td></tr>
+              ))}</tbody>
+            </table>
+          </>
+        )}
+      </article>
+    </div>
+  );
+}
+
+/* ---------------- 4. Storm surge ---------------- */
+export type SurgePoint = { latitude: number; longitude: number; surge_m: number };
+type SurgeTown = { name: string; country: string; population: number; latitude: number; longitude: number; surge_m: number; low_m: number; high_m: number; level: string; peak_time: string; hours_until_peak: number | null };
+export type Surge = {
+  status: string; reason?: string; message?: string; peak_m: number; peak_low_m?: number; peak_high_m?: number;
+  peak_place?: { latitude: number; longitude: number; time: string; wind_part_m: number; pressure_part_m: number };
+  levels: { level: string; from_m: number; effect: string; coast_km: number; people: number | null; people_text: string | null }[];
+  towns: SurgeTown[]; coast: SurgePoint[]; method: string; accuracy?: { text: string };
+};
+export const SURGE_COLORS: [number, string][] = [[3, '#ff4fa3'], [2, '#b05cff'], [1, '#4f7dff'], [0.5, '#3fc6ff'], [0, '#9fe8ff']];
+export const surgeColor = (m: number) => SURGE_COLORS.find(([lo]) => m >= lo)![1];
+const LEVEL_FROM: Record<string, number> = { Extreme: 3, 'Very high': 2, High: 1, Moderate: 0.5, Low: 0 };
+const hoursText = (h: number) => (h < 1 ? 'within the hour' : h < 48 ? `in about ${Math.round(h)} hours` : `in about ${Math.round(h / 24)} days`);
+
+export function SurgePanel({ url, onCoast, what = 'forecast' }: { url: string; onCoast: (c: SurgePoint[]) => void; what?: 'forecast' | 'track' }) {
+  const [data, setData] = useState<Surge | null>(null);
+  const [error, setError] = useState('');
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    let live = true; setData(null); setError('');
+    api<Surge>(url).then(d => { if (live) setData(d); }).catch(e => { if (live) setError(String(e)); });
+    return () => { live = false; };
+  }, [url]);
+  useEffect(() => { onCoast(shown && data?.coast ? data.coast : []); }, [data, shown]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onCoast([]), []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (error) return <p className="li-muted">The storm-surge estimate is unavailable.</p>;
+  if (!data) return <p className="li-muted">Working out how high the sea could rise along the coast…</p>;
+  if (data.status !== 'OK') return <p className="li-muted">{data.reason ?? 'No track to measure.'}</p>;
+  if (!data.coast.length || data.peak_m < 0.3) return <p className="li-lead">{data.message ?? 'No meaningful storm surge expected: its strong winds stay away from the coast.'}</p>;
+  const next = data.towns.filter(t => t.hours_until_peak != null && t.hours_until_peak > 0).sort((a, b) => a.hours_until_peak! - b.hours_until_peak!)[0];
+  const maxKm = Math.max(...data.levels.map(l => l.coast_km), 1);
+  return (
+    <div className="fa-surge">
+      <div className="fa-surge-head">
+        <svg viewBox="0 0 60 60" className="fa-wave" aria-hidden>
+          <rect x="4" y={56 - Math.min(48, data.peak_m * 8)} width="52" height={Math.min(48, data.peak_m * 8)} rx="3" style={{ fill: surgeColor(data.peak_m) }} />
+          {[1, 2, 3, 4, 5].map(m => <line key={m} x1="2" x2="58" y1={56 - m * 8} y2={56 - m * 8} />)}
+          <path d="M14 56 v-12 h4 v-6 h4 v6 h4 v12" className="fa-house" />
+        </svg>
+        <p className="fa-big"><b>{data.peak_m.toFixed(1)} m</b> {what === 'forecast' ? 'highest sea rise expected' : 'highest sea rise estimated'} on the coast <small>(likely {data.peak_low_m}–{data.peak_high_m} m{data.peak_place ? `, around ${utcShort(data.peak_place.time)}` : ''})</small></p>
+      </div>
+      {next && what === 'forecast' && <p className="li-msg">The surge peaks at {next.name} {hoursText(next.hours_until_peak!)}: about {next.surge_m} m.</p>}
+      <ul className="fa-zones">
+        {data.levels.map(l => (
+          <li key={l.level}>
+            <span><b>{l.level}</b><small>{l.effect}</small></span>
+            <i><s style={{ width: `${(l.coast_km / maxKm) * 100}%`, background: surgeColor(l.from_m) }} /></i>
+            <em>{l.coast_km.toLocaleString()} km{l.people_text && l.people ? <small> · {l.people_text}</small> : null}</em>
+          </li>
+        ))}
+      </ul>
+      {data.towns.length > 0 && (
+        <div className="fa-towns">
+          {data.towns.slice(0, 6).map(t => (
+            <div key={`${t.name}-${t.latitude}`}>
+              <i style={{ background: surgeColor(LEVEL_FROM[t.level] ?? t.surge_m) }} />
+              <b>{t.name}<small> {t.country}</small></b>
+              <em>{t.surge_m} m</em>
+            </div>
+          ))}
+        </div>
+      )}
+      <label className="li-check"><input type="checkbox" checked={shown} onChange={e => setShown(e.target.checked)} /> Colour the coast on the map by sea rise</label>
+      <small className="li-note">Lengths are of coastline; people counted in coastal towns within 20 km of 1 m+ surge. {data.method} {data.accuracy?.text}</small>
+    </div>
+  );
+}
+
+function utcShort(iso: string) {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })} ${d.toISOString().slice(11, 16)} UTC`;
+}
+
+/* ---------------- 5. Strength forecast ---------------- */
+export type Strength = {
+  status: string; reason?: string; wind_kt: number; issued_at: string;
+  points: { lead_hours: number; valid_time: string; wind_kt: number; change_kt: number; low_kt: number; high_kt: number; official_wind_kt: number | null }[];
+  rapid_intensification_chance: number | null; rapid_intensification_base_rate: number | null;
+  conditions: { sst_c: number | null; potential_kt: number | null; max_possible_kt: number | null; shear_kt: number | null; land_next_24h_pct: number; change_last_12h_kt: number | null };
+  reasons: string[];
+  skill: { lead_24h: { model_mae_kt: number; persistence_mae_kt: number; improvement_vs_persistence_pct: number } | null; cases: number; storms: number };
+  note: string;
+};
+
+const verdict = (c: number) => (c >= 30 ? 'strengthen fast' : c >= 8 ? 'strengthen' : c <= -15 ? 'weaken quickly' : c <= -6 ? 'weaken' : 'hold about steady');
+
+export function StrengthPanel({ storm }: { storm: LiveStorm }) {
+  const [data, setData] = useState<Strength | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let live = true; setData(null); setError('');
+    api<Strength>(`/api/live/cyclones/${encodeURIComponent(storm.id)}/strength`).then(d => { if (live) setData(d); }).catch(e => { if (live) setError(String(e)); });
+    return () => { live = false; };
+  }, [storm.id]);
+  if (error) return <p className="li-muted">The strength forecast is unavailable.</p>;
+  if (!data) return <p className="li-muted">Checking the sea temperature and upper winds over the storm…</p>;
+  if (data.status !== 'AVAILABLE') return <p className="li-muted">{data.reason}</p>;
+  const p24 = data.points.find(p => p.lead_hours === 24);
+  const c = data.conditions;
+  // Small chart: past 24 h (official), then official forecast and ours with ranges.
+  const t0 = new Date(data.issued_at).getTime();
+  const past = storm.track.filter(p => p.wind_kt != null && t0 - new Date(p.time).getTime() <= 24 * 3600e3 && new Date(p.time).getTime() <= t0)
+    .map(p => ({ h: (new Date(p.time).getTime() - t0) / 3600e3, kt: p.wind_kt as number }));
+  const official = [{ h: 0, kt: data.wind_kt }, ...storm.forecast.filter(f => f.wind_kt != null && f.tau_hours <= 48).map(f => ({ h: f.tau_hours, kt: f.wind_kt as number }))];
+  const all = [...past.map(p => p.kt), ...official.map(p => p.kt), ...data.points.flatMap(p => [p.low_kt, p.high_kt])];
+  const lo = Math.max(0, Math.floor((Math.min(...all) - 5) / 10) * 10), hi = Math.ceil((Math.max(...all) + 5) / 10) * 10;
+  const W = 560, H = 150, X = (h: number) => 30 + ((h + 24) / 72) * (W - 44), Y = (kt: number) => 8 + (1 - (kt - lo) / (hi - lo)) * (H - 26);
+  const line = (pts: { h: number; kt: number }[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.h).toFixed(1)} ${Y(p.kt).toFixed(1)}`).join(' ');
+  const ours = [{ h: 0, kt: data.wind_kt }, ...data.points.map(p => ({ h: p.lead_hours, kt: p.wind_kt }))];
+  const band = `M${X(0)} ${Y(data.wind_kt)} ${data.points.map(p => `L${X(p.lead_hours)} ${Y(p.high_kt)}`).join(' ')} ${[...data.points].reverse().map(p => `L${X(p.lead_hours)} ${Y(p.low_kt)}`).join(' ')} Z`;
+  const ri = data.rapid_intensification_chance;
+  return (
+    <div className="fa-strength">
+      {p24 && <p className="fa-big"><b>{p24.wind_kt} kt</b> in 24 hours: likely to <strong>{verdict(p24.change_kt)}</strong> <small>({p24.change_kt >= 0 ? '+' : ''}{p24.change_kt} kt; range {p24.low_kt}–{p24.high_kt} kt)</small></p>}
+      <svg viewBox={`0 0 ${W} ${H}`} className="fa-strength-chart" role="img" aria-label="Wind now and forecast">
+        {[lo, (lo + hi) / 2, hi].map(v => <g key={v}><line x1="30" x2={W - 8} y1={Y(v)} y2={Y(v)} className="grid" /><text x="26" y={Y(v) + 3}>{Math.round(v)}</text></g>)}
+        <line x1={X(0)} x2={X(0)} y1="4" y2={H - 18} className="now" />
+        {[-24, 0, 24, 48].map(h => <text key={h} x={Math.min(W - 16, X(h))} y={H - 5} className="axis">{h === 0 ? 'now' : `${h > 0 ? '+' : ''}${h}h`}</text>)}
+        <path d={band} className="band" />
+        {past.length > 1 && <path d={line([...past, { h: 0, kt: data.wind_kt }])} className="past" />}
+        <path d={line(official)} className="official" />
+        <path d={line(ours)} className="ours" />
+        {data.points.map(p => <circle key={p.lead_hours} cx={X(p.lead_hours)} cy={Y(p.wind_kt)} r="3.2" className="ours-dot" />)}
+      </svg>
+      <div className="fa-legend"><span><i className="ours" />Ocean-Eye strength AI (band = likely range)</span><span><i className="official" />Official {storm.agency.code}</span></div>
+      <table className="lc-table">
+        <thead><tr><th>Lead</th><th>Strength AI</th><th>Likely range</th><th>Official</th></tr></thead>
+        <tbody>{data.points.map(p => (
+          <tr key={p.lead_hours}><td>+{p.lead_hours}h</td><td><b>{p.wind_kt} kt</b> <small>({p.change_kt >= 0 ? '+' : ''}{p.change_kt})</small></td><td>{p.low_kt}–{p.high_kt} kt</td><td>{p.official_wind_kt != null ? `${p.official_wind_kt} kt` : '–'}</td></tr>
+        ))}</tbody>
+      </table>
+      <div className="fa-chips">
+        {c.sst_c != null && <span className={c.sst_c >= 28 ? 'good' : c.sst_c < 26 ? 'bad' : ''}><small>Sea temperature</small><b>{c.sst_c} °C</b></span>}
+        {c.shear_kt != null && <span className={c.shear_kt <= 12 ? 'good' : c.shear_kt >= 25 ? 'bad' : ''}><small>Wind shear</small><b>{c.shear_kt} kt</b></span>}
+        {c.max_possible_kt != null && <span><small>Most this sea allows</small><b>{c.max_possible_kt} kt</b></span>}
+        <span className={c.land_next_24h_pct >= 30 ? 'bad' : ''}><small>Over land, next 24 h</small><b>{c.land_next_24h_pct}%</b></span>
+        {ri != null && <span className={ri >= 0.25 ? 'bad' : ''}><small>Chance of rapid strengthening</small><b>{Math.round(ri * 100)}%</b></span>}
+      </div>
+      <ul className="fa-reasons">{data.reasons.map(r => <li key={r}>{r}</li>)}</ul>
+      {data.skill.lead_24h && (
+        <small className="li-note">
+          Tested on {data.skill.cases.toLocaleString()} past cases from {data.skill.storms} storms (2021–2025) it never trained on: off by {data.skill.lead_24h.model_mae_kt} kt on average at 24 h,
+          vs {data.skill.lead_24h.persistence_mae_kt} kt for assuming no change ({data.skill.lead_24h.improvement_vs_persistence_pct}% better). Rapid strengthening means +30 kt or more in 24 hours{data.rapid_intensification_base_rate != null ? ` (happens in ${Math.round(data.rapid_intensification_base_rate * 100)}% of cases)` : ''}. {data.note}
+        </small>
+      )}
     </div>
   );
 }
